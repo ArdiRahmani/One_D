@@ -823,7 +823,10 @@ void CharacterBase::acceptAttack(Ref *object)
 												scheduleOnce(schedule_selector(CharacterBase::reCatched), 0.9f);
 											}
 										}
-										else if (MasterRegistry::is(attacker->_master->getName(), HeroEnum::Shikamaru || CatchRegistry::map().resolve(attacker->_master->getName()) == HeroEnum::Shikamaru))
+										else if (
+    MasterRegistry::is(attacker->_master->getName(), HeroEnum::Shikamaru) ||
+    CatchRegistry::map().resolve(attacker->_master->getName()) == HeroEnum::Shikamaru
+)
 										{
 											bool underAttack = false;
 											if (SkillRegistry::is(attacker->getName(), SkillEnum::KageHand))
