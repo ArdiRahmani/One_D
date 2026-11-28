@@ -406,6 +406,19 @@ void CharacterBase::updateHpBarPosition(float dt)
 	}
 }
 
+// Nama AI attacker untuk ct_hit. Sama dengan aiName di CharacterBase::setMon:
+// alias Lua (CloneMon) > <p type="attackType"> di Unit/Mon/<nama>.xml > nama sendiri.
+// Hanya Monster yang punya XML AI; Bullet/hero memakai nama aslinya.
+static string catchAIName(CharacterBase *attacker)
+{
+	if (attacker->isMon())
+	{
+		auto mon = static_cast<Monster *>(attacker);
+		return MonXmlAI::resolveSpawn(attacker->getName(), mon->getXmlAIType()); // salinan string
+	}
+	return attacker->getName();
+}
+
 void CharacterBase::acceptAttack(Ref *object)
 {
 	auto attacker = (CharacterBase *)object;
@@ -794,20 +807,22 @@ void CharacterBase::acceptAttack(Ref *object)
 						}
 						else if (hitType == "ct_hit")
 						{
+							// Nama AI attacker: Lua CloneMon > XML attackType > nama sendiri (sama dgn setMon).
+							const string atkName = catchAIName(attacker);
 							if (_state != State::OATTACK ||
 								(_state == State::OATTACK &&
 								 (attacker->_state == State::O2ATTACK ||
 								  attacker->_state == State::OATTACK)))
 							{
 								if (attacker->_isCatchOne == false ||
-									attacker->getName() == SkillEnum::Shenwei)
+									atkName == SkillEnum::Shenwei)
 								{
 									if (attacker->_master)
 									{
-										if (CatchRegistry::map().resolve(attacker->_master->getName()) == SkillEnum::Kuroari ||
-											attacker->getName() == SkillEnum::Shenwei ||
-											attacker->getName() == SkillEnum::Sabaku ||
-											attacker->getName() == SkillEnum::Shenwei2)
+										if (atkName == SkillEnum::Kuroari ||
+											atkName == SkillEnum::Shenwei ||
+											atkName == SkillEnum::Sabaku ||
+											atkName == SkillEnum::Shenwei2)
 										{
 											if (hardHurt(3000, false, true, false, false))
 											{
@@ -815,7 +830,7 @@ void CharacterBase::acceptAttack(Ref *object)
 												scheduleOnce(schedule_selector(CharacterBase::reCatched), 2.9f);
 											}
 										}
-										else if (CatchRegistry::map().resolve(attacker->_master->getName()) == SkillEnum::SandBall)
+										else if (atkName == SkillEnum::SandBall)
 										{
 											if (hardHurt(1000, false, true, false, false))
 											{
@@ -829,7 +844,7 @@ void CharacterBase::acceptAttack(Ref *object)
 )
 										{
 											bool underAttack = false;
-											if (SkillRegistry::is(attacker->getName(), SkillEnum::KageHand))
+											if (SkillRegistry::is(atkName, SkillEnum::KageHand))
 											{
 												underAttack = hardHurt(6000, false, false, true, false);
 												if (underAttack)
@@ -842,9 +857,9 @@ void CharacterBase::acceptAttack(Ref *object)
 													scheduleOnce(schedule_selector(CharacterBase::removeLostBlood), 6.0f);
 												}
 											}
-											else if (SkillRegistry::is(attacker->getName(), SkillEnum::QuanRen) ||
-											CatchRegistry::map().resolve(attacker->_master->getName()) == SkillEnum::Senbon ||
-													 SkillRegistry::is(attacker->getName(), SkillEnum::KageBom))
+											else if (SkillRegistry::is(atkName, SkillEnum::QuanRen) ||
+											atkName == SkillEnum::Senbon) ||
+													 SkillRegistry::is(atkName, SkillEnum::KageBom))
 											{
 												underAttack = hardHurt(3000, false, false, true, false);
 											}
@@ -882,7 +897,7 @@ void CharacterBase::acceptAttack(Ref *object)
 										{
 											bool underAttack = false;
 
-											if (attacker->getName() == HeroEnum::NarakaPath)
+											if (atkName == HeroEnum::NarakaPath)
 												underAttack = hardHurt(2000, false, false, true, false);
 
 											if (underAttack)
@@ -895,8 +910,8 @@ void CharacterBase::acceptAttack(Ref *object)
 									}
 									else
 									{
-										if (CatchRegistry::map().resolve(attacker->_master->getName()) == HeroEnum::Lee ||
-											attacker->getName() == HeroEnum::RockLee)
+										if (CatchRegistry::map().resolve(atkName) == HeroEnum::Lee ||
+											atkName == HeroEnum::RockLee)
 										{
 											if (hardHurt(1000, false, true, false, false))
 											{
@@ -904,7 +919,7 @@ void CharacterBase::acceptAttack(Ref *object)
 												scheduleOnce(schedule_selector(CharacterBase::reCatched), 1.1f);
 											}
 										}
-										else if (CatchRegistry::map().resolve(attacker->_master->getName()) == HeroEnum::Kakuzu)
+										else if (CatchRegistry::map().resolve(atkName) == HeroEnum::Kakuzu)
 										{
 											bool underAttack = false;
 
@@ -922,7 +937,7 @@ void CharacterBase::acceptAttack(Ref *object)
 												getGameLayer()->reorderChild(this, -getPositionY());
 											}
 										}
-										else if (attacker->getName() == HeroEnum::Tobi)
+										else if (atkName == HeroEnum::Tobi)
 										{
 											if (!_isArmored)
 											{
@@ -3557,6 +3572,7 @@ void CharacterBase::setMon(const string &monName)
 			 aiName == "Sabaku" ||
 			 aiName == "SandWave" ||
 			 aiName == "Tsukuyomi" ||
+			 aiName == "Senbon" ||
 			 aiName == "Shark")
 	{
 		monster->setPosition(Vec2(getPositionX() + (_isFlipped == true ? -48 : 48), getPositionY() - 4));
