@@ -858,7 +858,7 @@ void CharacterBase::acceptAttack(Ref *object)
 												}
 											}
 											else if (SkillRegistry::is(atkName, SkillEnum::QuanRen) ||
-											atkName == SkillEnum::Senbon) ||
+											atkName == SkillEnum::Senbon ||
 													 SkillRegistry::is(atkName, SkillEnum::KageBom))
 											{
 												underAttack = hardHurt(3000, false, false, true, false);
