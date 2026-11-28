@@ -29,6 +29,9 @@ public:
 	// Berlaku untuk semua mode (menimpa nilai bawaan mode, mis. HardCore).
 	void toggleGear(Ref *sender);
 
+	// Tombol "Gard": putih = Guardian (Juubi) aktif, abu-abu = tanpa Guardian. Berlaku untuk semua mode.
+	void toggleGuardian(Ref *sender);
+
 	CREATE_FUNC(GameModeLayer);
 
 private:
@@ -37,6 +40,7 @@ private:
 	int currentPage = 0;
 
 	CCLabelTTF *menuLabel = nullptr;
+	CCLabelTTF *guardLabel = nullptr;
 	CCLabelTTF *gearLabel = nullptr; // label depan (putih/abu-abu); outline hitam ada di belakangnya
 
 	vector<ModeMenuButton *> menuButtons = vector<ModeMenuButton *>(static_cast<size_t>(GameMode::__Internal_Max_Length));

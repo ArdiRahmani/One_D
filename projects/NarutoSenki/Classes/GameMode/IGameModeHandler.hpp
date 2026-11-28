@@ -46,6 +46,8 @@ public:
 struct GameData
 {
 	bool enableGear = true;
+	// Guardian (Juubi) muncul saat tower pusat musuh <= 80% HP
+	bool enableGuardian = true;
 	bool isHardCore = true;
 	bool isRandomChar = false;
 
@@ -116,6 +118,7 @@ public:
 	inline const GameData &getGameData() { return gd; }
 	// Override dari tombol "Gear" di GameModeLayer (dipanggil setelah init() mode)
 	inline void setEnableGear(bool val) { gd.enableGear = val; }
+	inline void setEnableGuardian(bool val) { gd.enableGuardian = val; }
 	inline int getOldCheats() { return oldCheats; }
 	inline void setOldCheats(int val) { oldCheats = val; }
 	inline void resetCheats()

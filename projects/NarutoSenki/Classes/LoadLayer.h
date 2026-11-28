@@ -21,6 +21,7 @@ public:
 
 	bool _isHardCoreMode;
 	bool _enableGear;
+	bool _enableGuardian;
 
 	void preloadAudio();
 	void preloadIMG();

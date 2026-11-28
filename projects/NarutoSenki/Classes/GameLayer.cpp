@@ -115,6 +115,7 @@ GameLayer::GameLayer()
 	controlChar = nullptr;
 
 	_enableGear = true;
+	_enableGuardian = true;
 	_isOugis2Game = false;
 	_isHardCoreGame = false;
 	_isRandomChar = false;
@@ -148,6 +149,7 @@ bool GameLayer::init()
 	_gLayer = this;
 	const auto &gd = getGameModeHandler()->gd;
 	_enableGear = gd.enableGear;
+	_enableGuardian = gd.enableGuardian;
 	_isHardCoreGame = gd.isHardCore;
 	_isRandomChar = gd.isRandomChar;
 	is4V4Mode = gd.use4v4SpawnLayout;
@@ -828,7 +830,7 @@ void GameLayer::onLeft()
 	LoadLayer::unloadAllCharsIMG(_CharacterArray);
 	removeSprites(format("Unit/Tower/Tower{}.plist", mapId));
 
-	if (_isHardCoreGame)
+	if (_isHardCoreGame && _enableGuardian)
 	{
 		removeSprites(kGuardian_Juubi);
 		KTools::prepareFileOGG(GuardianEnum::Juubi, true);

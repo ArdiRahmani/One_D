@@ -10,6 +10,7 @@ LoadLayer::LoadLayer()
 	_hudLayer = nullptr;
 	_isHardCoreMode = true;
 	_enableGear = true;
+	_enableGuardian = true;
 }
 
 bool LoadLayer::init()
@@ -58,6 +59,7 @@ bool LoadLayer::init()
 
 	const auto &gd = getGameModeHandler()->getGameData();
 	_enableGear = gd.enableGear;
+	_enableGuardian = gd.enableGuardian;
 	_isHardCoreMode = gd.isHardCore;
 
 	return true;
@@ -91,7 +93,7 @@ void LoadLayer::preloadIMG()
 		i++;
 	}
 
-	if (_isHardCoreMode)
+	if (_isHardCoreMode && _enableGuardian)
 	{
 		addSprites(kGuardian_Juubi);
 		KTools::prepareFileOGG(GuardianEnum::Juubi);
