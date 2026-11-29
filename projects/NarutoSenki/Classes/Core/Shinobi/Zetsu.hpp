@@ -12,6 +12,10 @@ if (getName() == HeroEnum::Zetsu)
 		{
 		getGameLayer()->onHUDInitialized(BIND(Zetsu::tryLockSkillButton));
 	}
+	else if (getName() == HeroEnum::Zetsu2)
+	{
+		removeWhiteZetsuClones();
+	}
 }
 	void perform() override
 	{
@@ -410,6 +414,26 @@ if (getName() == HeroEnum::Zetsu)
 }
 
 private:
+	// Zetsu2 tidak punya createClone, jadi WhiteZetsu hasil transform harus dihapus di sini.
+	// Dipanggil SETELAH Hero::setID: nama sudah Zetsu2, jadi WhiteZetsu::dealloc ->
+	// _master->setActionResume() tidak mengembalikan animasi / tombol Zetsu biasa.
+	// Salin array dulu karena dealloc() memanggil _master->removeMon(this).
+	void removeWhiteZetsuClones()
+	{
+		auto monsters = _monsterArray;
+		for (auto mo : monsters)
+		{
+			if (mo && mo->getName() == SummonEnum::WhiteZetsu)
+			{
+				if (auto clone = dynamic_cast<Hero *>(mo))
+				{
+					clone->setSkillEffect("smk");
+					clone->dealloc();
+				}
+			}
+		}
+	}
+
 	void tryLockSkillButton()
 	{
 		if (getName() == HeroEnum::Zetsu)
