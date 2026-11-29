@@ -10,8 +10,6 @@ function StartMenu:init()
 
     tools.addSprites('Menu.plist')
     tools.addSprites('Result.plist')
-    tools.addSprites('Result2.plist')
---    tools.addSprites('GameOver.plist')
     tools.addSprites('NamePlate.plist')
 
     -- -- produce groud
@@ -70,7 +68,6 @@ function StartMenu:init()
 end
 
 function enterSelectLayer(gameMode, enableCustomSelect)
-    tools.addSprites('Select.plist')
     tools.addSprites('UI.plist')
     tools.addSprites('Avator.plist')
     tools.addSprites('Report.plist')

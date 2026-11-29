@@ -200,6 +200,11 @@ namespace IconSystem
 			added++;
 		lua_pop(L, 1);
 
+		lua_getfield(L, idx, "path");
+		if (isStr(L, -1) && IconRegistry::setPathTemplate(kind, lua_tostring(L, -1)))
+			added++;
+		lua_pop(L, 1);
+
 		lua_getfield(L, idx, "defaultScale");
 		if (lua_type(L, -1) == LUA_TNUMBER && IconRegistry::setDefaultScale(kind, (float)lua_tonumber(L, -1)))
 			added++;

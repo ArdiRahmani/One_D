@@ -214,9 +214,8 @@ void GameOver::listResult()
 			}
 		}
 
-		auto avator_small = Sprite::createWithSpriteFrameName(
-			iconFrameName(IconRegistry::Small, hero->getName()).c_str()
-		);
+		// Img/Result/<Hero>_small.png (file, seperti half.png); fallback ke frame plist
+		auto avator_small = createIconFileSprite(IconRegistry::Small, hero->getName());
 		avator_small->setAnchorPoint(Vec2(0, 0));
 
 		uint32_t realKillNum = hero->getKillNum();

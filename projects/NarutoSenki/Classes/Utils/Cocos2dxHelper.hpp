@@ -149,6 +149,31 @@ static inline string iconFrameName(IconRegistry::Kind kind, const string &unit)
 }
 
 /**
+ * Sprite gambar hero yang dimuat dari FILE (seperti half.png), mis. Img/Result/<hero>_small.png.
+ * Urutan: file hasil bind > file unit sendiri > frame plist (iconFrameName). Hanya jenis yang
+ * punya `path` (default: Small). Selalu mengembalikan sprite yang valid kalau frame plist ada.
+ */
+static inline Sprite *createIconFileSprite(IconRegistry::Kind kind, const string &unit)
+{
+	auto fu = FileUtils::sharedFileUtils();
+	string path = IconRegistry::filePathFor(kind, unit);
+	if (!path.empty() && !fu->isFileExist(path))
+	{
+		CCLOG("[Icons] %s tidak ada, coba gambar %s sendiri", path.c_str(), unit.c_str());
+		path = IconRegistry::ownFilePath(kind, unit);
+		if (!path.empty() && !fu->isFileExist(path))
+			path.clear();
+	}
+	if (!path.empty())
+	{
+		Sprite *sprite = Sprite::create(path.c_str());
+		if (sprite != nullptr)
+			return sprite;
+	}
+	return Sprite::createWithSpriteFrameName(iconFrameName(kind, unit).c_str());
+}
+
+/**
  * Skala sprite gambar hero dari Lua (scale per unit, kalau tidak ada: defaultScale jenisnya,
  * bawaan 1.0). Hanya rp, rpf, dan CutIn; jenis lain selalu 1.0.
  */

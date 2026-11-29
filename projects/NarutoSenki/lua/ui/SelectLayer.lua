@@ -170,7 +170,7 @@ function SelectLayer:init()
     -- Pilihan page skill (heroPageIdx_<Hero> = index page, heroPage_<Hero> = nama varian) sengaja TIDAK direset di sini,
     -- jadi tetap tersimpan setelah keluar/selesai pertandingan.
 
-    tools.addSprites('Record.plist', 'Record2.plist', 'Select.plist',
+    tools.addSprites('Record.plist', 'Record2.plist', 
                      'UI.plist', 'Avator.plist', 'Report.plist', 'Ougis.plist', 'Ougis2.plist',
                      'Map.plist', 'Gears.plist')
 

@@ -15,7 +15,8 @@
 --                            Skala (defaultScale / scale) tetap berlaku untuk teks.
 --   CutIn    {}_CutIn.png    potret cut-in saat ougi
 --   Avator   {}_avator.png   tombol avatar di HUD            (tanpa skala)
---   small    {}_small.png    ikon kecil layar pilih / hasil  (tanpa skala)
+--   small    Img/Result/{}_small.png (FILE, bukan plist; fallback frame {}_small.png)
+--                            ikon kecil layar hasil akhir     (tanpa skala; `bind` tetap berlaku)
 --
 -- Tiap jenis punya lima bagian sendiri, jadi rp, rpf, dan CutIn bisa diatur terpisah:
 --
@@ -130,6 +131,9 @@ local config = {
         bind = {},
     },
     small = {
+        -- Dimuat dari FILE (seperti half.png): Img/Result/<Hero>_small.png.
+        -- Kalau file tidak ada, dipakai frame plist `frame` di bawah. path = '' untuk plist saja.
+        path = 'Img/Result/{}_small.png',
         frame = '{}_small.png',
         file = {},
         bind = {},

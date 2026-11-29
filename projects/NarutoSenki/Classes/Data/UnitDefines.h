@@ -970,6 +970,7 @@ namespace IconRegistry
 		AliasMap bind;								// unit -> hero sumber
 		std::unordered_map<std::string, std::string> file;	// unit -> nama frame lengkap
 		std::string frameTemplate;						// "{}" = nama hero sumber
+		std::string pathTemplate;						// templat path FILE (kosong = hanya plist), "{}" = hero sumber
 		float defaultScale = 1.0f;
 		std::unordered_map<std::string, float> scale;	// unit -> skala
 	};
@@ -1001,6 +1002,10 @@ namespace IconRegistry
 
 	inline std::string defaultTemplate(Kind k) { return std::string("{}_") + info(k).suffix + ".png"; }
 
+	// Templat path FILE bawaan. Hanya Small yang dimuat dari file (seperti half.png):
+	// Img/Result/<hero>_small.png. Jenis lain kosong = tetap dari plist.
+	inline std::string defaultPathTemplate(Kind k) { return k == Small ? "Img/Result/{}_small.png" : ""; }
+
 	inline Config &config(Kind k)
 	{
 		static Config configs[KindCount];
@@ -1008,7 +1013,10 @@ namespace IconRegistry
 		if (!inited)
 		{
 			for (int i = 0; i < KindCount; i++)
+			{
 				configs[i].frameTemplate = defaultTemplate((Kind)i);
+				configs[i].pathTemplate = defaultPathTemplate((Kind)i);
+			}
 			inited = true;
 		}
 		return configs[k];
@@ -1031,6 +1039,7 @@ namespace IconRegistry
 		c.bind.clear();
 		c.file.clear();
 		c.frameTemplate = defaultTemplate(k);
+		c.pathTemplate = defaultPathTemplate(k);
 		c.defaultScale = 1.0f;
 		c.scale.clear();
 		if (k == Rpf)
@@ -1051,6 +1060,8 @@ namespace IconRegistry
 			Config &c = config((Kind)i);
 			n += c.bind.count() + c.file.size() + c.scale.size();
 			if (c.frameTemplate != defaultTemplate((Kind)i))
+				n++;
+			if (c.pathTemplate != defaultPathTemplate((Kind)i))
 				n++;
 			if (c.defaultScale != 1.0f)
 				n++;
@@ -1086,6 +1097,32 @@ namespace IconRegistry
 			return false;
 		config(k).frameTemplate = tpl;
 		return true;
+	}
+
+	// Templat path file ("" = matikan, hanya plist).
+	inline bool setPathTemplate(Kind k, const std::string &tpl)
+	{
+		config(k).pathTemplate = tpl;
+		return true;
+	}
+
+	// Path file gambar hero untuk `unit` (bind dipakai; unit non-hero / templat kosong -> "").
+	// Belum dicek ada/tidaknya filenya.
+	inline std::string filePathFor(Kind k, const std::string &unit)
+	{
+		Config &c = config(k);
+		if (c.pathTemplate.empty() || !isHeroUnit(unit))
+			return "";
+		return fillTemplate(c.pathTemplate, std::string(c.bind.resolve(unit)));
+	}
+
+	// Path file bawaan unit sendiri (fallback kalau hasil bind tidak ada filenya).
+	inline std::string ownFilePath(Kind k, const std::string &unit)
+	{
+		Config &c = config(k);
+		if (c.pathTemplate.empty() || !isHeroUnit(unit))
+			return "";
+		return fillTemplate(c.pathTemplate, unit);
 	}
 
 	inline bool setDefaultScale(Kind k, float v)
