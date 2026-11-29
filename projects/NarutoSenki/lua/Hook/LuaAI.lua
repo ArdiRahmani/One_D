@@ -22,6 +22,11 @@
 -- Nama script = nama file di lua/AI (tanpa .lua), boleh dipakai banyak unit sekaligus:
 --   Yagura = 'Tsunade', Mei = 'Tsunade'
 --
+-- Khusus CLONE sebuah hero:  ['Clone::<Hero>'] = script
+--   ['Clone::Naruto'] = 'Sakura'   -> clone Naruto (NarutoClone) menjalankan lua/AI/Sakura.lua.
+--   Naruto asli tidak berubah. Berlaku untuk Role::Clone saja; menang atas binding biasa.
+--   Kalau ingin class C++ (bukan script Lua), taruh di lua/Hook/CloneAI.lua dengan kunci yang sama.
+--
 -- Aturan:
 --   * Agar Yagura ikut hero acak / lawan COM, tambahkan juga 'Yagura' di lua/Hook/Heroes.lua.
 --   * Aset tambahan (mis. plist Slug punya Tsunade) didaftarkan di lua/Hook/Assets.lua:
@@ -57,6 +62,11 @@ local list = {
     Utakata = 'Utakata',
     Kinkaku = 'Kinkaku', 
     TobiMasked = 'TobiMasked',
+    -- AI clone Naruto dari Lua (lua/AI/NarutoClone.lua). Hapus baris ini untuk kembali ke AI C++.
+   -- ['Clone::Naruto']       = 'NarutoClone',
+   -- ['Clone::SageNaruto']   = 'NarutoClone',
+ --   ['Clone::RikudoNaruto'] = 'NarutoClone',
+    -- ['Clone::Naruto'] = 'Sakura',   -- contoh: clone Naruto memakai AI lua/AI/Sakura.lua
 }
 
 -- Gabungkan groups ke list (nama yang sama di dua tempat dengan script berbeda -> peringatan, yang di `list` menang)

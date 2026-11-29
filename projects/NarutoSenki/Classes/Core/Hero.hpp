@@ -620,6 +620,25 @@ public:
 	typename std::enable_if<std::is_base_of<Hero, THero>::value, THero *>::type
 	createCloneHero(const string &name) { return createHero<THero>(name, Role::Clone); }
 
+	/** Diisi Provider::create(). Dipakai createBoundClone() supaya clone yang dibuat dari C++
+	 *  ikut binding Lua "Clone::<Nama>" (lua/Hook/LuaAI.lua / CloneAI.lua). */
+	using CloneFactoryFn = Hero *(*)(const string &, Role, Group);
+	static inline CloneFactoryFn cloneFactory = nullptr;
+
+	/** Seperti createCloneHero<THero>(name), tapi kalau ada binding "Clone::<name>" di LuaAI
+	 *  atau CloneAI, clone dibuat lewat Provider (AI-nya diganti). Tanpa binding = THero asli. */
+	template <typename THero>
+	Hero *createBoundClone(const string &name)
+	{
+		const string key = "Clone::" + name;
+		if (cloneFactory && (LuaAIRegistry::has(key) || AIRegistry::has(key)))
+		{
+			if (Hero *h = cloneFactory(name, Role::Clone, getGroup()))
+				return h;
+		}
+		return createCloneHero<THero>(name);
+	}
+
 	template <typename THero>
 	typename std::enable_if<std::is_base_of<Hero, THero>::value, THero *>::type
 	createKugutsuHero(const string &name) { return createHero<THero>(name, Role::Kugutsu); }

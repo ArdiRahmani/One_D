@@ -10,6 +10,10 @@
 -- Nama unit tetap "Madara", jadi sprite / data / HP bar tetap dibaca dari
 -- Resources/Unit/Madara... (folder & data unit Madara harus tersedia).
 --
+-- Khusus CLONE sebuah hero:  ['Clone::<Hero>'] = AI
+--   ['Clone::Naruto'] = 'Sakura'   -> clone Naruto memakai class C++ Sakura (Naruto asli tidak berubah).
+--   Kalau juga ada di LuaAI.lua, script Lua yang dipakai lebih dulu.
+--
 -- Aturan:
 --   * nama_AI harus nama class native di Provider.hpp (Asuma, Kakashi, Naruto, ...).
 --     Kalau tidak dikenal, game jatuh ke DefaultAI (diam di tempat) dan menulis log.
@@ -33,6 +37,7 @@ local groups = {
 
 -- Cara 2: satu unit satu AI  ->  [nama_unit] = nama_AI
 local list = {
+--    ['Clone::Naruto'] = 'Sakura',
 --    Utakata = 'Hiruzen',
 }
 

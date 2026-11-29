@@ -222,7 +222,7 @@ class Naruto : public Hero
 
 	inline Hero *createClone_Naruto(int cloneTime)
 	{
-		auto clone = createCloneHero<NarutoClone>(getName());
+		auto clone = createBoundClone<NarutoClone>(getName());
 		return clone;
 	}
 
@@ -396,7 +396,7 @@ class Naruto : public Hero
 
 	inline Hero *createClone_SageNaruto(int cloneTime)
 	{
-		auto clone = createCloneHero<SageNarutoClone>(getName());
+		auto clone = createBoundClone<SageNarutoClone>(getName());
 		clone->setSkill1Action(clone->createAnimation(clone->skillSPC1Array, 10, false, true));
 		clone->setSAttackValue1(getSAttackValue1());
 		clone->setSAttackType1(_spcAttackType1);
@@ -591,7 +591,7 @@ class Naruto : public Hero
 		return clone;
 	}
 
-	auto clone = createCloneHero<RikudoNarutoClone>(getName());
+	auto clone = createBoundClone<RikudoNarutoClone>(getName());
 	clone->setSkill1Action(clone->createAnimation(clone->skillSPC1Array, 10, false, true));
 	clone->setSAttackValue1(getSAttackValue1());
 	clone->setSAttackType1(_spcAttackType1);

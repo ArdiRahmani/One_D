@@ -96,10 +96,25 @@ public:
 		Hero *ptr = nullptr;
 		// Dipakai LuaHero::createSummon() supaya script Lua bisa membuat summon lewat nama
 		LuaHero::heroFactory = &Provider::create;
+		Hero::cloneFactory = &Provider::create;
+
+		// Binding khusus CLONE: ['Clone::Naruto'] = 'Sakura' (di LuaAI.lua -> script lua/AI/Sakura.lua,
+		// di CloneAI.lua -> class C++ Sakura). Hanya berlaku untuk Role::Clone dan menang atas
+		// binding biasa & bypassLuaAI, jadi Naruto asli tidak ikut berubah.
+		const string cloneKey = (role == Role::Clone) ? "Clone::" + name : string();
+		const bool cloneLua = !cloneKey.empty() && LuaAIRegistry::has(cloneKey);
+		const bool cloneNative = !cloneKey.empty() && AIRegistry::has(cloneKey);
+
+		if (cloneLua)
+		{
+			ptr = LuaHero::createFromScript(LuaAIRegistry::get(cloneKey));
+			if (!ptr)
+				CCLOG("[LuaAI] script [ %s ] untuk [ %s ] gagal dimuat, pakai AI C++", LuaAIRegistry::get(cloneKey).c_str(), cloneKey.c_str());
+		}
 
 		// LuaAI (lua/Hook/LuaAI.lua): unit yang di-bind ke script Lua memakai LuaHero.
 		// Prioritas di atas CloneAI / class native; kalau script gagal dimuat -> jatuh ke bawah.
-		if (!LuaHero::bypassLuaAI && LuaAIRegistry::has(name))
+		else if (!cloneNative && !LuaHero::bypassLuaAI && LuaAIRegistry::has(name))
 		{
 			ptr = LuaHero::createFromScript(LuaAIRegistry::get(name));
 			if (!ptr)
@@ -108,7 +123,7 @@ public:
 
 		// CloneAI: nama AI/class yang dipakai. Default = name, bisa dialihkan dari Lua
 		// (CloneAI.set("Madara", "Asuma")). `name` tetap dipakai untuk setID/resource.
-		const string &aiName = AIRegistry::resolve(name);
+		const string aiName = cloneNative ? AIRegistry::resolve(cloneKey) : AIRegistry::resolve(name);
 		bool aiFallback = false;
 
 		if (!ptr)
