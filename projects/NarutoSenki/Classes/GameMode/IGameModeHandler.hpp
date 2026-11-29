@@ -16,8 +16,8 @@ enum GameMode : uint32_t
 	Classic,
 	// 4 VS 4
 	FourVsFour,
-	// 4 VS 4 (Disabled gears)
-	HardCore_4Vs4,
+	// 5 VS 5
+	FiveVsFive,
 	// 3 VS 3
 	Clone,
 	// TODO：3 VS 3
@@ -100,7 +100,7 @@ protected:
 	string _randomPlayerName;
 
 public:
-	const uint8_t kMaxCharCount = 4;
+	const uint8_t kMaxCharCount = 5;
 	const int kDefaultMap = 1;
 	const Group kDefaultGroup = Group::Konoha;
 
@@ -228,9 +228,11 @@ protected:
 			selectLayer->_com3Select = com3Select;
 
 		// Pilihan musuh dari layar pilih (SelectLayer.lua menyimpannya di UserDefault)
-		string customEnemy[4];
-		for (int j = 0; j < 4; j++)
+		string customEnemy[5];
+		for (int j = 0; j < 5; j++)
 			customEnemy[j] = takeCustomEnemy(j);
+		// Rekan tim ke-4 (khusus 5v5)
+		string customCom4 = takeCustomCom4();
 
 		// init player hero
 		string tmpChar;
@@ -277,8 +279,10 @@ protected:
 				continue;
 			if (selectLayer->_com3Select && is_same(selectLayer->_com3Select, heroName))
 				continue;
+			if (!customCom4.empty() && customCom4 == heroName)
+				continue;
 			bool isCustomEnemy = false;
-			for (int j = 0; j < 4; j++)
+			for (int j = 0; j < 5; j++)
 				if (!customEnemy[j].empty() && customEnemy[j] == heroName)
 					isCustomEnemy = true;
 			if (isCustomEnemy)
@@ -317,6 +321,10 @@ protected:
 				{
 					hero = selectLayer->_com3Select;
 				}
+				else if (i == 3 && !customCom4.empty())
+				{
+					hero = customCom4;
+				}
 				else
 				{
 					hero = takeRandomHero();
@@ -330,7 +338,7 @@ protected:
 			else
 			{
 				int enemyIndex = i - comOfPlayerGroupCount;
-				if (enemyIndex >= 0 && enemyIndex < 4 && !customEnemy[enemyIndex].empty())
+				if (enemyIndex >= 0 && enemyIndex < 5 && !customEnemy[enemyIndex].empty())
 				{
 					// musuh pilihan dari layar pilih
 					hero = customEnemy[enemyIndex];
@@ -440,12 +448,22 @@ protected:
 		return variant.empty() ? name : variant;
 	}
 
-	// Ambil (lalu hapus) pilihan musuh ke-index (0..3) dari layar pilih.
+	// Ambil (lalu hapus) pilihan rekan tim ke-4 (5v5) dari layar pilih.
+	static inline string takeCustomCom4()
+	{
+		auto ud = UserDefault::sharedUserDefault();
+		string value = ud->getStringForKey("customCom4");
+		if (!value.empty())
+			ud->setStringForKey("customCom4", "");
+		return value;
+	}
+
+	// Ambil (lalu hapus) pilihan musuh ke-index (0..4) dari layar pilih.
 	// Kosong berarti musuh diacak.
 	static inline string takeCustomEnemy(int index)
 	{
-		static const char *kKeys[4] = {"customEnemy1", "customEnemy2", "customEnemy3", "customEnemy4"};
-		if (index < 0 || index > 3)
+		static const char *kKeys[5] = {"customEnemy1", "customEnemy2", "customEnemy3", "customEnemy4", "customEnemy5"};
+		if (index < 0 || index > 4)
 			return "";
 		auto ud = UserDefault::sharedUserDefault();
 		string value = ud->getStringForKey(kKeys[index]);

@@ -1,14 +1,14 @@
 #pragma once
 #include "GameMode/IGameModeHandler.hpp"
 
-class Mode4v4 : public IGameModeHandler
+class Mode5v5 : public IGameModeHandler
 {
 public:
 	void init()
 	{
-		CCLOG("Enter 4 VS 4 mode.");
+		CCLOG("Enter 5 VS 5 mode.");
 
-		Cheats = 7;
+		Cheats = 7; // Pakai layout map & balance CKR yang sama dengan 4 vs 4
 		gd.isHardCore = true;
 		gd.use4v4SpawnLayout = true;
 	}

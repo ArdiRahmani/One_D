@@ -10,8 +10,8 @@ local gameMode = {
 	Classic = 2,
 	-- 4 VS 4
 	FourVsFour = 3,
-	-- 4 VS 4 (Disabled gears)
-	HardCore_4Vs4 = 4,
+	-- 5 VS 5
+	FiveVsFive = 4,
 	-- 3 VS 3
 	Clone = 5,
 	-- 3 VS 3

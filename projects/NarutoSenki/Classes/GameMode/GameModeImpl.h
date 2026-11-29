@@ -8,7 +8,7 @@
 #include "GameMode/Impl/3v3.hpp"
 #include "GameMode/Impl/4v4.hpp"
 
-#include "GameMode/Impl/HardCore.hpp"
+#include "GameMode/Impl/5v5.hpp"
 
 #include "GameMode/Impl/Clone.hpp"
 

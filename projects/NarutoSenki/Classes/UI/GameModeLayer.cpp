@@ -66,7 +66,7 @@ static string getModeImage(GameMode mode)
 		"GameMode/2v2.png", // TwoVsTwo
 		"GameMode/3v3.png",	// Classic
 		"GameMode/4v4.png",	// FourVsFour
-		"GameMode/HardCore.png",	// HardCore_4Vs4
+		"GameMode/5v5.png",	// FiveVsFive
 		"GameMode/Clone.png",	// Clone
 		"GameMode/Deathmatch.png",	// Deathmatch
 		"GameMode/RandomDeathmatch.png",	// RandomDeathmatch
@@ -261,7 +261,7 @@ void GameModeLayer::initModeData()
 		modes[GameMode::TwoVsTwo] = {"2 VS 2", ""};
 		modes[GameMode::Classic] = {"3 VS 3", "经典模式"};
 		modes[GameMode::FourVsFour] = {"4 VS 4", ""};
-		modes[GameMode::HardCore_4Vs4] = {"硬核模式 (4 VS 4)", "禁用装备"};
+		modes[GameMode::FiveVsFive] = {"5 VS 5", ""};
 		modes[GameMode::Clone] = {"克隆模式 (3 VS 3)", ""};
 		modes[GameMode::Deathmatch] = {"死亡竞赛 (3 VS 3)", ""};
 		modes[GameMode::RandomDeathmatch] = {"随机死亡竞赛 (3 VS 3)", ""};
@@ -272,7 +272,7 @@ void GameModeLayer::initModeData()
 		modes[GameMode::TwoVsTwo] = {"2 VS 2", ""};
 		modes[GameMode::Classic] = {"3 VS 3", "Classic Mode"};
 		modes[GameMode::FourVsFour] = {"4 VS 4", ""};
-		modes[GameMode::HardCore_4Vs4] = {"HardCore (4 VS 4)", "Disabled gear"};
+		modes[GameMode::FiveVsFive] = {"5 VS 5", ""};
 		modes[GameMode::Clone] = {"Clone (3 VS 3)", ""};
 		modes[GameMode::Deathmatch] = {"Deathmatch (3 VS 3)", ""};
 		modes[GameMode::RandomDeathmatch] = {"Random Deathmatch (3 VS 3)", ""};
@@ -320,7 +320,7 @@ void GameModeLayer::selectMode(GameMode mode)
 
 		s_GameMode = mode;
 		bool customSelect = false;
-		if (Cheats < kMaxCheats && (mode == GameMode::FourVsFour || mode == GameMode::HardCore_4Vs4))
+		if (Cheats < kMaxCheats && (mode == GameMode::FourVsFour || mode == GameMode::FiveVsFive))
 		{
 			customSelect = false;
 		}

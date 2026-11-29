@@ -77,6 +77,8 @@ void LoadLayer::preloadIMG()
 		count = 3;
 	else if (count == 8) // 4v4
 		count = 4;
+	else if (count == 10) // 5v5
+		count = 5;
 
 	int i = 0;
 	for (const auto &data : herosDataVector)
@@ -370,7 +372,7 @@ void LoadLayer::setLoadingAnimation(const char *player, int index)
 {
 	auto loadingAvator = Sprite::createWithSpriteFrameName(format("{}_Walk_01", player).c_str());
 	loadingAvator->setFlipX(true);
-	loadingAvator->setPosition(Vec2(winSize.width - 100 + index * 16, 30));
+	loadingAvator->setPosition(Vec2(winSize.width - 200 + index * 24, 30));
 	loadingAvator->setAnchorPoint(Vec2(0, 0));
 
 	// Jumlah frame jalan (Walk_01..Walk_N) dari Lua (lua/Hook/Loading.lua, tabel `LoadingWalk`).

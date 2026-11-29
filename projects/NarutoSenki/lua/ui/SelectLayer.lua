@@ -97,23 +97,28 @@ function SelectLayer:init()
     if self.mode == GameMode.Clone or self.mode == GameMode.OneVsOne then
         self.is3v3Mode = false
         self.is4v4Mode = false
+        self.is5v5Mode = false
     else
         self.is3v3Mode = self.mode == GameMode.Classic or self.mode ==
                              GameMode.RandomDeathmatch
-        self.is4v4Mode = self.mode == GameMode.FourVsFour or self.mode ==
-                             GameMode.HardCore_4Vs4
+        self.is4v4Mode = self.mode == GameMode.FourVsFour
+        self.is5v5Mode = self.mode == GameMode.FiveVsFive
     end
     self.is2v2Mode = self.mode == GameMode.TwoVsTwo
 
     -- Jumlah slot rekan tim (COM) yang bisa dipilih
-    self.comCount = self.is4v4Mode and 3 or
-                        (self.is3v3Mode and 2 or (self.is2v2Mode and 1 or 0))
+    -- (5v5: 4 rekan tim, 4v4: 3, 3v3: 2, 2v2: 1)
+    self.comCount = self.is5v5Mode and 4 or
+                        (self.is4v4Mode and 3 or
+                            (self.is3v3Mode and 2 or (self.is2v2Mode and 1 or 0)))
 
     -- Jumlah slot musuh yang bisa dipilih (sesuai jumlah musuh tiap mode)
     if self.mode == GameMode.OneVsOne or self.mode == GameMode.Clone then
         self.enemyCount = 1
     elseif self.is2v2Mode then
         self.enemyCount = 2
+    elseif self.is5v5Mode then
+        self.enemyCount = 5
     elseif self.is4v4Mode then
         self.enemyCount = 4
     elseif self.mode == GameMode.Classic or self.mode == GameMode.Deathmatch then
@@ -133,7 +138,9 @@ function SelectLayer:init()
     self._enemySelectors = {}
     self._enemySelects = {}
     -- Bersihkan pilihan musuh dari sesi sebelumnya (dibaca oleh C++)
-    for i = 1, 4 do save.string('customEnemy' .. i, '') end
+    for i = 1, 5 do save.string('customEnemy' .. i, '') end
+    -- Rekan tim ke-4 (5v5) dibaca C++ lewat UserDefault (tidak ada setter binding)
+    save.string('customCom4', '')
 
     self.enableHardCore = false
 
@@ -148,6 +155,8 @@ function SelectLayer:init()
     self._com1Select = nil
     self._com2Select = nil
     self._com3Select = nil
+    self._com4Select = nil
+    self._comLabel4 = nil
 
     self._heroName = nil
     self._heroHalfImage = nil
@@ -361,7 +370,7 @@ function SelectLayer:init()
     self.selectHero = selectBtn._charName
 
     if self.enableCustomSelect then
-        if self.is2v2Mode or self.is3v3Mode or self.is4v4Mode then
+        if self.is2v2Mode or self.is3v3Mode or self.is4v4Mode or self.is5v5Mode then
             self:initCustomSelectMode()
         end
         if self.enemyCount > 0 then self:initEnemySelectMode() end
@@ -472,7 +481,8 @@ function SelectLayer:initCustomSelectMode()
     end
 
     -- init com selector 3
-    if self.is4v4Mode then
+    local comSelector3Ref
+    if self.comCount >= 3 then
         local comSelector3 = display.newSprite('#unknow_select.png')
         comSelector3:setAnchorPoint(0, 0)
         comSelector3:setPosition(comSelector2:getPositionX() +
@@ -487,6 +497,25 @@ function SelectLayer:initCustomSelectMode()
                                         comSelector3:getContentSize().height / 3)
         teamSelector:addChild(self._comLabel3)
         self._comSelector3 = comSelector3
+        comSelector3Ref = comSelector3
+    end
+
+    -- init com selector 4 (5v5)
+    if self.comCount >= 4 and comSelector3Ref then
+        local comSelector4 = display.newSprite('#unknow_select.png')
+        comSelector4:setAnchorPoint(0, 0)
+        comSelector4:setPosition(comSelector3Ref:getPositionX() +
+                                     comSelector3Ref:getContentSize().width + 40,
+                                 comSelector3Ref:getPositionY())
+        teamSelector:addChild(comSelector4)
+
+        self._comLabel4 = display.newSprite('#com_label.png')
+        self._comLabel4:setPosition(comSelector4:getPositionX() +
+                                        comSelector4:getContentSize().width + 3 +
+                                        18, comSelector4:getPositionY() +
+                                        comSelector4:getContentSize().height / 3)
+        teamSelector:addChild(self._comLabel4)
+        self._comSelector4 = comSelector4
     end
 
     self:addChild(teamSelector, 50)
@@ -625,6 +654,21 @@ function SelectLayer:setSelected(btn)
             self._comLabel3:setOpacity(255)
             self._comLabel3:setDisplayFrame(
                 display.newSpriteFrame('com_label2.png'))
+            if self.comCount == 3 then self:afterComPicked() end
+        end
+    elseif self.comCount >= 4 and not self._com4Select then
+        self._comSelector4:setDisplayFrame(
+            display.newSpriteFrame(Icons.frame('small', self.selectHero)))
+
+        if btn._clickTime >= 2 then
+            self._com4Select = self.selectHero
+            -- dibaca oleh C++ (IGameModeHandler) saat game dimulai
+            save.string('customCom4', self._com4Select)
+
+            self._comLabel4:stopAllActions()
+            self._comLabel4:setOpacity(255)
+            self._comLabel4:setDisplayFrame(
+                display.newSpriteFrame('com_label2.png'))
             self:afterComPicked()
         end
     else
@@ -725,6 +769,7 @@ function SelectLayer:noComSelect()
     if self.comCount >= 1 and not self._com1Select then return false end
     if self.comCount >= 2 and not self._com2Select then return false end
     if self.comCount >= 3 and not self._com3Select then return false end
+    if self.comCount >= 4 and not self._com4Select then return false end
     for i = 1, self.enemyCount do
         if not self._enemySelects[i] then return false end
     end

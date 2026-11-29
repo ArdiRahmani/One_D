@@ -280,47 +280,51 @@ void GameLayer::initHeros()
 	}
 	CCArray *objectArray = group->getObjects();
 
-	// 4v4 spawn layout
+	// 4v4 / 5v5 spawn layout: hero pertama tiap tim (player / musuh pertama) spawn di titik khusus
+	// (base), sisanya memakai titik di map. Indeks hero pertama tim musuh = jumlah hero per tim.
+	const int teamSize = (int)herosDataVector.size() / 2;
 	if (is4V4Mode)
 	{
-		auto &hero1 = herosDataVector.at(0);
-		auto &hero5 = herosDataVector.at(4);
+		auto &heroFirstA = herosDataVector.at(0);
+		auto &heroFirstB = herosDataVector.at(teamSize);
 
-		hero1.setSpawnPoint(getCustomSpawnPoint(hero1));
-		addHero(hero1, 1);
+		heroFirstA.setSpawnPoint(getCustomSpawnPoint(heroFirstA));
+		addHero(heroFirstA, 1);
 
-		hero5.setSpawnPoint(getCustomSpawnPoint(hero5));
-		addHero(hero5, 5);
+		heroFirstB.setSpawnPoint(getCustomSpawnPoint(heroFirstB));
+		addHero(heroFirstB, teamSize + 1);
 	}
 
+	// Map hanya punya MapPosCount titik per tim. Kalau satu tim lebih besar dari itu (mis. 5v5),
+	// titik dipakai ulang dengan sedikit pergeseran supaya hero tidak menumpuk persis.
+	const int mapObjectCount = (int)objectArray->count();
+	int teamIndex[2] = {0, 0}; // [0] Konoha, [1] Akatsuki
 	int i = 0;
 	for (auto &data : herosDataVector)
 	{
 		if (data.isInit)
 			continue;
 
-		int mapPos = i;
-		if (data.group == Group::Akatsuki)
-		{
-			if (mapPos <= MapPosCount - 1)
-				mapPos += MapPosCount;
-		}
-		else
-		{
-			if (mapPos > MapPosCount - 1)
-				mapPos -= MapPosCount;
-		}
+		const bool isAkatsuki = data.group == Group::Akatsuki;
+		int &idx = teamIndex[isAkatsuki ? 1 : 0];
+		int mapPos = (idx % MapPosCount) + (isAkatsuki ? MapPosCount : 0);
+		if (mapPos >= mapObjectCount)
+			mapPos = mapObjectCount - 1;
+		const int round = idx / MapPosCount;
+		idx++;
 
 		Ref *mapObject = objectArray->objectAtIndex(mapPos);
 		auto mapdict = (CCDictionary *)mapObject;
 		int x = ((CCString *)mapdict->objectForKey("x"))->intValue();
 		int y = ((CCString *)mapdict->objectForKey("y"))->intValue();
+		// Putaran ke-2 dst: geser ke arah tengah map (Konoha ke kanan, Akatsuki ke kiri)
+		x += (isAkatsuki ? -1 : 1) * round * 48;
 		data.setSpawnPoint(Vec2(x, y));
 
 		if (is4V4Mode)
 		{
 			int id = i + 2;
-			if (id >= 5)
+			if (id > teamSize)
 				id++;
 			addHero(data, id);
 		}
