@@ -20,8 +20,8 @@ enum GameMode : uint32_t
 	FiveVsFive,
 	// 3 VS 3
 	Clone,
-	// TODO：3 VS 3
-	Deathmatch,
+	// 3 VS 3, hero tim pemain dan musuh boleh sama (menggantikan Deathmatch)
+	Mirror,
 	// 3 VS 3
 	RandomDeathmatch,
 

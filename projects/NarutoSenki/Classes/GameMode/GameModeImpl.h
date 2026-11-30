@@ -12,7 +12,7 @@
 
 #include "GameMode/Impl/Clone.hpp"
 
-#include "GameMode/Impl/Deathmatch.hpp"
+#include "GameMode/Impl/Mirror.hpp"
 #include "GameMode/Impl/RandomDeathmatch.hpp"
 
 extern GameMode s_GameMode;

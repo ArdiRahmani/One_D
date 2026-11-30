@@ -100,7 +100,8 @@ function SelectLayer:init()
         self.is5v5Mode = false
     else
         self.is3v3Mode = self.mode == GameMode.Classic or self.mode ==
-                             GameMode.RandomDeathmatch
+                             GameMode.RandomDeathmatch or self.mode ==
+                             GameMode.Mirror
         self.is4v4Mode = self.mode == GameMode.FourVsFour
         self.is5v5Mode = self.mode == GameMode.FiveVsFive
     end
@@ -121,7 +122,7 @@ function SelectLayer:init()
         self.enemyCount = 5
     elseif self.is4v4Mode then
         self.enemyCount = 4
-    elseif self.mode == GameMode.Classic or self.mode == GameMode.Deathmatch then
+    elseif self.mode == GameMode.Classic or self.mode == GameMode.Mirror then
         self.enemyCount = 3
     else
         self.enemyCount = 0
@@ -170,7 +171,7 @@ function SelectLayer:init()
     -- Pilihan page skill (heroPageIdx_<Hero> = index page, heroPage_<Hero> = nama varian) sengaja TIDAK direset di sini,
     -- jadi tetap tersimpan setelah keluar/selesai pertandingan.
 
-    tools.addSprites('Record.plist', 'Record2.plist', 
+    tools.addSprites('Record.plist', 'Record2.plist', 'Select.plist',
                      'UI.plist', 'Avator.plist', 'Report.plist', 'Ougis.plist', 'Ougis2.plist',
                      'Map.plist', 'Gears.plist')
 
@@ -780,9 +781,17 @@ end
 -- MapLayer memanggil kembali self:onGameStart() (tujuan asli).
 function SelectLayer:showMapSelect()
     audio.playSound('Audio/Menu/confirm.ogg')
-    local scene = CCScene:create()
-    scene:addChild(MapLayer:create(self))
-    director.pushScene(scene)
+    -- Kalau MapLayer gagal dibuat (error / belum ter-load), tulis penyebabnya ke log dan
+    -- langsung mulai game seperti dulu, supaya tombol Start tidak "mati".
+    local ok, err = pcall(function()
+        local scene = CCScene:create()
+        scene:addChild(MapLayer:create(self))
+        director.pushScene(scene)
+    end)
+    if not ok then
+        log('[MapLayer] gagal dibuka: ' .. tostring(err))
+        self:onGameStart()
+    end
 end
 
 function backToStartMenu()

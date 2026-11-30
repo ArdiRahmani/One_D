@@ -14,8 +14,8 @@ local gameMode = {
 	FiveVsFive = 4,
 	-- 3 VS 3
 	Clone = 5,
-	-- 3 VS 3
-	Deathmatch = 6,
+	-- 3 VS 3, hero tim pemain dan musuh boleh sama (menggantikan Deathmatch)
+	Mirror = 6,
 	-- 3 VS 3
 	RandomDeathmatch = 7,
 }

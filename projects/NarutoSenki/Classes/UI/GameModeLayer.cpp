@@ -68,7 +68,7 @@ static string getModeImage(GameMode mode)
 		"GameMode/4v4.png",	// FourVsFour
 		"GameMode/5v5.png",	// FiveVsFive
 		"GameMode/Clone.png",	// Clone
-		"GameMode/Deathmatch.png",	// Deathmatch
+		"GameMode/Mirror.png",	// Mirror
 		"GameMode/RandomDeathmatch.png",	// RandomDeathmatch
 	};
 	string path = kImages[(size_t)mode];
@@ -263,7 +263,7 @@ void GameModeLayer::initModeData()
 		modes[GameMode::FourVsFour] = {"4 VS 4", ""};
 		modes[GameMode::FiveVsFive] = {"5 VS 5", ""};
 		modes[GameMode::Clone] = {"克隆模式 (3 VS 3)", ""};
-		modes[GameMode::Deathmatch] = {"死亡竞赛 (3 VS 3)", ""};
+		modes[GameMode::Mirror] = {"镜像模式 (3 VS 3)", ""};
 		modes[GameMode::RandomDeathmatch] = {"随机死亡竞赛 (3 VS 3)", ""};
 	}
 	else // English
@@ -274,13 +274,11 @@ void GameModeLayer::initModeData()
 		modes[GameMode::FourVsFour] = {"4 VS 4", ""};
 		modes[GameMode::FiveVsFive] = {"5 VS 5", ""};
 		modes[GameMode::Clone] = {"Clone (3 VS 3)", ""};
-		modes[GameMode::Deathmatch] = {"Deathmatch (3 VS 3)", ""};
+		modes[GameMode::Mirror] = {"Mirror (3 VS 3)", "Same heroes on both teams"};
 		modes[GameMode::RandomDeathmatch] = {"Random Deathmatch (3 VS 3)", ""};
 	}
 
-	// init in developtment game modes
-	modes[GameMode::Deathmatch].isLocked = true;
-	modes[GameMode::Deathmatch].useMask2 = true;
+	// (Tidak ada mode yang terkunci lagi: slot Deathmatch yang terkunci sudah diganti Mirror.)
 
 	// init mode handlers
 	for (size_t i = 0; i < GameMode::__Internal_Max_Length; i++)
@@ -327,6 +325,12 @@ void GameModeLayer::selectMode(GameMode mode)
 		else if (mode != GameMode::RandomDeathmatch)
 		{
 			customSelect = Cheats >= kMaxCheats;
+		}
+
+		// Mirror: pilih tim selalu aktif (hero tim pemain & musuh dipilih sendiri)
+		if (mode == GameMode::Mirror)
+		{
+			customSelect = true;
 		}
 
 		// Dari tombol Yes di kotak HardCore (StartMenu): aktifkan pilih tim
