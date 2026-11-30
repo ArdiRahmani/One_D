@@ -327,12 +327,6 @@ void GameModeLayer::selectMode(GameMode mode)
 			customSelect = Cheats >= kMaxCheats;
 		}
 
-		// Mirror: pilih tim selalu aktif (hero tim pemain & musuh dipilih sendiri)
-		if (mode == GameMode::Mirror)
-		{
-			customSelect = true;
-		}
-
 		// Dari tombol Yes di kotak HardCore (StartMenu): aktifkan pilih tim
 		if (enableCustomSelect && mode != GameMode::RandomDeathmatch)
 		{
