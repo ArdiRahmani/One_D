@@ -97,12 +97,12 @@ end
 
 function AI.perform(self)
     local name = self.name
-    if name == 'SageNaruto' then
+    if name == 'SageNaruto2' then
         perform_Sage(self, true)
-    elseif name == 'RikudoNaruto' then
-        perform_Sage(self, false)
+    elseif name == 'RikudoNaruto2' then
+        perform_Naruto(self, false)
     else
-        perform_Naruto(self)
+        perform_Sage(self)
     end
 end
 

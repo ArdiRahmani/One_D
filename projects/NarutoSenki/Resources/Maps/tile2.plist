@@ -4,69 +4,36 @@
     <dict>
         <key>frames</key>
         <dict>
-            <key>bg</key>
+            <key>floor.png</key>
             <dict>
-                <key>frame</key>
-                <string>{{0,0},{576,256}}</string>
-                <key>offset</key>
+                <key>aliases</key>
+                <array/>
+                <key>spriteOffset</key>
                 <string>{0,0}</string>
-                <key>rotated</key>
-                <true/>
-                <key>sourceColorRect</key>
-                <string>{{0,0},{576,256}}</string>
-                <key>sourceSize</key>
-                <string>{576,256}</string>
-            </dict>
-            <key>line</key>
-            <dict>
-                <key>frame</key>
-                <string>{{256,197},{94,227}}</string>
-                <key>offset</key>
-                <string>{0,0}</string>
-                <key>rotated</key>
-                <true/>
-                <key>sourceColorRect</key>
-                <string>{{0,0},{94,227}}</string>
-                <key>sourceSize</key>
-                <string>{94,227}</string>
-            </dict>
-            <key>zhu</key>
-            <dict>
-                <key>frame</key>
-                <string>{{256,291},{165,224}}</string>
-                <key>offset</key>
-                <string>{0,0}</string>
-                <key>rotated</key>
-                <true/>
-                <key>sourceColorRect</key>
-                <string>{{0,0},{165,224}}</string>
-                <key>sourceSize</key>
-                <string>{165,224}</string>
-            </dict>
-            <key>zhu2</key>
-            <dict>
-                <key>frame</key>
-                <string>{{256,0},{240,197}}</string>
-                <key>offset</key>
-                <string>{0,0}</string>
-                <key>rotated</key>
+                <key>spriteSize</key>
+                <string>{3072,520}</string>
+                <key>spriteSourceSize</key>
+                <string>{3072,520}</string>
+                <key>textureRect</key>
+                <string>{{0,0},{3072,520}}</string>
+                <key>textureRotated</key>
                 <false/>
-                <key>sourceColorRect</key>
-                <string>{{0,0},{240,197}}</string>
-                <key>sourceSize</key>
-                <string>{240,197}</string>
             </dict>
         </dict>
         <key>metadata</key>
         <dict>
             <key>format</key>
-            <integer>2</integer>
+            <integer>3</integer>
+            <key>pixelFormat</key>
+            <string>RGBA8888</string>
+            <key>premultiplyAlpha</key>
+            <false/>
             <key>realTextureFileName</key>
             <string>tile2.png</string>
             <key>size</key>
-            <string>{512,1024}</string>
+            <string>{3072,520}</string>
             <key>smartupdate</key>
-            <string>$TexturePacker:SmartUpdate:6acbda5b5770244cf2ee9aa445cbce55$</string>
+            <string>$TexturePacker:SmartUpdate:0ea718bcffd38fa5e59267757936817d:e04b88e6cc1a14bddd90b0428bc939fe:a3dc05273f13e152d9d672105aa4a137$</string>
             <key>textureFileName</key>
             <string>tile2.png</string>
         </dict>

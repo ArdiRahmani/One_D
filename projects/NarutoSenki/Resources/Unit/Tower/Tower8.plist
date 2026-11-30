@@ -4,32 +4,32 @@
     <dict>
         <key>frames</key>
         <dict>
-      <key>htower</key>
-      <dict>
-        <key>frame</key>
-        <string>{{400,0},{330,256}}</string>
-        <key>offset</key>
-        <string>{0,60}</string>
-        <key>rotated</key>
-        <false/>
-        <key>sourceColorRect</key>
-        <string>{{0,0},{330,256}}</string>
-        <key>sourceSize</key>
-        <string>{330,256}</string>
-      </dict>
-      <key>tower</key>
-      <dict>
-        <key>frame</key>
-        <string>{{400,256},{330,256}}</string>
-        <key>offset</key>
-        <string>{0,60}</string>
-        <key>rotated</key>
-        <false/>
-        <key>sourceColorRect</key>
-        <string>{{0,0},{330,256}}</string>
-        <key>sourceSize</key>
-        <string>{330,256}</string>
-      </dict>
+            <key>htower</key>
+            <dict>
+                <key>frame</key>
+                <string>{{2,124},{121,120}}</string>
+                <key>offset</key>
+                <string>{0,14}</string>
+                <key>rotated</key>
+                <false/>
+                <key>sourceColorRect</key>
+                <string>{{0,11},{121,120}}</string>
+                <key>sourceSize</key>
+                <string>{121,170}</string>
+            </dict>
+            <key>tower</key>
+            <dict>
+                <key>frame</key>
+                <string>{{2,2},{121,120}}</string>
+                <key>offset</key>
+                <string>{0,14}</string>
+                <key>rotated</key>
+                <false/>
+                <key>sourceColorRect</key>
+                <string>{{0,11},{121,120}}</string>
+                <key>sourceSize</key>
+                <string>{121,170}</string>
+            </dict>
         </dict>
         <key>metadata</key>
         <dict>
@@ -38,9 +38,9 @@
             <key>realTextureFileName</key>
             <string>Tower8.png</string>
             <key>size</key>
-            <string>{730,512}</string>
+            <string>{128,256}</string>
             <key>smartupdate</key>
-            <string>$TexturePacker:SmartUpdate:6e31ddd76c55ef7f91d90ecc63a280c2$</string>
+            <string>$TexturePacker:SmartUpdate:214120ee25abf5864948b67cbc1687b6$</string>
             <key>textureFileName</key>
             <string>Tower8.png</string>
         </dict>

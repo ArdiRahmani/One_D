@@ -31,8 +31,8 @@ local CloneAIHook = {}
 -- Cara 1: banyak unit memakai AI yang SAMA  ->  [nama_AI] = { unit1, unit2, ... }
 --   Pakura = { 'Guy', 'Guy8Gates', 'Temari' }   setara   Guy = 'Pakura', Guy8Gates = 'Pakura', Temari = 'Pakura'
 local groups = {
-    SageJiraiya = { 'Guy', 'Guy8Gates' },
-    Ino    = { 'MinatoET' },
+    Kimimaro = { 'Guy', 'Guy8Gates' },
+    Ino    = { 'MinatoET', 'Haku' },
 }
 
 -- Cara 2: satu unit satu AI  ->  [nama_unit] = nama_AI

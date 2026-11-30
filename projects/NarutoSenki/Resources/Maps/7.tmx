@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map version="1.9" tiledversion="1.9.2" orientation="orthogonal" renderorder="right-down" width="96" height="15" tilewidth="32" tileheight="32" infinite="0" nextlayerid="5" nextobjectid="16">
  <tileset firstgid="1" name="tile" tilewidth="32" tileheight="32" tilecount="1440" columns="96">
-  <image source="tile7.png" width="3072" height="480"/>
+  <image source="tile7.png" width="3072" height="520"/>
  </tileset>
  <layer id="4" name="floor" width="96" height="15">
   <data encoding="base64" compression="gzip">

@@ -14,13 +14,10 @@ for k, v in pairs(Base) do Yagura[k] = v end
 
 function Yagura.createClone(self, cloneTime)
     -- setara  createCloneHero<Slug>("YClone")  -> Role::Clone
-    local clone = self:createClone('AnimalPath')
-    if not clone then return nil end
-
-    clone.isArmored = true                 -- clone->_isArmored = true;
-    -- self:addMonster(clone)              -- _monsterArray.push_back(clone)  (gaya Kankuro)
-    -- self:lockSkill5Button()             -- lockSkill5Button();
-    -- self.skillChangeBuffValue = 100     -- _skillChangeBuffValue = 100;   (gaya Nagato)
+    local clone = self:createClone(self.name, true)
+    if clone then
+        self:setupSpcSkill1Clone(clone)
+    end
     return clone
 end
 

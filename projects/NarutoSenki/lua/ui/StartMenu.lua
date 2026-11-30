@@ -75,6 +75,8 @@ function enterSelectLayer(gameMode, enableCustomSelect)
     tools.addSprites('Ougis2.plist')
     tools.addSprites('Map.plist')
     tools.addSprites('Gears.plist')
+        tools.addSprites('Select.plist')
+
 
     _G.mode = gameMode
     _G.enableCustomSelect = enableCustomSelect

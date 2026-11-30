@@ -63,7 +63,7 @@ local list = {
     Kinkaku = 'Kinkaku', 
     TobiMasked = 'TobiMasked',
     -- AI clone Naruto dari Lua (lua/AI/NarutoClone.lua). Hapus baris ini untuk kembali ke AI C++.
-   -- ['Clone::Naruto']       = 'NarutoClone',
+   ['Clone::Yagura']       = 'NarutoClone',
    -- ['Clone::SageNaruto']   = 'NarutoClone',
  --   ['Clone::RikudoNaruto'] = 'NarutoClone',
     -- ['Clone::Naruto'] = 'Sakura',   -- contoh: clone Naruto memakai AI lua/AI/Sakura.lua
