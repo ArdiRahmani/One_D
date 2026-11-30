@@ -20,7 +20,7 @@ android {
         externalNativeBuild {
             if (PROP_BUILD_TYPE == 'ndk-build') {
                 ndkBuild {
-                    targets 'cocos2dcpp'
+                    targets 'NarutoSenki'
 
                     arguments '-j' + Runtime.runtime.availableProcessors()
                     arguments 'NDK_TOOLCHAIN_VERSION=4.9'

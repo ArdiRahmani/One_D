@@ -64,12 +64,12 @@ function Ino.perform(self)
                     return
                 end
 
-                if self.canSkill2 then
-                    self:changeSide(sx, sy)
-                    self:attack('SKILL2')
-                elseif self.canSkill3 then
+                if self.canSkill3 then
                     self:changeSide(sx, sy)
                     self:attack('SKILL3')
+                elseif self.canSkill2 then
+                    self:changeSide(sx, sy)
+                    self:attack('SKILL2')
                 end
                 return
 

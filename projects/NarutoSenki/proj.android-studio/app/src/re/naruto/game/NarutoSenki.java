@@ -57,7 +57,7 @@ public class NarutoSenki extends Cocos2dxActivity{
 	}
 
      static {
-         System.loadLibrary("cocos2dcpp");
+         System.loadLibrary("NarutoSenki");
      }
 }
 

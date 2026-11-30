@@ -148,8 +148,11 @@ function SelectLayer:init()
     if self.mode == GameMode.RandomDeathmatch then
         self.enableCustomSelect = false
     end
-    -- Mirror: musuh TIDAK dipilih (enemyCount = 0), tim musuh = kembaran tim pemain (lihat Mirror.hpp).
-    -- Pilih tim mengikuti aturan mode lain (HardCore Yes / cheat).
+    -- Mirror: pilih tim (player + 2 rekan) SELALU aktif, tidak bergantung nilai dari C++.
+    -- Musuh TIDAK dipilih (enemyCount = 0): tim musuh otomatis kembaran tim pemain (lihat Mirror.hpp).
+    if self.mode == GameMode.Mirror then
+        self.enableCustomSelect = true
+    end
     if self.comCount == 0 and self.enemyCount == 0 then
         self.enableCustomSelect = false
     end

@@ -7,13 +7,12 @@
 -- Klon dibuat saat C++ memanggil setClone() (event <e type="setClone"> di XML aksi Yagura).
 -- `cloneTime` = nomor klon ke-berapa (0, 1, 2, ...), sama seperti contoh Kankuro.
 --
-local Base = require 'AI.Tsunade'
+local Base = require 'AI.Ino'
 
 local Yagura = {}
 for k, v in pairs(Base) do Yagura[k] = v end
 
 function Yagura.createClone(self, cloneTime)
-    -- setara  createCloneHero<Slug>("YClone")  -> Role::Clone
     local clone = self:createClone(self.name, true)
     if clone then
         self:setupSpcSkill1Clone(clone)

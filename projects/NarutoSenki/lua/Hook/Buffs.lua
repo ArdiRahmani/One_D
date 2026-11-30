@@ -35,7 +35,7 @@
 local BuffsHook = {}
 
 local list = {
-    -- h2Buff = 'hBuff',
+     ShizuneBuff = 'hBuff',
     hamBuff = 'sBuff',
     lwBuff = 'sBuff',
     -- dc2Buff = 'dcBuff',
@@ -45,6 +45,7 @@ local list = {
 local effects = {
      hamBuff = { prefix = 'hamBuff_Effect_', frames = 10, fps = 10, loop = true },
      lwBuff = { prefix = 'lwBuff_Effect_', frames = 10, fps = 10, loop = true },
+     ShizuneBuff = { prefix = 'ShizuneBuff_Effect_', frames = 12, fps = 10, loop = true },
 }
 
 if not Buffs then

@@ -1002,9 +1002,17 @@ namespace IconRegistry
 
 	inline std::string defaultTemplate(Kind k) { return std::string("{}_") + info(k).suffix + ".png"; }
 
-	// Templat path FILE bawaan. Hanya Small yang dimuat dari file (seperti half.png):
-	// Img/Result/<hero>_small.png. Jenis lain kosong = tetap dari plist.
-	inline std::string defaultPathTemplate(Kind k) { return k == Small ? "Img/Result/{}_small.png" : ""; }
+	// Templat path FILE bawaan. Small dan Rp dimuat dari file (seperti half.png):
+	// Img/Result/<hero>_small.png dan Img/Report/<hero>_rp.png. Jenis lain kosong = tetap dari plist.
+	// Kalau file tidak ada, dipakai frame plist <hero>_rp.png (tidak crash).
+	inline std::string defaultPathTemplate(Kind k)
+	{
+		if (k == Small)
+			return "Img/Result/{}_small.png";
+		if (k == Rp)
+			return "Img/Report/{}_rp.png";
+		return "";
+	}
 
 	inline Config &config(Kind k)
 	{

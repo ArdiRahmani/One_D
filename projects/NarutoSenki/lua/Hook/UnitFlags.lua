@@ -36,8 +36,9 @@ local list = {
     -- GroupBuff = (Chiyo, Fukai)  ->
     -- Fukai = 'healChakra',
     -- GroupHeal = (Hashirama)      ->  
-    Slug = 'healGroup'
-    -- Heal self = (Tsunade, X)    ->  X = 'healSelf'
+    Slug = 'healGroup', 
+    -- Heal self = (Tsunade, X)    ->  
+    Shizune = 'healSelf'
     -- Heal flog = (Slug, X)       ->  X = 'healFlog'
 }
 

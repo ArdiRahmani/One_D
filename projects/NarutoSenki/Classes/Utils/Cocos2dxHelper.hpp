@@ -188,7 +188,11 @@ static inline float iconScale(IconRegistry::Kind kind, const string &unit)
  */
 static inline Sprite *createIconSprite(IconRegistry::Kind kind, const string &unit)
 {
-	Sprite *sprite = Sprite::createWithSpriteFrameName(iconFrameName(kind, unit).c_str());
+	// Jenis yang punya templat path (Small, Rp) dimuat dari file dulu; kalau file tidak ada
+	// otomatis jatuh ke frame plist. Jenis lain langsung dari plist.
+	Sprite *sprite = IconRegistry::config(kind).pathTemplate.empty()
+						 ? Sprite::createWithSpriteFrameName(iconFrameName(kind, unit).c_str())
+						 : createIconFileSprite(kind, unit);
 	if (sprite != nullptr)
 		sprite->setScale(iconScale(kind, unit));
 	return sprite;

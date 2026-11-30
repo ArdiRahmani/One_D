@@ -61,6 +61,7 @@ local list = {
     Yagura = 'Yagura',
     Utakata = 'Utakata',
     Kinkaku = 'Kinkaku', 
+    Shizune = 'Shizune', 
     TobiMasked = 'TobiMasked',
     -- AI clone Naruto dari Lua (lua/AI/NarutoClone.lua). Hapus baris ini untuk kembali ke AI C++.
    ['Clone::Yagura']       = 'NarutoClone',

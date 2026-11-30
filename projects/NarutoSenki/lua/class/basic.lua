@@ -31,7 +31,7 @@ ns.CharactersLayout = {
  --   Page Four
     -- {
         'Yagura',			'Utakata',			_None,			_None,      --[[ Right ]] _None,		_None,		    _None,
-         _None,			_None,			_None,			_None,      --[[ Right ]] _None,		_None,		    _None,
+         _None,			_None,			_None,			_None,      --[[ Right ]] 'Shizune',		_None,		    _None,
          _None,			_None,			_None,			_None,      --[[ Right ]] _None,		_None,		    _None,
     -- },
   --   Page Four
