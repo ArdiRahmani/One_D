@@ -4,16 +4,14 @@
 /**
  * Mirror 3 VS 3
  *
- * Tim pemain (player + 2 rekan) dan tim musuh boleh berisi hero yang SAMA.
+ * Tim musuh = kembaran tim pemain (hero yang sama, urutan yang sama).
  *   Tim pemain : Naruto, Sakura, Sasuke
- *   Tim musuh  : Naruto, Sakura, Kakashi   <- slot musuh yang dipilih sendiri
+ *   Tim musuh  : Naruto, Sakura, Sasuke
  *
  * Aturan:
- *   - Slot musuh yang dipilih di layar pilih dipakai apa adanya (boleh sama dengan hero tim sendiri).
- *   - Slot musuh yang TIDAK dipilih = cermin hero tim pemain di urutan yang sama
- *     (musuh ke-1 = player, musuh ke-2 = rekan ke-1, musuh ke-3 = rekan ke-2).
+ *   - Layar pilih hanya untuk tim pemain (player + 2 rekan). Musuh TIDAK dipilih, beda dengan 3v3 biasa.
  *   - Rekan tim yang tidak dipilih diacak (tidak kembar di dalam satu tim).
- *   - Pilih tim selalu aktif di mode ini (layar pilih menampilkan slot rekan + musuh).
+ *   - Musuh ke-1 = player, musuh ke-2 = rekan ke-1, musuh ke-3 = rekan ke-2.
  */
 class ModeMirror : public IGameModeHandler
 {
@@ -63,14 +61,8 @@ public:
 				team.push_back(getRandomHeroExceptAll(team));
 		}
 
-		// ---- Tim musuh: pilihan layar pilih, atau cermin tim pemain ----
-		// takeCustomEnemy() selalu dipanggil untuk tiap slot supaya pilihan lama terhapus.
-		vector<string> enemy;
-		for (int i = 0; i < kTeamSize; i++)
-		{
-			string custom = takeCustomEnemy(i);
-			enemy.push_back(custom.empty() ? team[i] : custom);
-		}
+		// ---- Tim musuh: kembaran tim pemain (tanpa pilihan musuh) ----
+		const vector<string> &enemy = team;
 
 		// ---- Susun urutan: player, rekan, lalu musuh (sama seperti initHeros) ----
 		addHero(team[0].c_str(), Role::Player, myGroup);

@@ -122,7 +122,7 @@ function SelectLayer:init()
         self.enemyCount = 5
     elseif self.is4v4Mode then
         self.enemyCount = 4
-    elseif self.mode == GameMode.Classic or self.mode == GameMode.Mirror then
+    elseif self.mode == GameMode.Classic then
         self.enemyCount = 3
     else
         self.enemyCount = 0
@@ -131,6 +131,11 @@ function SelectLayer:init()
     -- RandomDeathmatch: semua hero diacak, tidak ada pilihan
     if self.mode == GameMode.RandomDeathmatch then
         self.enableCustomSelect = false
+    end
+    -- Mirror: pilih tim (player + 2 rekan) SELALU aktif, tidak bergantung nilai dari C++.
+    -- Musuh TIDAK dipilih (enemyCount = 0): tim musuh otomatis kembaran tim pemain (lihat Mirror.hpp).
+    if self.mode == GameMode.Mirror then
+        self.enableCustomSelect = true
     end
     if self.comCount == 0 and self.enemyCount == 0 then
         self.enableCustomSelect = false
