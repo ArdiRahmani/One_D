@@ -82,6 +82,22 @@ local function newHeroHalfImage(heroName)
     return sprite
 end
 
+-- Ikon kecil hero (slot rekan / musuh): load dari file Img/Result/<Hero>_small.png
+-- (sama seperti GameOver.cpp, lewat Icons.small); kalau file tidak ada, pakai frame plist.
+local function setSmallIcon(sprite, heroName)
+    local path = Icons.small and Icons.small(heroName)
+    if path then
+        local ok = pcall(function()
+            local tex = CCTextureCache:sharedTextureCache():addImage(path)
+            local size = tex:getContentSize()
+            sprite:setTexture(tex)
+            sprite:setTextureRect(CCRect(0, 0, size.width, size.height))
+        end)
+        if ok then return end
+    end
+    sprite:setDisplayFrame(display.newSpriteFrame(Icons.frame('small', heroName)))
+end
+
 -- Ganti gambar half (dipakai SkillLayer saat ganti page skill)
 function SelectLayer:setHeroHalf(heroName)
     if self._heroHalfImage then self._heroHalfImage:removeFromParent() end
@@ -621,8 +637,7 @@ function SelectLayer:setSelected(btn)
         self._heroName = newHeroNameLabel(btn._charName, 100, 20)
         self:addChild(self._heroName, 5)
     elseif self.comCount >= 1 and not self._com1Select then
-        self._comSelector1:setDisplayFrame(
-            display.newSpriteFrame(Icons.frame('small', self.selectHero)))
+        setSmallIcon(self._comSelector1, self.selectHero)
 
         if btn._clickTime >= 2 then
             self._com1Select = self.selectHero
@@ -635,8 +650,7 @@ function SelectLayer:setSelected(btn)
             if self.comCount == 1 then self:afterComPicked() end
         end
     elseif self.comCount >= 2 and not self._com2Select then
-        self._comSelector2:setDisplayFrame(
-            display.newSpriteFrame(Icons.frame('small', self.selectHero)))
+        setSmallIcon(self._comSelector2, self.selectHero)
 
         if btn._clickTime >= 2 then
             self._com2Select = self.selectHero
@@ -649,8 +663,7 @@ function SelectLayer:setSelected(btn)
             if self.comCount == 2 then self:afterComPicked() end
         end
     elseif self.comCount >= 3 and not self._com3Select then
-        self._comSelector3:setDisplayFrame(
-            display.newSpriteFrame(Icons.frame('small', self.selectHero)))
+        setSmallIcon(self._comSelector3, self.selectHero)
 
         if btn._clickTime >= 2 then
             self._com3Select = self.selectHero
@@ -663,8 +676,7 @@ function SelectLayer:setSelected(btn)
             if self.comCount == 3 then self:afterComPicked() end
         end
     elseif self.comCount >= 4 and not self._com4Select then
-        self._comSelector4:setDisplayFrame(
-            display.newSpriteFrame(Icons.frame('small', self.selectHero)))
+        setSmallIcon(self._comSelector4, self.selectHero)
 
         if btn._clickTime >= 2 then
             self._com4Select = self.selectHero
@@ -712,8 +724,7 @@ function SelectLayer:onPickEnemy(btn)
     if not idx then return end
 
     local selector = self._enemySelectors[idx]
-    selector:setDisplayFrame(
-        display.newSpriteFrame(Icons.frame('small', self.selectHero)))
+    setSmallIcon(selector, self.selectHero)
 
     if btn._clickTime >= 2 then
         self._enemySelects[idx] = self.selectHero

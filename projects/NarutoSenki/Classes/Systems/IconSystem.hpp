@@ -420,6 +420,22 @@ namespace IconSystem
 		return 1;
 	}
 
+	// Icons.small('Hero') -> path file Img/Result/<Hero>_small.png (bind > unit sendiri), atau nil
+	// kalau filenya tidak ada (pemanggil jatuh ke frame plist). Sama dengan GameOver.cpp.
+	static int icSmall(lua_State *L)
+	{
+		const char *unit = luaL_checkstring(L, 1);
+		auto fu = FileUtils::sharedFileUtils();
+		std::string path = IconRegistry::filePathFor(IconRegistry::Small, unit);
+		if (!path.empty() && !fu->isFileExist(path.c_str()))
+			path = IconRegistry::ownFilePath(IconRegistry::Small, unit);
+		if (!path.empty() && fu->isFileExist(path.c_str()))
+			lua_pushstring(L, path.c_str());
+		else
+			lua_pushnil(L);
+		return 1;
+	}
+
 	static int icHas(lua_State *L)
 	{
 		IconRegistry::Kind kind;
@@ -512,6 +528,7 @@ namespace IconSystem
 			{"resolve", icResolve},
 			{"frame", icFrame},
 			{"half", icHalf},
+			{"small", icSmall},
 			{"has", icHas},
 			{"clear", icClear},
 			{"count", icCount},
