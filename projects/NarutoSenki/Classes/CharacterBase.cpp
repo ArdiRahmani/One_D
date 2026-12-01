@@ -837,15 +837,17 @@ void CharacterBase::acceptAttack(Ref *object)
 											}
 										}
 										else if (atkName == SkillEnum::Senbon)
-										{
-											if (hardHurt(3000, false, false, true, false))
-											{
-												attacker->_isCatchOne = true;
-												scheduleOnce(schedule_selector(CharacterBase::reCatched), 2.9f);
-											}
-										}
-										
-										
+{
+    bool underAttack = false;
+    underAttack = hardHurt(3000, false, false, true, false);
+
+    if (underAttack)
+    {
+        attacker->_isCatchOne = true;
+        setPosition(Vec2(attacker->getPositionX(), attacker->getPositionY() + 1));
+        getGameLayer()->reorderChild(this, -getPositionY());
+    }
+}
 										else if (
     MasterRegistry::is(attacker->_master->getName(), HeroEnum::Shikamaru) ||
     CatchRegistry::map().resolve(attacker->_master->getName()) == HeroEnum::Shikamaru ||
