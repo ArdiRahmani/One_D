@@ -838,7 +838,7 @@ void CharacterBase::acceptAttack(Ref *object)
 										}
 										else if (atkName == SkillEnum::Senbon)
 										{
-											if (hardHurt(3000, false, false, true, false)))
+											if (hardHurt(3000, false, false, true, false))
 											{
 												attacker->_isCatchOne = true;
 												scheduleOnce(schedule_selector(CharacterBase::reCatched), 2.9f);
