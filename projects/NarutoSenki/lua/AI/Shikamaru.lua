@@ -152,9 +152,6 @@ function Shikamaru.onDealloc(self)
 end
 
 -- setara  void Shikamaru::onSetTrap(const string &trapType)
--- CATATAN: trap 'KageBom' (dan alias CloneSkill-nya) kini ditangani langsung oleh C++ (CharacterBase::setTrap)
--- untuk hero mana pun, jadi hook ini hanya terpanggil untuk nama yang BELUM dialiaskan ke KageBom
--- (mis. 'Prison' selama entri-nya di lua/Hook/Skills.lua masih dikomentari). Tidak akan dobel.
 function Shikamaru.onSetTrap(self, trapType)
     if KAGEBOM[trapType] then
         self:createTrapOnEnemies(trapType)

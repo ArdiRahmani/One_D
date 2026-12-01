@@ -139,9 +139,6 @@ end
 -- XML aksi:  <e type="setTrap">Prison</e>  (+ setSound / setDelay seperti KageBom Shikamaru)
 -- Monster "Prison" dibuat di posisi tiap hero musuh yang terlihat, tidak sticking, dalam jangkauan.
 -- Butuh binding: createTrapOnEnemies (LuaHero.hpp) dan hook onSetTrap.
--- Kalau 'Prison' sudah dialiaskan ke KageBom di Skills.lua, C++ langsung menanganinya dan hook ini tidak
--- dipanggil lagi (tidak dobel). Jangan memanggil self:setTrap(trapType) dengan nama yang sama dari dalam hook ini
--- (rekursi); pakai self:createTrapOnEnemies(...).
 function Ibiki.onSetTrap(self, trapType)
     if trapType == 'Prison' then
         self:createTrapOnEnemies(trapType)

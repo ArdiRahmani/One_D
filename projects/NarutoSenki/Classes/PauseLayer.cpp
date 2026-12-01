@@ -6,7 +6,7 @@
 // Gaya teks "AI Mode": font njNaruto ukuran 18, outline hitam 8 arah (sama seperti tombol Gard di GameModeLayer).
 // Aktif = oranye (warna teks BGM), nonaktif = abu-abu.
 static const char *kAIFont = "Fonts/njNaruto.ttf";
-static const float kAISize = 18.0f;
+static const float kAISize = 15.0f;
 static const ccColor3B kAIOn = ccc3(255, 160, 50);
 static const ccColor3B kAIOff = ccc3(128, 128, 128);
 
@@ -78,7 +78,7 @@ bool PauseLayer::init(RenderTexture *snapshoot)
 
 	// tombol "AI Mode" di kiri tombol Preload
 	{
-		const char *text = "AI Mode";
+		const char *text = " AI Mode ";
 		auto probe = CCLabelTTF::create(text, kAIFont, kAISize);
 		const Size sz(probe->getContentSize().width + 4, probe->getContentSize().height + 4);
 
@@ -183,7 +183,7 @@ void PauseLayer::onAIMode(Ref *sender)
 		player->_isAI = false;
 		if (player->getState() == State::WALK)
 			player->idle();
-		gameLayer->getHudLayer()->_isAllButtonLocked = false;
+		gameLayer->getHudLayer()->_isAllButtonLocked = true;
 	}
 	else
 	{

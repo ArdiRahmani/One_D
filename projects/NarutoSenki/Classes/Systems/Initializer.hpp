@@ -9,6 +9,7 @@
 #include "Systems/LuaAISystem.hpp"
 #include "Systems/MonsterAISystem.hpp"
 #include "Systems/MonsterSystem.hpp"
+#include "Systems/OwnerSystem.hpp"
 #include "Systems/ProviderSystem.hpp"
 #include "Systems/TransformSystem.hpp"
 #include "Systems/UnitFlagSystem.hpp"
@@ -38,6 +39,8 @@ namespace Internal
 		// Harus sebelum main.lua: lua/Hook/Skills.lua mengisi alias skill / master / rantai summon
 		AliasBridge<SkillRegistry::map>::registerLua("CloneSkill");
 		AliasBridge<MasterRegistry::map>::registerLua("CloneMaster");
+		// CloneOwner.set(master, skill_acuan): master diperlakukan sebagai pemilik asli skill_acuan (hero asli dicari otomatis)
+		OwnerSystem::registerLua();
 		AliasBridge<ChainRegistry::map>::registerLua("CloneChain");
 		// Harus sebelum main.lua: lua/Hook/Transform.lua mengisi daftar transformasi lewat tabel `Transform`
 		TransformSystem::registerLua();

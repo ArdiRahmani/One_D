@@ -69,6 +69,7 @@ CharacterBase::CharacterBase()
 	_isVisable = true;
 	_isSticking = false;
 	_isControlled = false;
+	_isPossessed = false;
 
 	_isCanSkill1 = true;
 	_isCanSkill2 = true;
@@ -517,6 +518,7 @@ void CharacterBase::acceptAttack(Ref *object)
 							if (attacker->_master)
 							{
 								_isControlled = true;
+								_isPossessed = true;
 								_controller = attacker->_master;
 
 								if (attacker->_master->_state == State::O2ATTACK)
@@ -828,14 +830,6 @@ void CharacterBase::acceptAttack(Ref *object)
 												scheduleOnce(schedule_selector(CharacterBase::reCatched), 2.9f);
 											}
 										}
-										else if (atkName == SkillEnum::SandBall)
-										{
-											if (hardHurt(1000, false, true, false, false))
-											{
-												attacker->_isCatchOne = true;
-												scheduleOnce(schedule_selector(CharacterBase::reCatched), 0.9f);
-											}
-										}
 										else if (atkName == SkillEnum::Senbon)
 {
     bool underAttack = false;
@@ -848,11 +842,20 @@ void CharacterBase::acceptAttack(Ref *object)
         getGameLayer()->reorderChild(this, -getPositionY());
     }
 }
+										else if (atkName == SkillEnum::SandBall)
+										{
+											if (hardHurt(1000, false, true, false, false))
+											{
+												attacker->_isCatchOne = true;
+												scheduleOnce(schedule_selector(CharacterBase::reCatched), 0.9f);
+											}
+										}
 										else if (
-    MasterRegistry::is(attacker->_master->getName(), HeroEnum::Shikamaru) ||
-    CatchRegistry::map().resolve(attacker->_master->getName()) == HeroEnum::Shikamaru ||
-    // KageBom milik hero mana pun (bukan hanya master Shikamaru)
-    SkillRegistry::is(atkName, SkillEnum::KageBom)
+    // KageBom (dan aliasnya, mis. KageBom2) berbasis SKILL: hero mana pun yang memakainya kena cabang ini,
+    // tanpa perlu terdaftar sebagai owner / alias Shikamaru.
+    SkillRegistry::is(atkName, SkillEnum::KageBom) ||
+    OwnerRegistry::is(attacker->_master->getName(), HeroEnum::Shikamaru, {SkillEnum::Kage, SkillEnum::KageHand, SkillEnum::KageHands, SkillEnum::KageBom, SkillEnum::QuanRen}) ||
+    CatchRegistry::map().resolve(attacker->_master->getName()) == HeroEnum::Shikamaru
 )
 										{
 											bool underAttack = false;
@@ -2744,7 +2747,7 @@ void CharacterBase::disableBuff(float dt)
 
 void CharacterBase::disableDebuff(float dt)
 {
-	if ((getName() == HeroEnum::ImmortalSasuke || MasterRegistry::is(getName(), HeroEnum::Itachi)) && _isArmored)
+	if ((getName() == HeroEnum::ImmortalSasuke || OwnerRegistry::is(getName(), HeroEnum::Itachi, {SkillEnum::ItachiSusano})) && _isArmored)
 	{
 		return;
 	}
@@ -2953,7 +2956,7 @@ void CharacterBase::lostBlood(float dt)
 
 	for (auto hero : getGameLayer()->_CharacterArray)
 	{
-		if (hero->getCharId() == lbAttackerId && MasterRegistry::is(hero->getName(), HeroEnum::Shikamaru))
+		if (hero->getCharId() == lbAttackerId && OwnerRegistry::is(hero->getName(), HeroEnum::Shikamaru, {SkillEnum::Kage, SkillEnum::KageHand, SkillEnum::KageHands, SkillEnum::KageBom, SkillEnum::QuanRen}))
 		{
 			_slayer = hero;
 			lbAttackerId = -1;
@@ -3937,46 +3940,10 @@ void CharacterBase::setTrap(const string &trapName)
 			}
 		}
 	}
-	else if (SkillRegistry::is(trapName, SkillEnum::KageBom))
-	{
-		// KageBom berlaku untuk hero mana pun (dulu hanya lewat override Shikamaru::onSetTrap).
-		createTrapOnEnemies(trapName);
-	}
 	else
 	{
 		onSetTrap(trapName);
 	}
-}
-
-int CharacterBase::createTrapOnEnemies(const string &trapType, float range)
-{
-	if (range < 0)
-		range = kAttackRange;
-
-	int count = 0;
-	// salin dulu: addChild di bawah tidak boleh mengubah array yang sedang diiterasi
-	auto heroes = getGameLayer()->_CharacterArray;
-	for (auto hero : heroes)
-	{
-		if (getGroup() == hero->getGroup() ||
-			!hero->isPlayerOrCom() ||
-			hero->getState() == State::DEAD ||
-			!hero->_isVisable ||
-			hero->_isSticking)
-			continue;
-		if (std::abs((hero->getPosition() - getPosition()).x) > range)
-			continue;
-
-		auto trap = Monster::create();
-		trap->setMaster(this);
-		trap->setID(trapType, Role::Mon, getGroup());
-		trap->setPosition(Vec2(hero->getPositionX(), hero->getPositionY()));
-		trap->idle();
-		trap->attack(NAttack);
-		getGameLayer()->addChild(trap, -trap->getPositionY());
-		count++;
-	}
-	return count;
 }
 
 void CharacterBase::removeSelf(float dt)
@@ -4023,7 +3990,7 @@ void CharacterBase::setMonAttack(int skillNum)
 					}
 				}
 			}
-			else if (MasterRegistry::is(getName(), HeroEnum::Itachi) ||
+			else if (OwnerRegistry::is(getName(), HeroEnum::Itachi, {SkillEnum::ItachiSusano}) ||
 					 getName() == HeroEnum::ImmortalSasuke)
 			{
 				if (_state == State::NATTACK)
@@ -4454,7 +4421,7 @@ void CharacterBase::walk(Vec2 direction)
 			}
 		}
 
-		if (MasterRegistry::is(getName(), HeroEnum::Itachi) ||
+		if (OwnerRegistry::is(getName(), HeroEnum::Itachi, {SkillEnum::ItachiSusano}) ||
 			getName() == HeroEnum::ImmortalSasuke ||
 			getName() == HeroEnum::Chiyo)
 		{
@@ -4847,6 +4814,8 @@ void CharacterBase::dead()
 	if (_isControlled)
 	{
 		_isControlled = false;
+		const bool wasPossessed = _isPossessed;
+		_isPossessed = false;
 
 		// FIX: Shintenshin-only mind-control cleanup (group swap + Ino body restore) harus
 		// cuma jalan kalau _controller memang Ino (possession asli). Sebelumnya block ini
@@ -4859,7 +4828,7 @@ void CharacterBase::dead()
 		// objectnya sudah di-dealloc duluan (mis. saat match berakhir/cleanup), ini use-after-free
 		// -> force close saat kembali ke menu (bug laporan #5). Guard by Ino menghilangkan kedua
 		// bug ini sekaligus tanpa mengubah perilaku Shintenshin asli.
-		if (_controller && MasterRegistry::is(_controller->getName(), HeroEnum::Ino))
+		if (_controller && wasPossessed)
 		{
 			if (_controller->isPlayer())
 			{
@@ -5577,7 +5546,7 @@ void CharacterBase::changeSide(Vec2 sp)
 		_isFlipped = true;
 	}
 
-	if (MasterRegistry::is(getName(), HeroEnum::Itachi) || getName() == HeroEnum::ImmortalSasuke)
+	if (OwnerRegistry::is(getName(), HeroEnum::Itachi, {SkillEnum::ItachiSusano}) || getName() == HeroEnum::ImmortalSasuke)
 	{
 		for (auto mo : _monsterArray)
 		{

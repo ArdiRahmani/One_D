@@ -180,10 +180,11 @@ class Ino : public Hero
 			// jalan lebih dulu daripada guard di listResult()/dead(), jadi guard di sana jadi
 			// no-op karena kerusakannya sudah terjadi duluan di sini (root cause force close
 			// saat "Yes kembali ke menu", bug laporan #5).
-			if (!hero->_isControlled || !hero->getController() || !MasterRegistry::is(hero->getController()->getName(), HeroEnum::Ino))
+			if (!hero->_isControlled || !hero->_isPossessed || !hero->getController())
 				continue;
 
 			hero->_isControlled = false;
+			hero->_isPossessed = false;
 			if (hero->isPlayer())
 			{
 				hero->_isAI = false;
@@ -221,10 +222,11 @@ class Ino : public Hero
 		{
 			// GUARD -- lihat penjelasan lengkap di Ino::resumeAction() di atas: jangan sentuh
 			// hero yang _isControlled-nya berasal dari stun-lock Kabuto, bukan possession Ino.
-			if (!hero->_isControlled || !hero->getController() || !MasterRegistry::is(hero->getController()->getName(), HeroEnum::Ino))
+			if (!hero->_isControlled || !hero->_isPossessed || !hero->getController())
 				continue;
 
 			hero->_isControlled = false;
+			hero->_isPossessed = false;
 			hero->changeGroup();
 			if (hero->isPlayer())
 			{

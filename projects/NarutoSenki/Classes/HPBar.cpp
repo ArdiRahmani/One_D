@@ -366,8 +366,7 @@ void HPBar::loseHP(float percent)
 			// memang harus ke Ino) DAN stun-lock kosmetik Kabuto (kb_ult_hit skill05,
 			// kb_feather_hit) yang TIDAK boleh dianggap possession-death. Hanya masuk cabang
 			// revive+redirect-kredit kalau controller-nya benar Ino.
-			if (_delegate->_isControlled && _delegate->getController() &&
-				MasterRegistry::is(_delegate->getController()->getName(), HeroEnum::Ino))
+			if (_delegate->_isControlled && _delegate->_isPossessed && _delegate->getController())
 			{
 				_delegate->_isSuicide = true;
 				currentSlayer = _delegate->getController();

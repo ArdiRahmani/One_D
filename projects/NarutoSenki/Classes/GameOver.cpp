@@ -207,9 +207,9 @@ void GameOver::listResult()
 		{
 			hero->_isControlled = false;
 
-			if (hero->getController() &&
-				MasterRegistry::is(hero->getController()->getName(), HeroEnum::Ino))
+			if (hero->_isPossessed)
 			{
+				hero->_isPossessed = false;
 				hero->changeGroup();
 			}
 		}
@@ -467,8 +467,11 @@ void GameOver::listResult()
 					if (currPlayer->_isControlled)
 					{
 						currPlayer->_isControlled = false;
-						if (currPlayer->getController() && MasterRegistry::is(currPlayer->getController()->getName(), HeroEnum::Ino))
+						if (currPlayer->_isPossessed)
+						{
+							currPlayer->_isPossessed = false;
 							currPlayer->changeGroup();
+						}
 					}
 
 					for (auto hero : getGameLayer()->_CharacterArray)
@@ -485,8 +488,11 @@ void GameOver::listResult()
 						if (hero->_isControlled)
 						{
 							hero->_isControlled = false;
-							if (hero->getController() && MasterRegistry::is(hero->getController()->getName(), HeroEnum::Ino))
+							if (hero->_isPossessed)
+							{
+								hero->_isPossessed = false;
 								hero->changeGroup();
+							}
 						}
 
 						if (hero->getGroup() == currPlayer->getGroup())

@@ -156,6 +156,9 @@ public:
 
 	bool				_isAI;
 	bool				_isControlled;
+	// true kalau _isControlled berasal dari possession (skill Shintenshin / aliasnya, mis. Shinteshin2).
+	// Ditentukan oleh SKILL-nya, bukan nama hero pemakainya; stun-lock Kabuto TIDAK menyalakannya.
+	bool				_isPossessed = false;
 
 	PROP_Vector(vector<GearType>, _gearArray, GearArray);
 
@@ -505,11 +508,6 @@ public:
 	void				setBullet(const string &bulletName);
 	void				setBulletGroup(float dt);
 	void				setTrap(const string &trapName);
-	// Trap gaya KageBom untuk hero MANA PUN (tidak hanya Shikamaru): Monster trap muncul di posisi tiap hero
-	// musuh yang terlihat, belum sticking, tidak DEAD, dengan |dx| <= range (range < 0 -> kAttackRange).
-	// Return jumlah trap yang dibuat. Dipanggil otomatis oleh setTrap() untuk trap ber-identitas KageBom
-	// (SkillRegistry, termasuk alias dari lua/Hook/Skills.lua) dan dipakai binding Lua.
-	int					createTrapOnEnemies(const string &trapType, float range = -1.0f);
 
 	void				removeAllClones();
 

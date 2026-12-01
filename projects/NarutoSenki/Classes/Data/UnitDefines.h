@@ -5,6 +5,7 @@
 #include <deque>
 #include <string>
 #include <unordered_map>
+#include <set>
 #include <unordered_set>
 #include <vector>
 
@@ -532,6 +533,58 @@ namespace MasterRegistry
 		return map().resolve(name) == ref;
 	}
 } // namespace MasterRegistry
+
+/**
+ * Owner skill (CloneOwner): "hero X adalah PEMILIK skill Y" -- berdiri sendiri, X tidak
+ * diperlakukan sebagai hero lain. Tidak perlu tahu owner aslinya siapa.
+ *
+ * Contoh: OwnerRegistry::add("Fuu", "Shintenshin") -> Fuu boleh memakai possession Shintenshin
+ * (dan alias-nya, mis. ShintenshinEX) tanpa menjadi "Ino".
+ *
+ * Dipakai di pengecekan yang dulu hanya `name == Shikamaru/Itachi`:
+ *   OwnerRegistry::is(name, HeroEnum::Shikamaru, {SkillEnum::KageHand, ...})
+ * (Possession Shintenshin tidak lagi memakai ini: lihat CharacterBase::_isPossessed, berbasis skill.)
+ *   = hero asli (termasuk alias CloneMaster)  ATAU  owner terdaftar dari salah satu skill itu.
+ *
+ * Diisi dari Lua lewat tabel global `CloneOwner` (lihat Systems/OwnerSystem.hpp, lua/Hook/Skills.lua).
+ */
+namespace OwnerRegistry
+{
+	inline std::unordered_map<std::string, std::set<std::string>> &store()
+	{
+		static std::unordered_map<std::string, std::set<std::string>> m;
+		return m;
+	}
+
+	inline bool add(const std::string &owner, const std::string &skill)
+	{
+		if (owner.empty() || skill.empty())
+			return false;
+		store()[owner].insert(skill);
+		return true;
+	}
+
+	inline bool remove(const std::string &owner) { return store().erase(owner) > 0; }
+	inline void clear() { store().clear(); }
+
+	// true kalau `owner` terdaftar sebagai pemilik salah satu skill di `skills` (skill acuan, bukan alias)
+	inline bool owns(const std::string &owner, std::initializer_list<const char *> skills)
+	{
+		auto it = store().find(owner);
+		if (it == store().end())
+			return false;
+		for (auto sk : skills)
+			if (it->second.count(sk))
+				return true;
+		return false;
+	}
+
+	// hero asli `hero` (lewat CloneMaster) ATAU owner terdaftar salah satu `skills`
+	inline bool is(const std::string &name, const std::string &hero, std::initializer_list<const char *> skills)
+	{
+		return MasterRegistry::is(name, hero) || owns(name, skills);
+	}
+} // namespace OwnerRegistry
 
 /**
  * Rantai summon (CloneChain): "monster X, saat memanggil monster lanjutannya, memanggil Y".
