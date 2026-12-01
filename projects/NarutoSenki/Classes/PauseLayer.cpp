@@ -181,12 +181,13 @@ void PauseLayer::onAIMode(Ref *sender)
 	{
 		player->unschedule(schedule_selector(CharacterBase::setAI));
 		player->_isAI = false;
-		if (player->_state == State::WALK)
+		if (player->getState() == State::WALK)
 			player->idle();
 		gameLayer->getHudLayer()->_isAllButtonLocked = false;
 	}
 	else
 	{
+		player->unschedule(schedule_selector(CharacterBase::setAI)); // cegah jadwal ganda
 		player->doAI();
 		gameLayer->getHudLayer()->_isAllButtonLocked = true;
 	}
