@@ -12,12 +12,10 @@ local Base = require 'AI.Ino'
 local Yagura = {}
 for k, v in pairs(Base) do Yagura[k] = v end
 
+-- Setara Naruto::createClone_SageNaruto: klon = class C++ SageNarutoClone (bernama Yagura)
+-- + SKILL1 spc milik Yagura. cloneTime diurus C++ (finalizeClone), sama seperti SageNaruto.
 function Yagura.createClone(self, cloneTime)
-    local clone = self:createClone(self.name, true)
-    if clone then
-        self:setupSpcSkill1Clone(clone)
-    end
-    return clone
+    return self:createSageNarutoClone()
 end
 
 return Yagura

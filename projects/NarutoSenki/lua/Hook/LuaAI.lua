@@ -64,7 +64,7 @@ local list = {
     Shizune = 'Shizune', 
     TobiMasked = 'TobiMasked',
     -- AI clone Naruto dari Lua (lua/AI/NarutoClone.lua). Hapus baris ini untuk kembali ke AI C++.
-   ['Clone::Yagura']       = 'NarutoClone',
+   -- ['Clone::Yagura']       = 'NarutoClone',   -- dimatikan: klon Yagura kini SageNarutoClone C++ lewat Yagura.createClone
    -- ['Clone::SageNaruto']   = 'NarutoClone',
  --   ['Clone::RikudoNaruto'] = 'NarutoClone',
     -- ['Clone::Naruto'] = 'Sakura',   -- contoh: clone Naruto memakai AI lua/AI/Sakura.lua

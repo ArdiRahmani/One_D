@@ -1,6 +1,7 @@
 #pragma once
 #include "Hero.hpp"
 #include "Systems/LuaAISystem.hpp"
+#include "Shinobi/Bunshin/SageNarutoClone.hpp"
 
 /**
  * LuaHero: Hero yang AI-nya ditulis di Lua (lua/AI/<Script>.lua).
@@ -60,6 +61,9 @@
  *    createTrap('Kusuri', offsetX, offsetY)   (Karin)
  *    knockDown()   unit:resetDefenseValue(v)   setupSpcSkill1Clone(clone)
  *    createClone('Nama'[, native=true])  native: abaikan binding LuaAI, pakai class C++ (mis. NarutoClone)
+ *    createSageNarutoClone() -> unit|nil   (setara Naruto::createClone_SageNaruto: klon class C++ SageNarutoClone
+ *        bernama sama dengan self + SKILL1 spc milik self. Return langsung dari hook createClone.
+ *        Binding 'Clone::<self>' di LuaAI.lua harus dimatikan, kalau tidak klon jadi LuaHero)
  *    revealEnemies([range=kAttackRange])   (musuh invisible dalam jarak jadi terlihat; dipakai Kakashi)
  *    setSkillButtonFrame(1|2, 'frame.png')  (ikon tombol HUD, hanya jika self Player)
  *    unit:setPosition(x, y)  unit:setAnchorPoint(x, y)   (unit mana pun, mis. hasil createSummon)
@@ -1070,6 +1074,26 @@ struct LuaHeroBinding
 		return 0;
 	}
 
+	// createSageNarutoClone(): setara Naruto::createClone_SageNaruto (Naruto.hpp):
+	//   createBoundClone<SageNarutoClone>(getName()) + SKILL1 spc milik self.
+	// Dipakai di hook createClone: `return self:createSageNarutoClone()`. Proxy TIDAK memegang retain
+	// (sama seperti C++): setelah di-return, finalizeClone() meng-addChild dan umur klon diatur game,
+	// bukan Lua GC. Jangan simpan hasilnya di variabel yang hidup lebih lama dari hook createClone.
+	static int m_createSageNarutoClone(lua_State *L)
+	{
+		LuaHero *h = selfOrError(L);
+		Hero *clone = h->createBoundClone<SageNarutoClone>(h->getName());
+		if (clone)
+		{
+			clone->setSkill1Action(clone->createAnimation(clone->skillSPC1Array, 10, false, true));
+			clone->setSAttackValue1(h->getSAttackValue1());
+			clone->setSAttackType1(h->_spcAttackType1);
+			clone->_sAttackCD1 = h->_spcAttackCD1;
+		}
+		pushUnit(L, clone, false, false);
+		return 1;
+	}
+
 	// setPosition(x, y) / setAnchorPoint(x, y): untuk unit mana pun (mis. hasil createSummon)
 	static int m_setPosition(lua_State *L)
 	{
@@ -1214,6 +1238,7 @@ struct LuaHeroBinding
 			{"knockDown", m_knockDown},
 			{"resetDefenseValue", m_resetDefenseValue},
 			{"setupSpcSkill1Clone", m_setupSpcSkill1Clone},
+			{"createSageNarutoClone", m_createSageNarutoClone},
 			{"setPosition", m_setPosition},
 			{"setAnchorPoint", m_setAnchorPoint},
 			{"revealEnemies", m_revealEnemies},
