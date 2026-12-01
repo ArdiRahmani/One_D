@@ -836,6 +836,16 @@ void CharacterBase::acceptAttack(Ref *object)
 												scheduleOnce(schedule_selector(CharacterBase::reCatched), 0.9f);
 											}
 										}
+										else if (atkName == SkillEnum::Senbon)
+										{
+											if (hardHurt(3000, false, false, true, false)))
+											{
+												attacker->_isCatchOne = true;
+												scheduleOnce(schedule_selector(CharacterBase::reCatched), 2.9f);
+											}
+										}
+										
+										
 										else if (
     MasterRegistry::is(attacker->_master->getName(), HeroEnum::Shikamaru) ||
     CatchRegistry::map().resolve(attacker->_master->getName()) == HeroEnum::Shikamaru ||
@@ -858,7 +868,6 @@ void CharacterBase::acceptAttack(Ref *object)
 												}
 											}
 											else if (SkillRegistry::is(atkName, SkillEnum::QuanRen) ||
-											SkillRegistry::is(atkName, SkillEnum::Senbon) ||
 													 SkillRegistry::is(atkName, SkillEnum::KageBom))
 											{
 												underAttack = hardHurt(3000, false, false, true, false);
