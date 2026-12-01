@@ -52,7 +52,7 @@ local Mons = {
     Kage2       = { 'Kage', 'Shikaku', 'KageHand2' },-- Kage milik Shikaku, memanggil KageHand2
     IndraSusano = { 'ItachiSusano', 'Indra' },       -- Susano milik Indra (diperlakukan Itachi)
     KageBom2    = { 'KageBom' },                 -- tanpa owner: hero mana pun yang memakainya
-  --  Prison    = { 'KageBom', 'Ibiki' },
+    Prison    = { 'KageBom', 'Ibiki' },
 }
 
 local function ready()

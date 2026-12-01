@@ -202,13 +202,6 @@
       </data>
       <frame>
        <e type="setCommand">setInvincible</e>
-        <f>Ibiki_Skill01_01</f>
-        <e type="setSound">Audio/Ibiki/Skill05_01.ogg</e>
-        <f>Ibiki_Skill01_02</f>
-        <e type="setMon">IbikiChain2</e>
-        <f>Ibiki_Skill01_02</f>
-        <f>Ibiki_Skill01_02</f>
-        <f>Ibiki_Skill01_02</f>
         <f>Ibiki_Skill05_01</f>
         <f>Ibiki_Skill05_02</f>
         <f>Ibiki_Skill05_03</f>

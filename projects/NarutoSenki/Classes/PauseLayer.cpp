@@ -183,13 +183,13 @@ void PauseLayer::onAIMode(Ref *sender)
 		player->_isAI = false;
 		if (player->getState() == State::WALK)
 			player->idle();
-		gameLayer->getHudLayer()->_isAllButtonLocked = true;
+		gameLayer->getHudLayer()->_isAllButtonLocked = false;
 	}
 	else
 	{
 		player->unschedule(schedule_selector(CharacterBase::setAI)); // cegah jadwal ganda
 		player->doAI();
-		gameLayer->getHudLayer()->_isAllButtonLocked = true;
+		gameLayer->getHudLayer()->_isAllButtonLocked = false;
 	}
 
 	if (aiLabel)
