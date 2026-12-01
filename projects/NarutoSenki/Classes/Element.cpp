@@ -433,7 +433,8 @@ void Monster::setResume()
 	}
 	else
 	{
-		if (_master && MasterRegistry::is(_master->getName(), HeroEnum::Shikamaru))
+		if (_master && (MasterRegistry::is(_master->getName(), HeroEnum::Shikamaru) ||
+						SkillRegistry::is(getName(), SkillEnum::KageBom)))
 		{
 			_master->idle();
 		}

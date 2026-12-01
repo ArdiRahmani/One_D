@@ -838,7 +838,9 @@ void CharacterBase::acceptAttack(Ref *object)
 										}
 										else if (
     MasterRegistry::is(attacker->_master->getName(), HeroEnum::Shikamaru) ||
-    CatchRegistry::map().resolve(attacker->_master->getName()) == HeroEnum::Shikamaru
+    CatchRegistry::map().resolve(attacker->_master->getName()) == HeroEnum::Shikamaru ||
+    // KageBom milik hero mana pun (bukan hanya master Shikamaru)
+    SkillRegistry::is(atkName, SkillEnum::KageBom)
 )
 										{
 											bool underAttack = false;
@@ -3924,10 +3926,46 @@ void CharacterBase::setTrap(const string &trapName)
 			}
 		}
 	}
+	else if (SkillRegistry::is(trapName, SkillEnum::KageBom))
+	{
+		// KageBom berlaku untuk hero mana pun (dulu hanya lewat override Shikamaru::onSetTrap).
+		createTrapOnEnemies(trapName);
+	}
 	else
 	{
 		onSetTrap(trapName);
 	}
+}
+
+int CharacterBase::createTrapOnEnemies(const string &trapType, float range)
+{
+	if (range < 0)
+		range = kAttackRange;
+
+	int count = 0;
+	// salin dulu: addChild di bawah tidak boleh mengubah array yang sedang diiterasi
+	auto heroes = getGameLayer()->_CharacterArray;
+	for (auto hero : heroes)
+	{
+		if (getGroup() == hero->getGroup() ||
+			!hero->isPlayerOrCom() ||
+			hero->getState() == State::DEAD ||
+			!hero->_isVisable ||
+			hero->_isSticking)
+			continue;
+		if (std::abs((hero->getPosition() - getPosition()).x) > range)
+			continue;
+
+		auto trap = Monster::create();
+		trap->setMaster(this);
+		trap->setID(trapType, Role::Mon, getGroup());
+		trap->setPosition(Vec2(hero->getPositionX(), hero->getPositionY()));
+		trap->idle();
+		trap->attack(NAttack);
+		getGameLayer()->addChild(trap, -trap->getPositionY());
+		count++;
+	}
+	return count;
 }
 
 void CharacterBase::removeSelf(float dt)

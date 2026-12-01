@@ -42,6 +42,18 @@ Hero acuan tiap skill (tabel `OWNER` di `Skills.lua`): `Shintenshin→Ino`, `Kag
   `Shikamaru::onSetTrap("KageBom")`, `HPBar` (pengecualian slayer KageHand/KageHands).
 * **Itachi / Susano:** `disableDebuff`, flip Susano, serang bersama (`SKILL2`), loop mon `ItachiSusano`.
 
+## KageBom untuk hero mana pun
+
+`<e type="setTrap">KageBom</e>` (dan alias-nya, mis. `KageBom2`) sekarang ditangani `CharacterBase::setTrap` →
+`CharacterBase::createTrapOnEnemies`, jadi **tidak perlu lagi class Shikamaru**. Syarat:
+
+* Plist aksi hero itu memanggil `setTrap` dengan nama `KageBom` (atau alias) + resource trap-nya ada.
+* Hero C++ biasa / CloneAI: cukup itu. Alias nama lain (mis. `Prison`) lewat entri `Skills.lua`:
+  `Prison = { 'KageBom' }` (tanpa master pun tangkapannya jalan, karena cek hit memakai identitas skill).
+* Hero Lua (LuaAI): bisa juga memanggil langsung dari script:
+  `self:setTrap('KageBom')` atau `self:createTrapOnEnemies('KageBom'[, range])` → jumlah trap.
+* Efek tangkap (`hardHurt 3000`) dan `Monster::setResume` mengikuti identitas skill KageBom, bukan nama master.
+
 ## Yang tetap harus kamu siapkan
 
 1. **Resource** `Resources/Unit/...` untuk nama baru (`Shinteshin2`, `Kage2`, `KageHand2`, `KageBom2`, `IndraSusano`) —

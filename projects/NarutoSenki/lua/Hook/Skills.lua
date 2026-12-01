@@ -15,6 +15,10 @@
 --   KageHand2   = { 'KageHand', 'Shikaku' },              -- KageHand milik Shikaku
 --   IndraSusano = { 'ItachiSusano', 'Indra' },            -- Susano milik Indra (diperlakukan Itachi)
 --   KageBom2    = { 'KageBom', 'ShikamaruWar' },          -- KageBom milik ShikamaruWar
+--   Prison      = { 'KageBom' },                          -- trap KageBom untuk hero mana pun (tanpa master)
+--
+-- Catatan: trap bernama 'KageBom' sendiri sudah jalan untuk hero mana pun tanpa entri di sini
+-- (setTrap -> CharacterBase::createTrapOnEnemies). Entri hanya perlu untuk nama BARU.
 --
 -- Efek tiap entri (otomatis, ke tabel native):
 --   CloneSkill [nama_baru]  = skill_acuan   -> logika hit / kredit kill / HP bar memakai skill_acuan

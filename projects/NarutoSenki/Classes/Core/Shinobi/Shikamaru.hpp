@@ -159,30 +159,8 @@ class Shikamaru : public Hero
 
 	/**
 	 * Callbacks
+	 *
+	 * Trap KageBom kini ditangani CharacterBase::setTrap() / createTrapOnEnemies() untuk hero mana pun,
+	 * jadi Shikamaru tidak perlu override onSetTrap lagi.
 	 */
-
-	void onSetTrap(const string &trapType) override
-	{
-		if (SkillRegistry::is(trapType, SkillEnum::KageBom))
-		{
-			for (auto hero : getGameLayer()->_CharacterArray)
-			{
-				if (getGroup() != hero->getGroup() && hero->isPlayerOrCom() && hero->getState() != State::DEAD && hero->_isVisable && !hero->_isSticking)
-				{
-					float distanceX = (hero->getPosition() - getPosition()).x;
-					float atkRangeX = kAttackRange;
-					if (abs(distanceX) <= atkRangeX)
-					{
-						auto trap = Monster::create();
-						trap->setMaster(this);
-						trap->setID(trapType, Role::Mon, getGroup());
-						trap->setPosition(Vec2(hero->getPositionX(), hero->getPositionY()));
-						trap->idle();
-						trap->attack(NAttack);
-						getGameLayer()->addChild(trap, -trap->getPositionY());
-					}
-				}
-			}
-		}
-	}
 };

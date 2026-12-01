@@ -505,6 +505,11 @@ public:
 	void				setBullet(const string &bulletName);
 	void				setBulletGroup(float dt);
 	void				setTrap(const string &trapName);
+	// Trap gaya KageBom untuk hero MANA PUN (tidak hanya Shikamaru): Monster trap muncul di posisi tiap hero
+	// musuh yang terlihat, belum sticking, tidak DEAD, dengan |dx| <= range (range < 0 -> kAttackRange).
+	// Return jumlah trap yang dibuat. Dipanggil otomatis oleh setTrap() untuk trap ber-identitas KageBom
+	// (SkillRegistry, termasuk alias dari lua/Hook/Skills.lua) dan dipakai binding Lua.
+	int					createTrapOnEnemies(const string &trapType, float range = -1.0f);
 
 	void				removeAllClones();
 

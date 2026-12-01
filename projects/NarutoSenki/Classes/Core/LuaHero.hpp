@@ -61,6 +61,8 @@
  *    createTrap('Kusuri', offsetX, offsetY)   (Karin)
  *    createTrapOnEnemies(trapType[, range=kAttackRange]) -> jumlah trap  (setara Shikamaru::onSetTrap KageBom:
  *        Monster trap di posisi tiap hero musuh yang terlihat, tidak sticking, tidak DEAD, jarak x <= range)
+ *    setTrap('KageBom')   (sama seperti XML <e type="setTrap">; KageBom & aliasnya jalan untuk hero mana pun,
+ *        trap lain -> hook onSetTrap)
  *    releaseStickingHeroes()   (setara loop di Shikamaru::dealloc: hero yang isSticking & bukan DEAD ->
  *        removeLostBlood(0.1) + idle; dipanggil dari hook onDealloc)
  *    knockDown()   unit:resetDefenseValue(v)   setupSpcSkill1Clone(clone)
@@ -1048,37 +1050,27 @@ struct LuaHeroBinding
 		return 0;
 	}
 
-	// createTrapOnEnemies(trapType[, range=kAttackRange]): setara Shikamaru::onSetTrap("KageBom").
+	// createTrapOnEnemies(trapType[, range=kAttackRange]) -> jumlah trap
 	// Tiap hero musuh (Player/Com, bukan DEAD, terlihat, belum sticking) dengan |dx| <= range diberi
-	// Monster trap di posisinya, langsung attack(NAttack). Return jumlah trap yang dibuat.
+	// Monster trap di posisinya, langsung attack(NAttack). Logika ada di CharacterBase::createTrapOnEnemies
+	// (dipakai juga oleh setTrap KageBom untuk hero C++ mana pun).
 	static int m_createTrapOnEnemies(lua_State *L)
 	{
 		LuaHero *h = selfOrError(L);
 		const char *type = luaL_checkstring(L, 2);
 		const float range = (float)luaL_optnumber(L, 3, (lua_Number)kAttackRange);
-		int count = 0;
-		for (auto hero : getGameLayer()->_CharacterArray)
-		{
-			if (h->getGroup() == hero->getGroup() ||
-				!hero->isPlayerOrCom() ||
-				hero->getState() == State::DEAD ||
-				!hero->_isVisable ||
-				hero->_isSticking)
-				continue;
-			if (std::abs((hero->getPosition() - h->getPosition()).x) > range)
-				continue;
-
-			auto trap = Monster::create();
-			trap->setMaster(h);
-			trap->setID(string(type), Role::Mon, h->getGroup());
-			trap->setPosition(Vec2(hero->getPositionX(), hero->getPositionY()));
-			trap->idle();
-			trap->attack(NAttack);
-			getGameLayer()->addChild(trap, -trap->getPositionY());
-			count++;
-		}
-		lua_pushinteger(L, count);
+		lua_pushinteger(L, h->createTrapOnEnemies(string(type), range));
 		return 1;
+	}
+
+	// setTrap(trapName): sama seperti aksi XML <e type="setTrap">trapName</e>.
+	// 'KageBom' (atau alias CloneSkill-nya) -> trap di posisi tiap musuh dekat, untuk hero MANA PUN.
+	// Trap lain diteruskan ke hook onSetTrap(self, trapType) milik script (jika ada).
+	static int m_setTrap(lua_State *L)
+	{
+		LuaHero *h = selfOrError(L);
+		h->setTrap(string(luaL_checkstring(L, 2)));
+		return 0;
 	}
 
 	// releaseStickingHeroes(): setara loop di Shikamaru::dealloc() (lepas hero yang terkena KageHand/KageBom)
@@ -1288,6 +1280,7 @@ struct LuaHeroBinding
 			{"releaseControlledHeroes", m_releaseControlledHeroes},
 			{"createTrap", m_createTrap},
 			{"createTrapOnEnemies", m_createTrapOnEnemies},
+			{"setTrap", m_setTrap},
 			{"releaseStickingHeroes", m_releaseStickingHeroes},
 			{"setHpBarY", m_setHpBarY},
 			{"knockDown", m_knockDown},

@@ -60,8 +60,18 @@ function Shizune.perform(self)
                     return
                 end
 
+            elseif self.canSkill1 and not self.isControlled and target.def < 5000
+                and self.skillChangeBuffValue == 0 then
+                if abs(sx) > 48 or abs(sy) > 16 then
+                    if self.canGear00 then
+                        self:useGear('Gear00')
+                    end
+                    self:walk(sx, sy)
+                    return
+                end
+
                 self:changeSide(sx, sy)
-                self:attack('OUGIS1')
+                self:attack('SKILL1')
                 return
 
             elseif self.enemyCombatPoint > self.friendCombatPoint
@@ -87,10 +97,7 @@ function Shizune.perform(self)
                     return
                 end
 
-                if self.canSkill1 and self.skillChangeBuffValue == 0 and target.def < 5000 then
-                    self:changeSide(sx, sy)
-                    self:attack('SKILL1')
-                elseif self.canSkill2 and self.skillChangeBuffValue == 0 and target.def < 5000 then
+                if self.canSkill2 and self.skillChangeBuffValue == 0 and target.def < 5000 then
                     self:changeSide(sx, sy)
                     self:attack('SKILL2')
                 else
