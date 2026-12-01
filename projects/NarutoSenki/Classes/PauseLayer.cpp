@@ -242,6 +242,24 @@ void PauseLayer::onCooldown(Ref *sender)
 			if (btn)
 				btn->reset();
 		}
+
+		// Buka kunci ougis (skill4 = LV2, skill5 = LV4) walaupun level belum cukup.
+		// Urutannya sama dengan saat naik level (CharacterBase::updateDataByLVOnly).
+		if (player)
+		{
+			if (hud->skill4Button && hud->skill4Button->lockLabel1)
+			{
+				hud->setCKRLose(false);
+				gameLayer->removeOugisMark(1);
+			}
+			if (hud->skill5Button && hud->skill5Button->lockLabel1)
+			{
+				hud->setCKRLose(true);
+				gameLayer->removeOugisMark(2);
+			}
+			player->_isCanOugis1 = true;
+			player->_isCanOugis2 = true;
+		}
 	}
 
 	if (cdLabel)
