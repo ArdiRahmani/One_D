@@ -53,6 +53,7 @@ local OWNER = {
     KageBom      = 'Shikamaru',
     QuanRen      = 'Shikamaru',
     ItachiSusano = 'Itachi',
+    Prison = 'Ibiki', 
 }
 
 local list = {
@@ -60,7 +61,7 @@ local list = {
     Kage2       = { 'Kage', 'Shikaku', 'KageHand2' },
     KageHand2   = { 'KageHand', 'Shikaku' },
     IndraSusano = { 'ItachiSusano', 'Indra' },
-    Prison    = { 'KageBom', 'Ibiki' },
+  --  Prison    = { 'KageBom', 'Ibiki' },
 }
 
 local function ready()

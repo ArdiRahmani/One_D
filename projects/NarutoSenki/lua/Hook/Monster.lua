@@ -33,9 +33,6 @@ local list = {
     Tiger8Gates = 'Chameleon',
     TigerStream = 'Shoryu',
     Trunk = 'SansyoGreen',
-    IronMaiden = 'Shenwei',
-    IbikiChain = 'QuanRen',
-    IbikiChain2 = 'QuanRen', 
 }
 
 if not CloneMon then

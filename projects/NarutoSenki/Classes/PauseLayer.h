@@ -13,6 +13,8 @@ public:
 	MenuItem *bgm_btn = nullptr;
 	MenuItem *voice_btn = nullptr;
 	MenuItem *pre_btn = nullptr;
+	Menu *aiMenu = nullptr;
+	CCLabelTTF *aiLabel = nullptr; // label depan "AI Mode" (oranye = aktif, abu-abu = nonaktif)
 
 	static PauseLayer *create(RenderTexture *snapshoot);
 
@@ -24,4 +26,5 @@ private:
 	void onBGM(Ref *sender);
 	void onPreload(Ref *sender);
 	void onVoice(Ref *sender);
+	void onAIMode(Ref *sender);
 };

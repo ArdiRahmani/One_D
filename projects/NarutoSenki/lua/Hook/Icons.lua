@@ -7,7 +7,8 @@
 -- C++ membaca data ini lewat tabel native `Icons` (lihat Classes/Systems/IconSystem.hpp).
 --
 -- Jenis (tidak peka huruf besar/kecil)  ->  frame bawaan:
---   rp       {}_rp.png       ikon kecil laporan kill (pembunuh maupun korban)
+--   rp       Img/Report/{}_rp.png  (FILE; fallback frame {}_rp.png di plist)
+--                            ikon kecil laporan kill (pembunuh maupun korban); skala tetap berlaku
 --   rpf      {}_rpf.png      NAMA hero di laporan kill. Sekarang digambar sebagai TEKS
 --                            (font / ukuran / warna / glow / buang kata Sage-Rikudo diatur di `rpf.text` di bawah),
 --                            bukan gambar lagi. Teksnya diambil dari nama frame hasil bind / file / frame
@@ -72,6 +73,9 @@ local IconsHook = {}
 
 local config = {
     rp = {
+        -- Dimuat dari FILE: Img/Report/<Hero>_rp.png (bind tetap berlaku).
+        -- Kalau file tidak ada, dipakai frame plist `frame` di bawah. path = '' untuk plist saja.
+        path = 'Img/Report/{}_rp.png',
         frame = '{}_rp.png',
         file = {
             -- Madara = 'MadaraEdo_rp.png',

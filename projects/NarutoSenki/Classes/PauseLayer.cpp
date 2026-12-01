@@ -1,5 +1,20 @@
 #include "PauseLayer.h"
 #include "GameLayer.h"
+#include "CharacterBase.h"
+#include "HudLayer.h"
+
+// Gaya teks "AI Mode": font njNaruto ukuran 18, outline hitam 8 arah (sama seperti tombol Gard di GameModeLayer).
+// Aktif = oranye (warna teks BGM), nonaktif = abu-abu.
+static const char *kAIFont = "Fonts/njNaruto.ttf";
+static const float kAISize = 18.0f;
+static const ccColor3B kAIOn = ccc3(255, 160, 50);
+static const ccColor3B kAIOff = ccc3(128, 128, 128);
+
+static bool isPlayerAIActive()
+{
+	auto player = getGameLayer()->currentPlayer;
+	return player && player->_isAI;
+}
 
 bool PauseLayer::init(RenderTexture *snapshoot)
 {
@@ -61,6 +76,39 @@ bool PauseLayer::init(RenderTexture *snapshoot)
 	preMenu->setPosition(Vec2(pauseMenu->getPositionX(), preMenu->getPositionY() - 84));
 	addChild(preMenu, 4);
 
+	// tombol "AI Mode" di kiri tombol Preload
+	{
+		const char *text = "AI Mode";
+		auto probe = CCLabelTTF::create(text, kAIFont, kAISize);
+		const Size sz(probe->getContentSize().width + 4, probe->getContentSize().height + 4);
+
+		auto hit = Sprite::create(); // area sentuh kosong seukuran teks
+		hit->setContentSize(sz);
+		auto aiItem = MenuItemSprite::create(hit, nullptr, nullptr, this, menu_selector(PauseLayer::onAIMode));
+		aiItem->setAnchorPoint(Vec2(1, 0.5f));
+		aiItem->setPosition(Vec2(preMenu->getPositionX() - pre_btn->getContentSize().width / 2 - 20, preMenu->getPositionY()));
+
+		static const int kOff[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
+		for (auto &o : kOff)
+		{
+			auto stroke = CCLabelTTF::create(text, kAIFont, kAISize);
+			stroke->setColor(ccc3(0, 0, 0));
+			stroke->setAnchorPoint(Vec2(0.5f, 0.5f));
+			stroke->setPosition(Vec2(sz.width / 2 + o[0], sz.height / 2 + o[1]));
+			aiItem->addChild(stroke);
+		}
+		aiLabel = CCLabelTTF::create(text, kAIFont, kAISize);
+		aiLabel->setAnchorPoint(Vec2(0.5f, 0.5f));
+		aiLabel->setPosition(Vec2(sz.width / 2, sz.height / 2));
+		aiLabel->setColor(isPlayerAIActive() ? kAIOn : kAIOff);
+		aiItem->addChild(aiLabel);
+
+		aiMenu = Menu::create(aiItem, nullptr);
+		aiMenu->setAnchorPoint(Vec2(0, 0));
+		aiMenu->setPosition(Vec2(0, 0));
+		addChild(aiMenu, 4);
+	}
+
 	if (UserDefault::sharedUserDefault()->getBoolForKey("isBGM") == false)
 	{
 		bgm_btn->selected();
@@ -118,6 +166,33 @@ void PauseLayer::onPreload(Ref *sender)
 		UserDefault::sharedUserDefault()->setBoolForKey("isPreload", true);
 		pre_btn->unselected();
 	}
+}
+
+// AI Mode aktif   -> pemain dikendalikan AI (doAI)
+// AI Mode nonaktif -> doAI dimatikan, pemain dikontrol manual lagi
+void PauseLayer::onAIMode(Ref *sender)
+{
+	auto gameLayer = getGameLayer();
+	auto player = gameLayer->currentPlayer;
+	if (!player)
+		return;
+
+	if (player->_isAI)
+	{
+		player->unschedule(schedule_selector(CharacterBase::setAI));
+		player->_isAI = false;
+		if (player->_state == State::WALK)
+			player->idle();
+		gameLayer->getHudLayer()->_isAllButtonLocked = false;
+	}
+	else
+	{
+		player->doAI();
+		gameLayer->getHudLayer()->_isAllButtonLocked = true;
+	}
+
+	if (aiLabel)
+		aiLabel->setColor(player->_isAI ? kAIOn : kAIOff);
 }
 
 void PauseLayer::onResume(Ref *sender)
