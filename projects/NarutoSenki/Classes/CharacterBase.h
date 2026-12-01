@@ -375,6 +375,8 @@ public:
 	void				disableShack();
 	void				disableDebuff(float dt);
 
+	// Cooldown skill: 0 untuk player bila toggle Cooldown (menu Pause) nonaktif
+	uint32_t			skillCDValue(uint32_t cd);
 	void				enableSkill1(float dt);
 	void				enableSkill2(float dt);
 	void				enableSkill3(float dt);

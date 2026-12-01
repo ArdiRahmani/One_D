@@ -14,6 +14,8 @@ public:
 	MenuItem *voice_btn = nullptr;
 	MenuItem *pre_btn = nullptr;
 	Menu *aiMenu = nullptr;
+	Menu *cdMenu = nullptr;
+	CCLabelTTF *cdLabel = nullptr; // label "Cooldown" (oranye = aktif, abu-abu = nonaktif)
 	CCLabelTTF *aiLabel = nullptr; // label depan "AI Mode" (oranye = aktif, abu-abu = nonaktif)
 
 	static PauseLayer *create(RenderTexture *snapshoot);
@@ -27,4 +29,5 @@ private:
 	void onPreload(Ref *sender);
 	void onVoice(Ref *sender);
 	void onAIMode(Ref *sender);
+	void onCooldown(Ref *sender);
 };

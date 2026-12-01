@@ -151,6 +151,8 @@ bool HudLayer::init()
 {
 	RETURN_FALSE_IF(!Layer::init());
 
+	ActionButton::s_cooldownOn = true; // Cooldown selalu aktif di awal game
+
 	texUI = TextureCache::sharedTextureCache()->addImage("UI.png");
 	// TODO: Remove batch node when upgrading to cocos2d-x V4
 	uiBatch = SpriteBatchNode::createWithTexture(texUI);
@@ -1210,6 +1212,10 @@ bool HudLayer::getSkillFinish()
 
 bool HudLayer::getOugisEnable(bool isCKR2)
 {
+	// Cooldown nonaktif: ougis (skill4/5) tidak butuh CKR
+	if (!ActionButton::s_cooldownOn)
+		return true;
+
 	if (!isCKR2)
 	{
 		uint32_t ckr = getGameLayer()->currentPlayer->getCKR();
@@ -1224,6 +1230,10 @@ bool HudLayer::getOugisEnable(bool isCKR2)
 
 void HudLayer::costCKR(uint32_t value, bool isCKR2)
 {
+	// Cooldown nonaktif: ougis tidak memotong CKR
+	if (!ActionButton::s_cooldownOn)
+		return;
+
 	if (!isCKR2)
 	{
 		uint32_t ckr = getGameLayer()->currentPlayer->getCKR();

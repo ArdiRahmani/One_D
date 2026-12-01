@@ -2,6 +2,8 @@
 #include "CharacterBase.h"
 #include "HudLayer.h"
 
+bool ActionButton::s_cooldownOn = true;
+
 ActionButton::ActionButton()
 {
 	_isDoubleSkill = false;
@@ -205,6 +207,22 @@ void ActionButton::beganAnimation(bool isLock)
 
 	if (markSprite && _abType != OUGIS1 && _abType != OUGIS2)
 	{
+		// Cooldown nonaktif: tidak ada animasi/hitungan CD sama sekali (CD = 0)
+		if (!s_cooldownOn)
+		{
+			clearClick();
+			markSprite->stopAllActions();
+			markSprite->setPercentage(0);
+			unschedule(schedule_selector(ActionButton::updateCDLabel));
+			setTimeCount(0);
+			if (cdLabel)
+			{
+				cdLabel->removeFromParent();
+				cdLabel = nullptr;
+			}
+			return;
+		}
+
 		if (!_freezeAction || _isColdChanged)
 		{
 			if (_isColdChanged)

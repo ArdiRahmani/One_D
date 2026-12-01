@@ -22,6 +22,9 @@ public:
 
 	bool _isColdChanged;
 
+	// Toggle Cooldown (menu Pause). true = cooldown normal, false = skill1-3 dan item tanpa cooldown.
+	static bool s_cooldownOn;
+
 	bool init(const string &szImage);
 	bool isCanClick();
 	CCRect getRect();

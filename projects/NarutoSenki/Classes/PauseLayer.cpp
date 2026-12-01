@@ -76,17 +76,27 @@ bool PauseLayer::init(RenderTexture *snapshoot)
 	preMenu->setPosition(Vec2(pauseMenu->getPositionX(), preMenu->getPositionY() - 84));
 	addChild(preMenu, 4);
 
-	// tombol "AI Mode" di kiri tombol Preload
+	// Tombol teks bergaya "AI Mode" (njNaruto 15, outline hitam, oranye = aktif / abu-abu = nonaktif).
+	// leftOfPreload = true  -> di kiri Preload (AI Mode)
+	// leftOfPreload = false -> di kanan Preload (Cooldown)
+	auto makeTextToggle = [&](const char *text, SEL_MenuHandler selector, bool leftOfPreload, bool active, CCLabelTTF *&outLabel) -> Menu *
 	{
-		const char *text = " AI Mode ";
 		auto probe = CCLabelTTF::create(text, kAIFont, kAISize);
 		const Size sz(probe->getContentSize().width + 4, probe->getContentSize().height + 4);
 
 		auto hit = Sprite::create(); // area sentuh kosong seukuran teks
 		hit->setContentSize(sz);
-		auto aiItem = MenuItemSprite::create(hit, nullptr, nullptr, this, menu_selector(PauseLayer::onAIMode));
-		aiItem->setAnchorPoint(Vec2(1, 0.5f));
-		aiItem->setPosition(Vec2(preMenu->getPositionX() - pre_btn->getContentSize().width / 2 - 20, preMenu->getPositionY()));
+		auto item = MenuItemSprite::create(hit, nullptr, nullptr, this, selector);
+		if (leftOfPreload)
+		{
+			item->setAnchorPoint(Vec2(1, 0.5f));
+			item->setPosition(Vec2(preMenu->getPositionX() - pre_btn->getContentSize().width / 2 - 20, preMenu->getPositionY()));
+		}
+		else
+		{
+			item->setAnchorPoint(Vec2(0, 0.5f));
+			item->setPosition(Vec2(preMenu->getPositionX() + pre_btn->getContentSize().width / 2 + 20, preMenu->getPositionY()));
+		}
 
 		static const int kOff[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
 		for (auto &o : kOff)
@@ -95,19 +105,26 @@ bool PauseLayer::init(RenderTexture *snapshoot)
 			stroke->setColor(ccc3(0, 0, 0));
 			stroke->setAnchorPoint(Vec2(0.5f, 0.5f));
 			stroke->setPosition(Vec2(sz.width / 2 + o[0], sz.height / 2 + o[1]));
-			aiItem->addChild(stroke);
+			item->addChild(stroke);
 		}
-		aiLabel = CCLabelTTF::create(text, kAIFont, kAISize);
-		aiLabel->setAnchorPoint(Vec2(0.5f, 0.5f));
-		aiLabel->setPosition(Vec2(sz.width / 2, sz.height / 2));
-		aiLabel->setColor(isPlayerAIActive() ? kAIOn : kAIOff);
-		aiItem->addChild(aiLabel);
+		outLabel = CCLabelTTF::create(text, kAIFont, kAISize);
+		outLabel->setAnchorPoint(Vec2(0.5f, 0.5f));
+		outLabel->setPosition(Vec2(sz.width / 2, sz.height / 2));
+		outLabel->setColor(active ? kAIOn : kAIOff);
+		item->addChild(outLabel);
 
-		aiMenu = Menu::create(aiItem, nullptr);
-		aiMenu->setAnchorPoint(Vec2(0, 0));
-		aiMenu->setPosition(Vec2(0, 0));
-		addChild(aiMenu, 4);
-	}
+		auto menu = Menu::create(item, nullptr);
+		menu->setAnchorPoint(Vec2(0, 0));
+		menu->setPosition(Vec2(0, 0));
+		addChild(menu, 4);
+		return menu;
+	};
+
+	// tombol "AI Mode" di kiri tombol Preload
+	aiMenu = makeTextToggle(" AI Mode ", menu_selector(PauseLayer::onAIMode), true, isPlayerAIActive(), aiLabel);
+
+	// tombol "Cooldown" di kanan tombol Preload
+	cdMenu = makeTextToggle(" Cooldown ", menu_selector(PauseLayer::onCooldown), false, ActionButton::s_cooldownOn, cdLabel);
 
 	if (UserDefault::sharedUserDefault()->getBoolForKey("isBGM") == false)
 	{
@@ -194,6 +211,41 @@ void PauseLayer::onAIMode(Ref *sender)
 
 	if (aiLabel)
 		aiLabel->setColor(player->_isAI ? kAIOn : kAIOff);
+}
+
+// Cooldown aktif    -> cooldown skill1-3 & item berjalan seperti biasa
+// Cooldown nonaktif -> skill1-3 & item tanpa cooldown (CD = 0)
+void PauseLayer::onCooldown(Ref *sender)
+{
+	ActionButton::s_cooldownOn = !ActionButton::s_cooldownOn;
+
+	if (!ActionButton::s_cooldownOn)
+	{
+		auto gameLayer = getGameLayer();
+		auto player = gameLayer->currentPlayer;
+		if (player)
+		{
+			// buang cooldown yang sedang berjalan
+			player->unschedule(schedule_selector(CharacterBase::enableSkill1));
+			player->unschedule(schedule_selector(CharacterBase::enableSkill2));
+			player->unschedule(schedule_selector(CharacterBase::enableSkill3));
+			player->_isCanSkill1 = true;
+			player->_isCanSkill2 = true;
+			player->_isCanSkill3 = true;
+		}
+
+		auto hud = gameLayer->getHudLayer();
+		ActionButton *buttons[] = {hud->skill1Button, hud->skill2Button, hud->skill3Button,
+								   hud->item1Button, hud->getItem2Button(), hud->getItem3Button(), hud->getItem4Button()};
+		for (auto btn : buttons)
+		{
+			if (btn)
+				btn->reset();
+		}
+	}
+
+	if (cdLabel)
+		cdLabel->setColor(ActionButton::s_cooldownOn ? kAIOn : kAIOff);
 }
 
 void PauseLayer::onResume(Ref *sender)
