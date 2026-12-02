@@ -18,7 +18,7 @@ local Heroes = {}
 -- Urutan = urutan di daftar acak COM
 local roster = {
     'Asuma', 'Chiyo', 'Choji', 'Deidara', 'Gaara', 'Guy', 'Haku', 'Hashirama', 'Hidan',
-    'Hinata', 'Hiruzen', 'Ibiki', 'Itachi', 'Jiraiya', 'Jugo', 'Kakashi', 'Kakuzu',
+    'Hinata', 'Hiruzen', 'Ibiki', 'Itachi', 'Jiraiya', 'Jugo', 'KabutoSC', 'Kakashi', 'Kakuzu',
     'Kankuro', 'Karin', 'Kiba', 'Kimimaro', 'Kinkaku', 'Kisame', 'Konan', 'Lee',
     'Minato', 'Naruto', 'Neji', 'Ino', 'Obito', 'Orochimaru', 'Pakura', 'Pain', 'Sai', 'Sakura',
     'Sasuke', 'Shikamaru', 'Shino', 'Shizune', 'Suigetsu', 'Temari','Tenten', 'Tobi', 'Tobirama',

@@ -69,8 +69,10 @@ local list = {
     -- Hapus keempat baris untuk kembali ke class C++ (Kankuro.hpp / Kuchiyose/*.hpp).
     Kankuro = 'Kankuro',
     Karasu = 'Karasu',
-    Sanshouuo = 'Sanshouuo',
-    Saso = 'Saso',
+    KabutoSC = 'KabutoSC',
+    EdoTensei1 = 'Karasu',
+    EdoTensei2 = 'Sanshouuo',
+    EdoTensei3 = 'Saso',
     -- AI clone Naruto dari Lua (lua/AI/NarutoClone.lua). Hapus baris ini untuk kembali ke AI C++.
    -- ['Clone::Yagura']       = 'NarutoClone',   -- dimatikan: klon Yagura kini SageNarutoClone C++ lewat Yagura.createClone
    -- ['Clone::SageNaruto']   = 'NarutoClone',

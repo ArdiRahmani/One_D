@@ -41,6 +41,7 @@ local skillPageCharacters = {
     Jiraiya = {'SageJiraiya'},
     Minato = {'MinatoET'},
     Zabuza = {'ZabuzaET'},
+    Ino = {'InoWar'},
     Obito = {'ObitoRikudo'}
 }
 

@@ -58,8 +58,12 @@ local list = {
     ninja = { 'AnimalPath', 'AsuraPath', 'NarakaPath' },
     skill = 'Pain',
     },
-    Yagura = {
-        ninja = 'AnimalPath',
+    KabutoSC = {
+    kugutsu = { 'EdoTensei1', 'EdoTensei2', 'EdoTensei3' },
+
+    },
+    InoWar = {
+        skill = 'Ino',
     },
     Guy = {
         ninja = 'Guy8Gates',

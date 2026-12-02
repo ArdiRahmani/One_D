@@ -119,7 +119,7 @@
 	   <p type="attackType">cBuff</p>
        <p type="attackValue">250</p>
        <p type="attackRangeX">180</p>
-       <p type="attackRangeY">32</p>
+       <p type="attackRangeY">7</p>
        <p type="cd">10</p>
      </data>
      <frame>

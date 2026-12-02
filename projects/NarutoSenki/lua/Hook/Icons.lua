@@ -156,10 +156,11 @@ local config = {
         path = 'Img/UI/{}_skill{n}.png',
         frame = '{}_skill{n}.png',
         file = {
-            -- Madara = 'MadaraEdo_skill{n}.png',   -- templat frame plist lengkap (wajib memuat {n})
+--             Zabuza = 'TsunadeHokage_skill{1}.png',   -- templat frame plist lengkap (wajib memuat {n})
         },
         bind = {
-            TobiMasked = 'Tobi',   -- Madara memakai Obito_skill1..5.png
+            TobiMasked = 'Obito',
+            InoWar = 'Ino',
         },
     },
 }

@@ -22,7 +22,7 @@
 --   noCkrOnSkillUp  serangan unit ini tidak memberi CKR ke korban saat buff skill-up aktif (seperti HINATA).
 --   shareItem   CharacterBase::setItem meneruskan item ke semua unit di _monsterArray, kecuali "Traps"
 --               (seperti KANKURO / CHIYO / KIBA / ZETSU / KAKUZU: kugutsu/monster ikut memakai item master).
---   keepClone   clone/kugutsu dari createClone() TIDAK dihapus timer cloneTime (seperti KABUTO / KANKURO).
+--   keepClone   clone/kugutsu dari createClone() TIDAK dihapus timer cloneTime (seperti KabutoSC / KANKURO).
 --   Contoh hero baru bergaya Kankuro (kugutsu sendiri, AI lua/AI/Kankuro.lua):
 --               Sasori = { 'shareItem', 'keepClone' },
 --
@@ -54,7 +54,8 @@ local list = {
     -- Beberapa flag (tabel):
     --   Madara = { 'holdBuff', 'lockWalk' },      -- Madara memakai AI Hashirama.lua, jadi ikut perilaku Hashirama
     -- Hero bergaya Kankuro (punya kugutsu sendiri, AI lua/AI/Kankuro.lua):
-    --   Sasori = { 'shareItem', 'keepClone' },    -- item ikut ke kugutsu + kugutsu tidak hilang oleh timer
+       KabutoSC = { 'shareItem', 'keepClone' }, 
+       Kankuro = { 'shareItem', 'keepClone' },     -- item ikut ke kugutsu + kugutsu tidak hilang oleh timer
     -- Hero bergaya Hinata:
     --   HinataET = 'noCkrOnSkillUp',              -- serangan tidak memberi chakra ke korban saat skill-up aktif
     -- Catatan: koma di akhir setiap baris wajib, nama unit harus sama dengan nama di Resources/Unit/...

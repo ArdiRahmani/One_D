@@ -52,6 +52,7 @@ local monAttack = {
     Zetsu = { ['*'] = { any = 'SKILL1' } },
     -- Kankuro: hanya Karasu yang ikut menyerang
     Kankuro = { Karasu = { [1] = 'SKILL1', [2] = 'SKILL2' } },
+    KabutoSC = { EdoTensei1 = { [1] = 'SKILL1', [2] = 'SKILL2' } },
     -- Chiyo: Parents; SKILL1 hanya kalau Parents sedang tidak dalam mode buff
     Chiyo = { Parents = { [1] = { 'SKILL1', notBuffed = true }, [2] = 'SKILL2' } },
     -- Tambah master baru di sini, mis. Kabuto = { ItachiET = { [1] = 'SKILL1', [2] = 'SKILL2' } },

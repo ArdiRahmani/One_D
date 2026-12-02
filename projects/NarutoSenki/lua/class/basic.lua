@@ -38,7 +38,7 @@ ns.CharactersLayout = {
     -- {
         'Haku',			'Zabuza',			_None,			'Pakura',      --[[ Right ]] _None,		_None,		    _None,
          _None,			_None,			_None,			_None,      --[[ Right ]] _None,		_None,		    _None,
-         _None,			_None,			_None,			_None,      --[[ Right ]] 'Kinkaku',		_None,		    _None,
+         'KabutoSC',			_None,			_None,			_None,      --[[ Right ]] 'Kinkaku',		_None,		    _None,
     -- },
 }
 

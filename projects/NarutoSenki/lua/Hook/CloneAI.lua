@@ -38,7 +38,7 @@ local groups = {
 -- Cara 2: satu unit satu AI  ->  [nama_unit] = nama_AI
 local list = {
 --    ['Clone::Naruto'] = 'Sakura',
---    Utakata = 'Hiruzen',
+    InoWar = 'Kimimaro',
 }
 
 -- Gabungkan groups ke list (nama yang sama di dua tempat dengan AI berbeda -> peringatan, yang di `list` menang)

@@ -43,7 +43,7 @@ local SkillsHook = {}
 -- #Projectile ----------------------------------------------------------------
 local Projectile = {
     ShintenshinEX = { 'Shintenshin', 'Fuu' },        -- AI seperti Shintenshin, owner Fuu
-    Shinteshin2   = { 'Shintenshin', 'InoWar' },     -- possession Ino, pemilik InoWar
+    Shintenshin2   = { 'Shintenshin', 'InoWar' },     -- possession Ino, pemilik InoWar
 }
 
 -- #Mons ----------------------------------------------------------------------

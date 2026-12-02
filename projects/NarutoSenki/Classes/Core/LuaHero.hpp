@@ -1029,14 +1029,22 @@ struct LuaHeroBinding
 			hero->_isPossessed = false;
 			if (!idleAfter)
 				hero->changeGroup();
+			// FIX: kembalikan kontrol player ke tubuh pemakai skill (sama seperti CharacterBase::dead()).
+			auto controller = hero->getController();
+			if (controller && controller->isPlayer())
+			{
+				hero->_isAI = true;
+				hero->doAI();
+				getGameLayer()->currentPlayer = controller;
+				getGameLayer()->controlChar = nullptr;
+				getGameLayer()->getHudLayer()->updateSkillButtons();
+			}
 			if (hero->isPlayer())
 			{
 				hero->_isAI = false;
 				hero->unschedule(schedule_selector(CharacterBase::setAI));
 				getGameLayer()->getHudLayer()->_isAllButtonLocked = false;
 			}
-			if (h->isPlayer())
-				getGameLayer()->controlChar = nullptr;
 			if (idleAfter)
 			{
 				if (h->getState() != State::DEAD)

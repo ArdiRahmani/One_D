@@ -185,22 +185,23 @@ class Ino : public Hero
 
 			hero->_isControlled = false;
 			hero->_isPossessed = false;
+
+			// FIX: kembalikan kontrol player ke tubuh pemakai skill (sama seperti jalur CharacterBase::dead()).
+			// Sebelumnya hanya controlChar=nullptr, sehingga currentPlayer/HUD tetap menempel di tubuh korban.
+			auto controller = hero->getController();
+			if (controller && controller->isPlayer())
+			{
+				hero->_isAI = true;
+				hero->doAI();
+				getGameLayer()->currentPlayer = controller;
+				getGameLayer()->controlChar = nullptr;
+				getGameLayer()->getHudLayer()->updateSkillButtons();
+			}
 			if (hero->isPlayer())
 			{
 				hero->_isAI = false;
 				hero->unschedule(schedule_selector(Ino::setAI));
 				getGameLayer()->getHudLayer()->_isAllButtonLocked = false;
-			}
-			if (isPlayer())
-			{
-				// auto controlledHero = getGameLayer()->currentPlayer;
-				// controlledHero->_isAI = true;
-				// controlledHero->doAI();
-				// _isControlled = false;
-
-				// getGameLayer()->currentPlayer = this;
-				getGameLayer()->controlChar = nullptr;
-				// getGameLayer()->getHudLayer()->updateSkillButtons();
 			}
 			if (_state != State::DEAD)
 			{
@@ -228,15 +229,22 @@ class Ino : public Hero
 			hero->_isControlled = false;
 			hero->_isPossessed = false;
 			hero->changeGroup();
+
+			// FIX: kembalikan kontrol player ke tubuh pemakai skill (lihat Ino::resumeAction).
+			auto controller = hero->getController();
+			if (controller && controller->isPlayer())
+			{
+				hero->_isAI = true;
+				hero->doAI();
+				getGameLayer()->currentPlayer = controller;
+				getGameLayer()->controlChar = nullptr;
+				getGameLayer()->getHudLayer()->updateSkillButtons();
+			}
 			if (hero->isPlayer())
 			{
 				hero->unschedule(schedule_selector(Ino::setAI));
 				hero->_isAI = false;
 				getGameLayer()->getHudLayer()->_isAllButtonLocked = false;
-			}
-			if (isPlayer())
-			{
-				getGameLayer()->controlChar = nullptr;
 			}
 			hero->setController(nullptr);
 		}
