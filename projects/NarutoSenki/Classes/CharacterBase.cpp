@@ -524,16 +524,7 @@ void CharacterBase::acceptAttack(Ref *object)
 								_isPossessed = true;
 								_controller = attacker->_master;
 								// Watchdog: kalau pemakai skill mati/hilang tapi pelepasan normal terlewat, lepas korban.
-								schedule([this](float)
-										 {
-											if (!_isPossessed || !_isControlled)
-											{
-												unschedule("possessWatch");
-												return;
-											}
-											if (_controller == nullptr || _controller->_state == State::DEAD)
-												endPossession(); },
-										 0.2f, "possessWatch");
+								schedule(schedule_selector(CharacterBase::possessWatchTick), 0.2f);
 
 								if (attacker->_master->_state == State::O2ATTACK)
 								{
@@ -4826,10 +4817,24 @@ void CharacterBase::knockDown()
 	}
 }
 
+// Watchdog possession (dijadwalkan tiap 0.2s dari cabang Shintenshin di acceptAttack).
+// Pakai SEL_SCHEDULE biasa karena cocos2dx versi ini tidak punya schedule(lambda, interval, key).
+// Kalau pemakai skill mati/hilang tapi pelepasan normal terlewat, lepas korban.
+void CharacterBase::possessWatchTick(float)
+{
+	if (!_isPossessed || !_isControlled)
+	{
+		unschedule(schedule_selector(CharacterBase::possessWatchTick));
+		return;
+	}
+	if (_controller == nullptr || _controller->_state == State::DEAD)
+		endPossession();
+}
+
 // Sisi korban: akhiri possession. Urutan sama dengan jalur kematian korban di dead().
 void CharacterBase::endPossession()
 {
-	unschedule("possessWatch");
+	unschedule(schedule_selector(CharacterBase::possessWatchTick));
 	if (!_isControlled || !_isPossessed)
 		return;
 

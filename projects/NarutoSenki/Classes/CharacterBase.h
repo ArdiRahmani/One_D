@@ -347,6 +347,7 @@ public:
 	virtual void		dead();
 	void				releasePossessedVictims(); // lepas semua korban possession (Shintenshin) milik karakter ini
 	void				endPossession();           // sisi korban: akhiri possession (balik tim, balik kontrol ke _controller)
+	void				possessWatchTick(float dt); // watchdog possession (schedule 0.2f)
 	void				floatUP(float floatHeight, bool isCancelSkill);
 	void				airHurt();
 
