@@ -3968,7 +3968,7 @@ void CharacterBase::setMonAttack(int skillNum)
 				{
 					if (skillNum == 1)
 					{
-						// mo->attack(SKILL1);
+						 mo->attack(SKILL1);
 					}
 					else if (skillNum == 2)
 					{
