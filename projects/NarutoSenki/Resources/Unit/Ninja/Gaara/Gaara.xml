@@ -228,7 +228,7 @@
 			<f>Gaara_Skill06_07</f>
 			<f>Gaara_Skill06_08</f>
 			<e type="setSkillEffect">smk</e>
-			<e type="setContinue">Spc5</e>
+			<e type="setContinue">skill08</e>
 			<e type="setCommand">reInvincible</e>
 		</frame>
 
@@ -239,7 +239,7 @@
 	<action name="skill07">
 		<frame></frame>
 	</action>
-	<action name="Skill08">
+	<action name="skill08">
         <data>
 			<p type="attackType">cBuff</p>
 			<p type="attackValue">0</p>

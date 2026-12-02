@@ -427,6 +427,9 @@ public:
 	CCArray*			skillSPC3Array;
 	CCArray*			skillSPC4Array;
 	CCArray*			skillSPC5Array;
+	// Frame arrays of XML actions skill01..skill20 (XML action #8..#27), index 1..20 (0 unused).
+	// Filled by Hero; used by <e type="setContinue">SkillNN</e>.
+	CCArray*			skillActionArrays[21];
 
 
 	virtual void		dealloc();
@@ -505,7 +508,7 @@ public:
 	// same setup rules setClone() already uses. cloneTime<=0 means "no forced timeout" (see body).
 	Hero*				finalizeClone(Hero *clone, int cloneTime);
 	void				setMon(const string &monName);
-	// <e type="setContinue">Spc1..Spc5</e>: end this animation and continue with the SPC action.
+	// <e type="setContinue">Spc1..Spc5 | Skill01..Skill20</e>: end this animation and continue with that action.
 	// Spc1..3 = XML action #17..#19 (skill10 x3), Spc4 = #16 (skill09), Spc5 = #15 (skill08).
 	void				setContinue(const string &target);
 	CCArray*			getSpcArray(const string &name) const;

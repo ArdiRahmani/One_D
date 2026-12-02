@@ -31,6 +31,8 @@ CharacterBase::CharacterBase()
 	skillSPC3Array = nullptr;
 	skillSPC4Array = nullptr;
 	skillSPC5Array = nullptr;
+	for (int i = 0; i < 21; ++i)
+		skillActionArrays[i] = nullptr;
 
 	gearCKRValue = 0;
 	gearRecoverValue = 0;
@@ -1309,13 +1311,24 @@ void CharacterBase::disableShadow(Sprite *charN)
 
 CCArray *CharacterBase::getSpcArray(const string &name) const
 {
-	// accepts "Spc1".."Spc5" and "Spc01".."Spc05" (case-insensitive)
+	// accepts "Spc1".."Spc5", "Spc01".."Spc05" and "Skill01".."Skill20" (case-insensitive)
 	string s;
 	for (char c : name)
 	{
 		if (c != ' ' && c != '\t')
 			s += (char)tolower((unsigned char)c);
 	}
+	// Also accepts the XML action name directly: "Skill01".."Skill20" (XML action #8..#27).
+	// Empty actions (e.g. <frame></frame>) are treated as missing.
+	if (s.size() >= 6 && s.compare(0, 5, "skill") == 0)
+	{
+		int n = atoi(s.c_str() + 5);
+		if (n < 1 || n > 20)
+			return nullptr;
+		CCArray *arr = skillActionArrays[n];
+		return (arr && arr->count() > 0) ? arr : nullptr;
+	}
+
 	if (s.size() < 4 || s.compare(0, 3, "spc") != 0)
 		return nullptr;
 

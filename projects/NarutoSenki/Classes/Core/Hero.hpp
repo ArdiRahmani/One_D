@@ -249,6 +249,20 @@ public:
 			break;
 		}
 
+		// Frame arrays of XML actions skill01..skill20 (#8..#27) for setContinue "SkillNN"
+		for (int n = 1; n <= 20; ++n)
+		{
+			int idx = 7 + n;
+			if ((int)animationArray->count() <= idx)
+				break;
+			tmpAction = (CCArray *)(animationArray->objectAtIndex(idx));
+			if (!tmpAction || tmpAction->count() < 2)
+				continue;
+			skillActionArrays[n] = (CCArray *)(tmpAction->objectAtIndex(1));
+			if (skillActionArrays[n])
+				skillActionArrays[n]->retain();
+		}
+
 		_isArmored = false;
 		if (name == HeroEnum::Kiba)
 		{
