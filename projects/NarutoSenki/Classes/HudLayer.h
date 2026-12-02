@@ -142,6 +142,13 @@ public:
 	void initSkillButtons();
 	void setSkillButtons(bool isVisable);
 	void updateSkillButtons();
+	void addActionButton(ActionButton *button, int zOrder = 0);
+	ActionButton *createSkillButton(const string &charName, int index);
+	void setSkillIcon(ActionButton *button, const string &charName, int index);
+	void setSkillIcon(ActionButton *button, const string &charName, const string &tag);
+	// Ganti ikon tombol dari NAMA FRAME (mis. "Kakashi_skill1_1.png"): file Img/UI/<nama> (+ bind) -> frame plist.
+	// Return false kalau file dan frame-nya tidak ada.
+	bool setSkillIconByFrame(ActionButton *button, const string &frameName);
 	void updateSpecialSkillButtons();
 	void resetSkillButtons();
 

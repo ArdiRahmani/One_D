@@ -21,6 +21,7 @@ public:
 	bool _isLock;
 
 	bool _isColdChanged;
+	bool _isFileIcon; // true: ikon dimuat dari file (Img/UI/<Hero>_skillN.png), bukan plist -> tidak boleh di batch node UI.png
 
 	// Toggle Cooldown (menu Pause). true = cooldown normal, false = skill1-3 dan item tanpa cooldown.
 	static bool s_cooldownOn;
@@ -62,6 +63,7 @@ public:
 	void updateCDLabel(float dt);
 
 	static ActionButton *create(const string &szImage);
+	static ActionButton *createWithFile(const string &path);
 
 protected:
 	void onEnter();

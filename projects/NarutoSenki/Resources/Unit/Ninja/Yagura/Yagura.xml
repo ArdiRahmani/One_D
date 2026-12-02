@@ -253,8 +253,7 @@
         <e type="setMon">Yagura/YaguraWater</e>
         <f>Yagura_Skill03_24</f>           
         <e type="setDelay">5</e>
-        			<e type="setClone">15</e>
-
+   
         </frame>
     </action>
 

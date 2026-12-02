@@ -1215,13 +1215,13 @@ struct LuaHeroBinding
 		const char *frameName = luaL_checkstring(L, 3);
 		if (!h->isPlayer())
 			return 0;
-		auto frame = getSpriteFrame(string(frameName));
-		if (!frame)
-			return luaL_error(L, "SpriteFrame '%s' tidak ditemukan", frameName);
 		auto hud = getGameLayer()->getHudLayer();
-		if (slot == 1) hud->skill1Button->setDisplayFrame(frame);
-		else if (slot == 2) hud->skill2Button->setDisplayFrame(frame);
-		else return luaL_error(L, "slot tombol harus 1 atau 2");
+		ActionButton *btn = slot == 1 ? hud->skill1Button : (slot == 2 ? hud->skill2Button : nullptr);
+		if (!btn)
+			return luaL_error(L, "slot tombol harus 1 atau 2");
+		// File Img/UI/<frameName> (+ binding Icons.skill) lebih dulu, lalu frame plist.
+		if (!hud->setSkillIconByFrame(btn, string(frameName)))
+			return luaL_error(L, "SpriteFrame '%s' tidak ditemukan", frameName);
 		return 0;
 	}
 

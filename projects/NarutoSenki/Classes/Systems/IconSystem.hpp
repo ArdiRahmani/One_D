@@ -28,6 +28,9 @@ extern "C"
  *                                                   kembali ke frame unit sendiri kalau tidak ada di plist)
  *   Icons.half(unit)                   -> string|nil  (path half yang BENAR-BENAR ada: Img/Half/<n>_half.png
  *                                                   ikut GameOver.half/file/path, lalu half unit sendiri; nil kalau tidak ada)
+ *   Icons.skill(unit, n)               -> string|nil  (path file ikon skill n (1..5): Img/UI/<hero>_skill<n>.png,
+ *                                                   bind > unit sendiri; nil kalau filenya tidak ada -> pakai frame plist)
+ *   Icons.skillFrame(unit, n)          -> string   (nama frame plist ikon skill n, mis. 'Obito_skill1.png')
  *   Icons.has(kind, unit)              -> boolean  (ada binding / file untuk unit ini)
  *   Icons.clear([kind])                           (kembalikan ke bawaan: tanpa binding, skala 1.0)
  *   Icons.count()                      -> integer
@@ -39,7 +42,7 @@ extern "C"
  *   Icons.setName(unit, text)          -> boolean  (teks tampil khusus unit; text nil = hapus)
  *   Icons.name(unit)                   -> string   (teks yang akan tampil di laporan kill)
  *
- * kind (tidak peka huruf besar/kecil): rp, rpf, CutIn, Avator, small
+ * kind (tidak peka huruf besar/kecil): rp, rpf, CutIn, Avator, small, skill
  * cfg  = { rp = {frame=, file={}, bind={}, defaultScale=, scale={}}, rpf = {..., text={...}}, CutIn = {...}, ... }
  *
  * Khusus hero: nama banner kill-streak (DoubleKill, KillingSpree, ..., MonsterKill) dan Tower
@@ -61,7 +64,7 @@ namespace IconSystem
 		const char *key = luaL_checkstring(L, idx);
 		if (IconRegistry::findKind(key, out))
 			return true;
-		CCLOG("[IconSystem] jenis gambar tidak dikenal: %s (rp, rpf, CutIn, Avator, small)", key);
+		CCLOG("[IconSystem] jenis gambar tidak dikenal: %s (rp, rpf, CutIn, Avator, small, skill)", key);
 		return false;
 	}
 
@@ -436,6 +439,28 @@ namespace IconSystem
 		return 1;
 	}
 
+	// Icons.skill('Hero', 1) -> path file Img/UI/<Hero>_skill1.png (bind > unit sendiri), atau nil
+	static int icSkill(lua_State *L)
+	{
+		const char *unit = luaL_checkstring(L, 1);
+		std::string index = luaL_checkstring(L, 2); // angka 1..5 atau tag "1_1" (bentuk kedua)
+		std::string path = skillIconPath(unit, index);
+		if (!path.empty())
+			lua_pushstring(L, path.c_str());
+		else
+			lua_pushnil(L);
+		return 1;
+	}
+
+	// Icons.skillFrame('Hero', 1) -> 'Hero_skill1.png' (atau frame hasil bind / file)
+	static int icSkillFrame(lua_State *L)
+	{
+		const char *unit = luaL_checkstring(L, 1);
+		std::string index = luaL_checkstring(L, 2);
+		lua_pushstring(L, skillFrameName(unit, index).c_str());
+		return 1;
+	}
+
 	static int icHas(lua_State *L)
 	{
 		IconRegistry::Kind kind;
@@ -529,6 +554,8 @@ namespace IconSystem
 			{"frame", icFrame},
 			{"half", icHalf},
 			{"small", icSmall},
+			{"skill", icSkill},
+			{"skillFrame", icSkillFrame},
 			{"has", icHas},
 			{"clear", icClear},
 			{"count", icCount},

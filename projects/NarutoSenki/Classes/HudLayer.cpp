@@ -345,30 +345,30 @@ void HudLayer::initHeroInterface()
 
 	// init SKIll Button
 
-	skill1Button = ActionButton::create(currCharName + "_skill1.png");
+	skill1Button = createSkillButton(currCharName, 1);
 	skill1Button->setDelegate(this);
 	skill1Button->setABType(SKILL1);
-	uiBatch->addChild(skill1Button);
+	addActionButton(skill1Button);
 
-	skill2Button = ActionButton::create(currCharName + "_skill2.png");
+	skill2Button = createSkillButton(currCharName, 2);
 	skill2Button->setDelegate(this);
 	skill2Button->setABType(SKILL2);
-	uiBatch->addChild(skill2Button);
+	addActionButton(skill2Button);
 
-	skill3Button = ActionButton::create(currCharName + "_skill3.png");
+	skill3Button = createSkillButton(currCharName, 3);
 	skill3Button->setDelegate(this);
 	skill3Button->setABType(SKILL3);
-	uiBatch->addChild(skill3Button);
+	addActionButton(skill3Button);
 
-	skill4Button = ActionButton::create(currCharName + "_skill4.png");
+	skill4Button = createSkillButton(currCharName, 4);
 	skill4Button->setDelegate(this);
 	skill4Button->setABType(OUGIS1);
-	uiBatch->addChild(skill4Button);
+	addActionButton(skill4Button);
 
-	skill5Button = ActionButton::create(currCharName + "_skill5.png");
+	skill5Button = createSkillButton(currCharName, 5);
 	skill5Button->setDelegate(this);
 	skill5Button->setABType(OUGIS2);
-	uiBatch->addChild(skill5Button);
+	addActionButton(skill5Button);
 
 	// init Item
 	item1Button = ActionButton::create("item1.png");
@@ -1450,6 +1450,111 @@ void HudLayer::setSkillButtons(bool isVisable)
 	item4Button->setVisible(isVisable);
 }
 
+// Tombol berikon file tidak boleh ada di uiBatch (tekstur UI.png), jadi ditaruh langsung di HudLayer.
+// Posisi sama karena uiBatch ada di (0,0).
+void HudLayer::addActionButton(ActionButton *button, int zOrder)
+{
+	if (!button)
+		return;
+	if (button->_isFileIcon)
+		addChild(button, zOrder);
+	else
+		uiBatch->addChild(button, zOrder);
+}
+
+// Buat tombol skill `index` (1..5) milik `charName`: file Img/UI/<Hero>_skill<index>.png
+// (binding: Icons.bind.skill) -> kalau tidak ada, frame plist (Icons.skillFrame).
+ActionButton *HudLayer::createSkillButton(const string &charName, int index)
+{
+	string path = skillIconPath(charName, index);
+	if (!path.empty())
+	{
+		auto button = ActionButton::createWithFile(path);
+		if (button)
+			return button;
+	}
+	return ActionButton::create(skillFrameName(charName, index));
+}
+
+// Pasang ikon skill: file (bind > unit sendiri) -> fallback frame plist
+void HudLayer::setSkillIcon(ActionButton *button, const string &charName, int index)
+{
+	setSkillIcon(button, charName, std::to_string(index));
+}
+
+// Ganti ikon dari nama frame "<Hero>_skill<tag>.png" (tag = "1" atau "1_1"). Dipakai Kakashi, Minato,
+// Kankuro, dll. saat ikon tombol berubah di tengah battle. Binding Icons.skill ikut berlaku.
+bool HudLayer::setSkillIconByFrame(ActionButton *button, const string &frameName)
+{
+	if (!button)
+		return false;
+	const string marker = "_skill";
+	size_t pos = frameName.rfind(marker);
+	size_t end = frameName.rfind(".png");
+	if (pos != string::npos && pos > 0 && end != string::npos && end > pos + marker.size())
+	{
+		string unit = frameName.substr(0, pos);
+		string tag = frameName.substr(pos + marker.size(), end - pos - marker.size());
+		if (!skillIconPath(unit, tag).empty() || getSpriteFrame(skillFrameName(unit, tag)) != nullptr)
+		{
+			setSkillIcon(button, unit, tag);
+			return true;
+		}
+	}
+	auto frame = getSpriteFrame(frameName);
+	if (frame == nullptr)
+		return false;
+	if (button->_isFileIcon && button->getParent() == this)
+	{
+		int z = button->getZOrder();
+		button->retain();
+		button->removeFromParentAndCleanup(false);
+		uiBatch->addChild(button, z);
+		button->release();
+	}
+	button->_isFileIcon = false;
+	button->setDisplayFrame(frame);
+	return true;
+}
+
+void HudLayer::setSkillIcon(ActionButton *button, const string &charName, const string &index)
+{
+	string path = skillIconPath(charName, index);
+	Texture2D *tex = path.empty() ? nullptr : TextureCache::sharedTextureCache()->addImage(path.c_str());
+
+	if (tex)
+	{
+		if (button->getParent() == uiBatch)
+		{
+			int z = button->getZOrder();
+			button->retain();
+			button->removeFromParentAndCleanup(false);
+			addChild(button, z);
+			button->release();
+		}
+		button->_isFileIcon = true;
+		auto size = tex->getContentSize();
+		button->setTexture(tex);
+		button->setTextureRect(CCRect(0, 0, size.width, size.height));
+		return;
+	}
+
+	auto frame = getSpriteFrame(skillFrameName(charName, index));
+	if (frame == nullptr)
+		return;
+
+	if (button->_isFileIcon && button->getParent() == this)
+	{
+		int z = button->getZOrder();
+		button->retain();
+		button->removeFromParentAndCleanup(false);
+		uiBatch->addChild(button, z);
+		button->release();
+	}
+	button->_isFileIcon = false;
+	button->setDisplayFrame(frame);
+}
+
 void HudLayer::updateSkillButtons()
 {
 	auto player = getGameLayer()->currentPlayer;
@@ -1464,26 +1569,19 @@ void HudLayer::updateSkillButtons()
 	if (avator)
 		gearMenuSprite->setNormalImage(avator);
 
-	auto cache = SpriteFrameCache::sharedSpriteFrameCache();
-	SpriteFrame *frame;
-
-#define updateButtonInfo(index)                                                    \
-	frame = cache->spriteFrameByName((charName + "_skill" #index ".png").c_str()); \
-	if (skill##index##Button)                                                      \
-	{                                                                              \
-		if (frame != nullptr)                                                      \
-			skill##index##Button->setDisplayFrame(frame);                          \
-		skill##index##Button->setCD(player->_sAttackCD##index * 1000);             \
-		skill##index##Button->_isColdChanged = true;                               \
+#define updateButtonInfo(index)                                    \
+	if (skill##index##Button)                                      \
+	{                                                              \
+		setSkillIcon(skill##index##Button, charName, index);       \
+		skill##index##Button->setCD(player->_sAttackCD##index * 1000); \
+		skill##index##Button->_isColdChanged = true;               \
 	}
 
-#define updateOugiButtonInfo(index)                                                \
-	frame = cache->spriteFrameByName((charName + "_skill" #index ".png").c_str()); \
-	if (skill##index##Button)                                                      \
-	{                                                                              \
-		if (frame != nullptr)                                                      \
-			skill##index##Button->setDisplayFrame(frame);                          \
-		skill##index##Button->_isColdChanged = true;                               \
+#define updateOugiButtonInfo(index)                                \
+	if (skill##index##Button)                                      \
+	{                                                              \
+		setSkillIcon(skill##index##Button, charName, index);       \
+		skill##index##Button->_isColdChanged = true;               \
 	}
 
 	updateButtonInfo(1);

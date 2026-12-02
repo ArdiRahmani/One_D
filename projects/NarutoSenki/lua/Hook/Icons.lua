@@ -18,6 +18,9 @@
 --   Avator   {}_avator.png   tombol avatar di HUD            (tanpa skala)
 --   small    Img/Result/{}_small.png (FILE, bukan plist; fallback frame {}_small.png)
 --                            ikon kecil layar hasil akhir     (tanpa skala; `bind` tetap berlaku)
+--   skill    Img/UI/{}_skill{n}.png  (FILE; fallback frame {}_skill{n}.png di plist)
+--                            ikon skill 1..5 di layar pilih hero (SkillLayer) dan tombol skill HUD saat battle
+--                            ("{}" = hero, "{n}" = nomor skill 1..5; tanpa skala; `bind` tetap berlaku)
 --
 -- Tiap jenis punya lima bagian sendiri, jadi rp, rpf, dan CutIn bisa diatur terpisah:
 --
@@ -56,6 +59,11 @@
 --   Icons.setBind('rpf', 'Madara', 'Obito')       -- Madara memakai Obito_rpf.png
 --   Icons.setBind('rpf', 'Madara', nil)           -- hapus binding
 --   Icons.setFile('rp', 'Madara', 'MadaraEdo_rp.png')
+--   Icons.setBind('skill', 'Madara', 'Obito')     -- Madara memakai Img/UI/Obito_skill1..5.png
+--   Icons.setFile('skill', 'Madara', 'MadaraEdo_skill{n}.png')  -- frame plist per skill ("{n}" = nomor)
+--   Icons.skill('Madara', 1)                      -- 'Img/UI/Obito_skill1.png' (nil kalau file tidak ada)
+--   Icons.skillFrame('Madara', 1)                 -- 'Obito_skill1.png' (frame plist, bind > unit sendiri)
+--   Icons.skill('Kakashi', '1_1')                 -- ikon bentuk kedua: Img/UI/Kakashi_skill1_1.png (Kakashi, Minato, Kankuro)
 --   Icons.setFrame('CutIn', '{}_CutIn.png')       -- ganti templat nama frame
 --   Icons.setDefaultScale('rpf', 0.9)             -- semua rpf jadi 0.9 (kecuali yang ada di scale)
 --   Icons.setScale('rpf', 'Chiyo', 0.8)           -- rpf Chiyo diskalakan 0.8
@@ -141,6 +149,18 @@ local config = {
         frame = '{}_small.png',
         file = {},
         bind = {},
+    },
+    skill = {
+        -- Dimuat dari FILE: Img/UI/<Hero>_skill<1..5>.png ("{}" = hero, "{n}" = nomor skill).
+        -- Kalau file tidak ada, dipakai frame plist `frame` di bawah. path = '' untuk plist saja.
+        path = 'Img/UI/{}_skill{n}.png',
+        frame = '{}_skill{n}.png',
+        file = {
+            -- Madara = 'MadaraEdo_skill{n}.png',   -- templat frame plist lengkap (wajib memuat {n})
+        },
+        bind = {
+            TobiMasked = 'Tobi',   -- Madara memakai Obito_skill1..5.png
+        },
     },
 }
 

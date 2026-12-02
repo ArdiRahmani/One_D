@@ -18,6 +18,7 @@ ActionButton::ActionButton()
 	clipper = nullptr;
 	_cost = nullptr;
 	_gearType = GearType::None;
+	_isFileIcon = false;
 	cdLabel = nullptr;
 	lockLabel1 = nullptr;
 	lockLabel2 = nullptr;
@@ -668,6 +669,22 @@ void ActionButton::clearOugisMark()
 	{
 		proressblinkMask->removeFromParent();
 	}
+}
+
+// Tombol dengan ikon dari FILE (mis. Img/UI/Naruto_skill1.png), bukan frame plist.
+// Tombol ini tidak boleh masuk uiBatch (tekstur UI.png), lihat HudLayer::addActionButton.
+ActionButton *ActionButton::createWithFile(const string &path)
+{
+	ActionButton *ab = new ActionButton();
+	if (ab && ab->Sprite::init() && ab->initWithFile(path.c_str()))
+	{
+		ab->setAnchorPoint(Vec2(0, 0));
+		ab->_isFileIcon = true;
+		ab->autorelease();
+		return ab;
+	}
+	delete ab;
+	return nullptr;
 }
 
 ActionButton *ActionButton::create(const string &szImage)

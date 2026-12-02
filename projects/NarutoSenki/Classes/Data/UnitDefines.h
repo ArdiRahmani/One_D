@@ -1024,6 +1024,7 @@ namespace IconRegistry
 		CutIn,	// <n>_CutIn.png   potret saat ougi / cut-in
 		Avator, // <n>_avator.png  tombol avatar di HUD
 		Small,	// <n>_small.png   ikon kecil layar pilih / hasil akhir
+		Skill,	// <n>_skill1..5.png  ikon skill (file Img/UI/<n>_skill<i>.png, fallback frame plist); "{}" = hero, "{n}" = nomor skill
 		KindCount
 	};
 
@@ -1044,6 +1045,7 @@ namespace IconRegistry
 			{"cutin", "CutIn", true},
 			{"avator", "avator", false},
 			{"small", "small", false},
+			{"skill", "skill", false},
 		};
 		return table[k];
 	}
@@ -1114,7 +1116,12 @@ namespace IconRegistry
 		return t;
 	}
 
-	inline std::string defaultTemplate(Kind k) { return std::string("{}_") + info(k).suffix + ".png"; }
+	inline std::string defaultTemplate(Kind k)
+	{
+		if (k == Skill)
+			return "{}_skill{n}.png";
+		return std::string("{}_") + info(k).suffix + ".png";
+	}
 
 	// Templat path FILE bawaan. Small dan Rp dimuat dari file (seperti half.png):
 	// Img/Result/<hero>_small.png dan Img/Report/<hero>_rp.png. Jenis lain kosong = tetap dari plist.
@@ -1125,6 +1132,8 @@ namespace IconRegistry
 			return "Img/Result/{}_small.png";
 		if (k == Rp)
 			return "Img/Report/{}_rp.png";
+		if (k == Skill)
+			return "Img/UI/{}_skill{n}.png";
 		return "";
 	}
 
@@ -1277,6 +1286,60 @@ namespace IconRegistry
 
 	// Nama frame bawaan unit sendiri (fallback kalau frame hasil binding tidak ada di plist).
 	inline std::string ownFrame(Kind k, const std::string &unit) { return fillTemplate(defaultTemplate(k), unit); }
+
+	// ---- Jenis Skill: templat memakai "{}" (hero) dan "{n}" (nomor skill 1..5) ----
+	// `tag` = "1".."5" untuk ikon normal, atau "1_1" / "2_1" untuk ikon bentuk kedua
+	// (mis. Kakashi_skill1_1.png, Minato_skill1_1.png).
+	inline std::string fillIndex(const std::string &tpl, const std::string &tag)
+	{
+		std::string out = tpl;
+		size_t pos;
+		while ((pos = out.find("{n}")) != std::string::npos)
+			out.replace(pos, 3, tag);
+		return out;
+	}
+
+	// Path file ikon skill untuk `unit` (bind dipakai). Belum dicek ada/tidaknya. "" kalau dimatikan.
+	inline std::string skillFilePath(const std::string &unit, const std::string &index)
+	{
+		Config &c = config(Skill);
+		if (c.pathTemplate.empty() || !isHeroUnit(unit))
+			return "";
+		return fillIndex(fillTemplate(c.pathTemplate, std::string(c.bind.resolve(unit))), index);
+	}
+
+	// Path file bawaan unit sendiri (fallback kalau file hasil bind tidak ada).
+	inline std::string skillOwnFilePath(const std::string &unit, const std::string &index)
+	{
+		Config &c = config(Skill);
+		if (c.pathTemplate.empty() || !isHeroUnit(unit))
+			return "";
+		return fillIndex(fillTemplate(c.pathTemplate, unit), index);
+	}
+
+	// Nama frame plist yang diinginkan untuk skill `index` milik `unit`.
+	// file[unit] = templat frame lengkap ber-"{n}" (mis. "MadaraEdo_skill{n}.png"), lalu bind + templat frame.
+	inline std::string skillFrameFor(const std::string &unit, const std::string &index)
+	{
+		if (!isHeroUnit(unit))
+			return fillIndex(fillTemplate(defaultTemplate(Skill), unit), index);
+		Config &c = config(Skill);
+		auto it = c.file.find(unit);
+		if (it != c.file.end())
+			return fillIndex(it->second, index);
+		return fillIndex(fillTemplate(c.frameTemplate, std::string(c.bind.resolve(unit))), index);
+	}
+
+	// Nama frame bawaan unit sendiri untuk skill `index`.
+	inline std::string skillOwnFrame(const std::string &unit, const std::string &index)
+	{
+		return fillIndex(fillTemplate(defaultTemplate(Skill), unit), index);
+	}
+
+	inline std::string skillFilePath(const std::string &unit, int index) { return skillFilePath(unit, std::to_string(index)); }
+	inline std::string skillOwnFilePath(const std::string &unit, int index) { return skillOwnFilePath(unit, std::to_string(index)); }
+	inline std::string skillFrameFor(const std::string &unit, int index) { return skillFrameFor(unit, std::to_string(index)); }
+	inline std::string skillOwnFrame(const std::string &unit, int index) { return skillOwnFrame(unit, std::to_string(index)); }
 
 	// Nama frame yang diinginkan Lua untuk `unit` (belum dicek ada/tidaknya di plist).
 	// Unit non-hero selalu memakai frame sendiri.

@@ -530,8 +530,18 @@ function SkillLayer:updateSkillGroup()
     self.skillGroup = TouchGroup:create()
 
     for i = 1, 5 do
-        local skill_btn = SelectButton:create(
-                              self.selectHero .. '_skill' .. i .. '.png')
+        -- Ikon skill: file Img/UI/<Hero>_skill<i>.png (binding: Hook/Icons.lua -> skill);
+        -- kalau file tidak ada, fallback ke frame plist <Hero>_skill<i>.png.
+        local skillPath = Icons and Icons.skill and Icons.skill(self.selectHero, i)
+        local skill_btn
+        if skillPath then
+            skill_btn = SelectButton:create(skillPath, true)
+        else
+            local frameName = Icons and Icons.skillFrame and
+                                  Icons.skillFrame(self.selectHero, i) or
+                                  (self.selectHero .. '_skill' .. i .. '.png')
+            skill_btn = SelectButton:create(frameName)
+        end
 
         if i == 4 then
             skill_btn._isUnlock = true

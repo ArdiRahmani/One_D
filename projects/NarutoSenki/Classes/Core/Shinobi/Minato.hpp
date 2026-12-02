@@ -230,8 +230,8 @@ class Minato : public Hero
 
 			if (isPlayer())
 			{
-				auto frame = getSpriteFrame("Minato_skill1_1.png");
-				getGameLayer()->getHudLayer()->skill1Button->setDisplayFrame(frame);
+				auto hud = getGameLayer()->getHudLayer();
+				hud->setSkillIconByFrame(hud->skill1Button, "Minato_skill1_1.png");
 				if (getGameLayer()->getHudLayer()->skill1Button->_clickNum < 2)
 				{
 					getGameLayer()->getHudLayer()->skill1Button->_clickNum++;

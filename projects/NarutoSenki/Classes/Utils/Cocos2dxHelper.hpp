@@ -149,6 +149,39 @@ static inline string iconFrameName(IconRegistry::Kind kind, const string &unit)
 }
 
 /**
+ * Ikon skill hero (jenis Skill) dengan binding Lua.
+ *   (index boleh angka 1..5 atau tag bentuk kedua "1_1", "2_1" -> Kakashi_skill1_1.png)
+ *   skillIconPath("Naruto", 1) -> "Img/UI/Naruto_skill1.png" kalau file ADA (bind > unit sendiri), kalau tidak "".
+ *   skillFrameName("Naruto", 1) -> nama frame plist (bind > unit sendiri; kembali ke frame unit sendiri
+ *                                  kalau frame hasil bind tidak ada di SpriteFrameCache).
+ * Urutan pemakai: file (skillIconPath) -> frame plist (skillFrameName).
+ */
+static inline string skillIconPath(const string &unit, const string &index)
+{
+	auto fu = FileUtils::sharedFileUtils();
+	string path = IconRegistry::skillFilePath(unit, index);
+	if (!path.empty() && fu->isFileExist(path.c_str()))
+		return path;
+	path = IconRegistry::skillOwnFilePath(unit, index);
+	if (!path.empty() && fu->isFileExist(path.c_str()))
+		return path;
+	return "";
+}
+
+static inline string skillFrameName(const string &unit, const string &index)
+{
+	const string own = IconRegistry::skillOwnFrame(unit, index);
+	if (!IconRegistry::isHeroUnit(unit))
+		return own;
+	const string wanted = IconRegistry::skillFrameFor(unit, index);
+	if (wanted == own || getSpriteFrame(wanted) != nullptr)
+		return wanted;
+	return own;
+}
+static inline string skillIconPath(const string &unit, int index) { return skillIconPath(unit, std::to_string(index)); }
+static inline string skillFrameName(const string &unit, int index) { return skillFrameName(unit, std::to_string(index)); }
+
+/**
  * Sprite gambar hero yang dimuat dari FILE (seperti half.png), mis. Img/Result/<hero>_small.png.
  * Urutan: file hasil bind > file unit sendiri > frame plist (iconFrameName). Hanya jenis yang
  * punya `path` (default: Small). Selalu mengembalikan sprite yang valid kalau frame plist ada.

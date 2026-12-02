@@ -330,8 +330,8 @@ void Monster::dealloc()
 
 		if (_master->isPlayer())
 		{
-			auto frame = getSpriteFrame("Minato_skill1.png");
-			getGameLayer()->getHudLayer()->skill1Button->setDisplayFrame(frame);
+			auto hud = getGameLayer()->getHudLayer();
+			hud->setSkillIconByFrame(hud->skill1Button, "Minato_skill1.png");
 			getGameLayer()->getHudLayer()->skill1Button->_clickNum++;
 			getGameLayer()->clearDoubleClick();
 		}

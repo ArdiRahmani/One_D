@@ -160,10 +160,9 @@ class Kakashi : public Hero
 
 		if (isPlayer())
 		{
-			auto frame = getSpriteFrame("Kakashi_skill1_1.png");
-			getGameLayer()->getHudLayer()->skill1Button->setDisplayFrame(frame);
-			frame = getSpriteFrame("Kakashi_skill2_1.png");
-			getGameLayer()->getHudLayer()->skill2Button->setDisplayFrame(frame);
+			auto hud = getGameLayer()->getHudLayer();
+			hud->setSkillIconByFrame(hud->skill1Button, "Kakashi_skill1_1.png");
+			hud->setSkillIconByFrame(hud->skill2Button, "Kakashi_skill2_1.png");
 		}
 	}
 
@@ -177,10 +176,9 @@ class Kakashi : public Hero
 
 		if (isPlayer())
 		{
-			auto frame = getSpriteFrame("Kakashi_skill1.png");
-			getGameLayer()->getHudLayer()->skill1Button->setDisplayFrame(frame);
-			frame = getSpriteFrame("Kakashi_skill2.png");
-			getGameLayer()->getHudLayer()->skill2Button->setDisplayFrame(frame);
+			auto hud = getGameLayer()->getHudLayer();
+			hud->setSkillIconByFrame(hud->skill1Button, "Kakashi_skill1.png");
+			hud->setSkillIconByFrame(hud->skill2Button, "Kakashi_skill2.png");
 		}
 		CharacterBase::resumeAction(dt);
 	}
