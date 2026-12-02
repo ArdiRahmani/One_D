@@ -166,7 +166,13 @@ class Ino : public Hero
 
 	void resumeAction(float dt) override
 	{
-		if (!_isArmored)
+		// FIX: timer possession kini selalu terpasang, jadi _isArmored bisa false (Ino tidak di O2ATTACK saat kena).
+		// Resume tetap jalan kalau ada korban possession milik Ino ini; buff biasa (tanpa korban) tetap di-skip.
+		bool hasVictim = false;
+		for (auto hero : getGameLayer()->_CharacterArray)
+			if (hero->_isControlled && hero->_isPossessed && hero->getController() == this)
+				hasVictim = true;
+		if (!_isArmored && !hasVictim)
 			return;
 
 		for (auto hero : getGameLayer()->_CharacterArray)
@@ -180,7 +186,7 @@ class Ino : public Hero
 			// jalan lebih dulu daripada guard di listResult()/dead(), jadi guard di sana jadi
 			// no-op karena kerusakannya sudah terjadi duluan di sini (root cause force close
 			// saat "Yes kembali ke menu", bug laporan #5).
-			if (!hero->_isControlled || !hero->_isPossessed || !hero->getController())
+			if (!hero->_isControlled || !hero->_isPossessed || hero->getController() != this)
 				continue;
 
 			hero->_isControlled = false;
@@ -223,7 +229,7 @@ class Ino : public Hero
 		{
 			// GUARD -- lihat penjelasan lengkap di Ino::resumeAction() di atas: jangan sentuh
 			// hero yang _isControlled-nya berasal dari stun-lock Kabuto, bukan possession Ino.
-			if (!hero->_isControlled || !hero->_isPossessed || !hero->getController())
+			if (!hero->_isControlled || !hero->_isPossessed || hero->getController() != this)
 				continue;
 
 			hero->_isControlled = false;

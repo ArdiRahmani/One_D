@@ -135,11 +135,11 @@ end
 
 -- setara  void Ino::resumeAction(float dt)   (berakhirnya Shintenshin)
 function Ino.resumeAction(self, dt)
-    if not self.isArmored then
+    -- timer possession kini selalu terpasang: tetap lanjut walau tidak armored selama ada korban yang dilepas
+    local released = self:releaseControlledHeroes(true)
+    if not self.isArmored and released == 0 then
         return
     end
-
-    self:releaseControlledHeroes(true)
 
     self.isArmored = false
     self:baseResumeAction(dt)                      -- CharacterBase::resumeAction(dt)

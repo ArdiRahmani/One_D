@@ -90,6 +90,7 @@ local config = {
         },
         bind = {
               ZabuzaET = 'Zabuza',
+              InoWar = 'Ino',
             -- Madara = 'Obito',
         },
         defaultScale = 0.8,
@@ -140,16 +141,24 @@ local config = {
     Avator = {
         frame = '{}_avator.png',
         file = {},
-        bind = {},
-    },
+                bind = {
+            TobiMasked = 'Tobi',
+              InoWar = 'Ino',
+            ZabuzaET = 'Zabuza',
+},
+},
     small = {
         -- Dimuat dari FILE (seperti half.png): Img/Result/<Hero>_small.png.
         -- Kalau file tidak ada, dipakai frame plist `frame` di bawah. path = '' untuk plist saja.
         path = 'Img/Result/{}_small.png',
         frame = '{}_small.png',
         file = {},
-        bind = {},
+                bind = {
+            TobiMasked = 'Tobi',
+              InoWar = 'Ino',
+            ZabuzaET = 'Zabuza',
     },
+},
     skill = {
         -- Dimuat dari FILE: Img/UI/<Hero>_skill<1..5>.png ("{}" = hero, "{n}" = nomor skill).
         -- Kalau file tidak ada, dipakai frame plist `frame` di bawah. path = '' untuk plist saja.

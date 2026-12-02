@@ -1020,10 +1020,12 @@ struct LuaHeroBinding
 	{
 		LuaHero *h = selfOrError(L);
 		const bool idleAfter = lua_toboolean(L, 2) != 0;
+		int released = 0;
 		for (auto hero : getGameLayer()->_CharacterArray)
 		{
-			if (!hero->_isControlled || !hero->_isPossessed || !hero->getController())
+			if (!hero->_isControlled || !hero->_isPossessed || hero->getController() != h)
 				continue;
+			++released;
 
 			hero->_isControlled = false;
 			hero->_isPossessed = false;
@@ -1053,7 +1055,8 @@ struct LuaHeroBinding
 			}
 			hero->setController(nullptr);
 		}
-		return 0;
+		lua_pushinteger(L, released); // jumlah korban yang dilepas
+		return 1;
 	}
 
 	// createTrap('Kusuri', offsetX, offsetY): Bullet trap (Role::Mon) di posisi self + offset, langsung attack(NAttack)

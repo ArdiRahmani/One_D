@@ -515,7 +515,10 @@ void CharacterBase::acceptAttack(Ref *object)
 						if (SkillRegistry::is(attacker->getName(), ProjectileEnum::Shintenshin) && !attacker->_isCatchOne)
 						{
 							attacker->_isCatchOne = true;
-							if (attacker->_master)
+							// FIX: jangan possess kalau pemakai skill sudah mati. Kalau Ino mati saat peluru masih
+							// terbang, Ino::dead()/setActionResume sudah lewat dan timer resumeAction-nya tidak akan
+							// pernah jalan, jadi korban terjebak di tim Ino selamanya (changeGroup tidak pernah dibalik).
+							if (attacker->_master && attacker->_master->_state != State::DEAD)
 							{
 								_isControlled = true;
 								_isPossessed = true;
@@ -525,10 +528,13 @@ void CharacterBase::acceptAttack(Ref *object)
 								{
 									attacker->_master->stopAllActions();
 									attacker->_master->runAction(createAnimation(attacker->_master->skillSPC1Array, 10, false, false));
-									attacker->_master->scheduleOnce(schedule_selector(CharacterBase::resumeAction), 15);
 									attacker->_master->_isArmored = true;
 									attacker->_master->_isInvincible = false;
 								}
+								// FIX: timer pelepasan possession SELALU dipasang (sebelumnya hanya kalau master sedang O2ATTACK,
+								// sehingga korban tidak pernah dilepas kalau Ino sudah keluar dari state itu).
+								attacker->_master->unschedule(schedule_selector(CharacterBase::resumeAction));
+								attacker->_master->scheduleOnce(schedule_selector(CharacterBase::resumeAction), 15);
 
 								if (_controller->isPlayer())
 								{
