@@ -8,6 +8,11 @@
 #include <set>
 #include <unordered_set>
 #include <vector>
+#include <cstdint>
+
+// Forward declaration (definisi lengkap ada di Enums/Character.h, yang di-include setelah file ini).
+// Opaque enum declaration valid karena underlying type-nya tetap (uint8_t).
+enum ABType : uint8_t;
 
 /**
  * Daftar hero yang bisa dipakai game (pengganti kHeroList / kHeroNum lama).
@@ -265,7 +270,7 @@ namespace MonAttackRegistry
 	{
 		std::string mon;
 		int slot = 0;
-		ABType type = NAttack;
+		ABType type = static_cast<ABType>(0); // 0 == NAttack (enumerator pertama di Enums/Character.h)
 		bool notBuffed = false;
 	};
 

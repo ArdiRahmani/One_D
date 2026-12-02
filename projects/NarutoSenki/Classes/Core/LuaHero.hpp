@@ -94,7 +94,7 @@
  *    nAttackValue nAttackType isFlog isNotFlog isTower isNotTower isCom isPlayer isPlayerOrCom
  *    isClone isKugutsu isSummon isMon isBullet isGuardian isArmored isInvincible isControlled
  *    isHealing canGear06 originSpeed(r/w) tempAttackValue1(r/w)
- *    isAI originY canSkill2 isFreeState   (semua unit, baca; dipakai kugutsu untuk membaca master)
+ *    isAI originY canSkill1 canSkill2 isFreeState   (semua unit, baca; dipakai kugutsu untuk membaca master)
  *    battleCondiction canItem1 buffStartTime spcAttackValue2 spcAttackRangeX2/Y2 (self, baca)
  *    isAllAttackLocked attackType attackValue attackRangeX attackRangeY (self, baca+tulis; serangan "umum" bukan nAttack*)
  *    def(r/w) hasArmorBroken(r/w) spcAttackRangeX3/Y3(self)
@@ -102,7 +102,7 @@
  *    role  : 'Com' 'Player' 'Hero' 'Flog' 'Tower' 'Bullet' 'Clone' 'Kugutsu' 'Mon' 'Summon'
  *    state : 'IDLE' 'WALK' 'NATTACK' 'SATTACK' 'OATTACK' 'O2ATTACK' 'HURT' 'KNOCKDOWN' ...
  * ---- Properti khusus self (baca) ---------------------------------------------------------
- *    canSkill1 canSkill3 canOugis1 canOugis2 canGear00 canGear03
+ *    canSkill3 canOugis1 canOugis2 canGear00 canGear03
  *    isBaseDanger enemyCombatPoint friendCombatPoint isOugis2Game gearCount
  *    isOnlySkillLocked healBuffValue skillChangeBuffValue nAttackRangeX nAttackRangeY
  *    spcAttackType1 spcAttackType2 spcAttackType3
@@ -443,6 +443,7 @@ struct LuaHeroBinding
 			LH_BOOL("isSticking", c->_isSticking),
 			LH_BOOL("isFlipped", c->_isFlipped),
 			LH_BOOL("isAI", c->_isAI),
+			LH_BOOL("canSkill1", c->_isCanSkill1),
 			LH_BOOL("canSkill2", c->_isCanSkill2),
 			LH_BOOL("isFreeState", c->isFreeState()),
 			LH_NUM("originY", c->_originY),
@@ -462,7 +463,6 @@ struct LuaHeroBinding
 			{"tempAttackValue1", {LH_GET(lua_pushnumber(L, (lua_Number)c->getTempAttackValue1())), LH_SET(c->setTempAttackValue1((uint32_t)luaL_checknumber(L, v))), false}},
 
 			// ---- khusus self (baca) ----
-			LH_SELF_BOOL("canSkill1", h->_isCanSkill1),
 			LH_SELF_BOOL("canSkill3", h->_isCanSkill3),
 			LH_SELF_BOOL("canOugis1", h->_isCanOugis1),
 			LH_SELF_BOOL("canOugis2", h->_isCanOugis2),

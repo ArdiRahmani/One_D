@@ -1,6 +1,7 @@
 #pragma once
 #include "Data/UnitDefines.h"
 #include "Utils/Cocos2dxHelper.hpp"
+#include "Enums/Character.h"
 
 extern "C"
 {
