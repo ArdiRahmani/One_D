@@ -24,6 +24,9 @@ extern "C"
  *   'holdBuff'  setBuff tidak menjadwalkan resumeAction otomatis (lihat UnitFlagRegistry::HoldBuff)
  *   'lockWalk'  walk() AI diblok saat NATTACK + _isOnlySkillLocked   (UnitFlagRegistry::LockWalk)
  *   'healGroup' / 'healChakra' / 'healSelf' / 'healFlog'  perilaku healBuff (GroupBuff/GroupHeal/hBuff)
+ *   'noCkrOnSkillUp'  serangan tidak memberi CKR saat buff skill-up aktif (seperti Hinata)
+ *   'shareItem' setItem diteruskan ke semua unit di _monsterArray (seperti Kankuro/Chiyo/Kiba/Zetsu/Kakuzu)
+ *   'keepClone' clone/kugutsu tidak dihapus timer cloneTime (seperti Kabuto/Kankuro)
  *
  * Dipanggil sekali dari Internal::initAllSystems(), sebelum main.lua dijalankan.
  */
@@ -43,6 +46,9 @@ namespace UnitFlagSystem
 		if (eq(s, "healChakra")) { out = UnitFlagRegistry::HealChakra; return true; }
 		if (eq(s, "healSelf")) { out = UnitFlagRegistry::HealSelf; return true; }
 		if (eq(s, "healFlog")) { out = UnitFlagRegistry::HealFlog; return true; }
+		if (eq(s, "noCkrOnSkillUp")) { out = UnitFlagRegistry::NoCkrOnSkillUp; return true; }
+		if (eq(s, "shareItem")) { out = UnitFlagRegistry::ShareItem; return true; }
+		if (eq(s, "keepClone")) { out = UnitFlagRegistry::KeepClone; return true; }
 		return false;
 	}
 
@@ -94,7 +100,7 @@ namespace UnitFlagSystem
 			unsigned f = 0;
 			const char *bad = nullptr;
 			if (!readFlags(L, i, f, &bad))
-				return luaL_error(L, "UnitFlags: flag tidak dikenal '%s' (pakai 'holdBuff' / 'lockWalk' / 'healGroup' / 'healChakra' / 'healSelf' / 'healFlog')", bad);
+				return luaL_error(L, "UnitFlags: flag tidak dikenal '%s' (pakai 'holdBuff' / 'lockWalk' / 'healGroup' / 'healChakra' / 'healSelf' / 'healFlog' / 'noCkrOnSkillUp' / 'shareItem' / 'keepClone')", bad);
 			flags |= f;
 		}
 		lua_pushboolean(L, UnitFlagRegistry::add(name, flags) ? 1 : 0);
@@ -171,6 +177,9 @@ namespace UnitFlagSystem
 		if (have & UnitFlagRegistry::HealChakra) { lua_pushstring(L, "healChakra"); lua_rawseti(L, -2, i++); }
 		if (have & UnitFlagRegistry::HealSelf) { lua_pushstring(L, "healSelf"); lua_rawseti(L, -2, i++); }
 		if (have & UnitFlagRegistry::HealFlog) { lua_pushstring(L, "healFlog"); lua_rawseti(L, -2, i++); }
+		if (have & UnitFlagRegistry::NoCkrOnSkillUp) { lua_pushstring(L, "noCkrOnSkillUp"); lua_rawseti(L, -2, i++); }
+		if (have & UnitFlagRegistry::ShareItem) { lua_pushstring(L, "shareItem"); lua_rawseti(L, -2, i++); }
+		if (have & UnitFlagRegistry::KeepClone) { lua_pushstring(L, "keepClone"); lua_rawseti(L, -2, i++); }
 		return 1;
 	}
 

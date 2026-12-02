@@ -19,6 +19,13 @@
 --   healFlog    ... seperti SLUG (Katsuyu): heal pasukan (flog) satu tim dalam jangkauan.
 --   Contoh:  Fukai = 'healChakra'   -- Fukai (clone/pemakai) pakai GroupBuff gaya Chiyo
 --
+--   noCkrOnSkillUp  serangan unit ini tidak memberi CKR ke korban saat buff skill-up aktif (seperti HINATA).
+--   shareItem   CharacterBase::setItem meneruskan item ke semua unit di _monsterArray, kecuali "Traps"
+--               (seperti KANKURO / CHIYO / KIBA / ZETSU / KAKUZU: kugutsu/monster ikut memakai item master).
+--   keepClone   clone/kugutsu dari createClone() TIDAK dihapus timer cloneTime (seperti KABUTO / KANKURO).
+--   Contoh hero baru bergaya Kankuro (kugutsu sendiri, AI lua/AI/Kankuro.lua):
+--               Sasori = { 'shareItem', 'keepClone' },
+--
 -- Ini TAMBAHAN di atas nama yang sudah ada di C++ (Hashirama, Hiruzen, dst tidak perlu didaftarkan).
 -- Gunanya untuk hero baru, mis. Madara yang memakai AI Hashirama.lua:
 --     Madara = { 'holdBuff', 'lockWalk' },
@@ -38,8 +45,19 @@ local list = {
     -- GroupHeal = (Hashirama)      ->  
     Slug = 'healGroup', 
     -- Heal self = (Tsunade, X)    ->  
-    Shizune = 'healSelf'
+    Shizune = 'healSelf',
     -- Heal flog = (Slug, X)       ->  X = 'healFlog'
+
+    -- ===== CONTOH PENGGUNAAN (hapus tanda -- di depan untuk mengaktifkan) =====
+    -- Satu flag (string):
+    --   Fukai = 'healChakra',                     -- GroupBuff Fukai menambah chakra rekan, gaya Chiyo
+    -- Beberapa flag (tabel):
+    --   Madara = { 'holdBuff', 'lockWalk' },      -- Madara memakai AI Hashirama.lua, jadi ikut perilaku Hashirama
+    -- Hero bergaya Kankuro (punya kugutsu sendiri, AI lua/AI/Kankuro.lua):
+    --   Sasori = { 'shareItem', 'keepClone' },    -- item ikut ke kugutsu + kugutsu tidak hilang oleh timer
+    -- Hero bergaya Hinata:
+    --   HinataET = 'noCkrOnSkillUp',              -- serangan tidak memberi chakra ke korban saat skill-up aktif
+    -- Catatan: koma di akhir setiap baris wajib, nama unit harus sama dengan nama di Resources/Unit/...
 }
 
 if not UnitFlags then

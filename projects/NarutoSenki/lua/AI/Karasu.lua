@@ -71,7 +71,11 @@ function Karasu.perform(self)
                     if master.canSkill2 and target.def < 5000
                         and (master.isControlled or master.isAI) then
                         self:changeSide(sx, sy)
-                        self:masterAttack('SKILL2')     -- _master->attack(SKILL2)
+                        self:masterAttack('SKILL2')     -- _master->attack(SKILL2)   
+                    elseif master.canSkill1 and target.def < 5000
+                        and (master.isControlled or master.isAI) then
+                        self:changeSide(sx, sy)
+                        self:masterAttack('SKILL1')
                     else
                         self:changeSide(sx, sy)
                         self:attack('NAttack')

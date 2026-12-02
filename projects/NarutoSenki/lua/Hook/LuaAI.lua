@@ -63,6 +63,14 @@ local list = {
     Kinkaku = 'Kinkaku', 
     Shizune = 'Shizune', 
     TobiMasked = 'TobiMasked',
+    -- Kankuro + kugutsu-nya (Karasu / Sanshouuo / Saso). Kankuro.createClone(0/1/2) membuat kugutsu lewat
+    -- self:createKugutsu(nama) -> Provider::create -> binding di sini. Keempatnya harus di-bind BERSAMA:
+    -- kalau cuma Kankuro, kugutsu tetap C++; kalau cuma kugutsu, Kankuro C++ tetap memanggil kelas C++.
+    -- Hapus keempat baris untuk kembali ke class C++ (Kankuro.hpp / Kuchiyose/*.hpp).
+    Kankuro = 'Kankuro',
+    Karasu = 'Karasu',
+    Sanshouuo = 'Sanshouuo',
+    Saso = 'Saso',
     -- AI clone Naruto dari Lua (lua/AI/NarutoClone.lua). Hapus baris ini untuk kembali ke AI C++.
    -- ['Clone::Yagura']       = 'NarutoClone',   -- dimatikan: klon Yagura kini SageNarutoClone C++ lewat Yagura.createClone
    -- ['Clone::SageNaruto']   = 'NarutoClone',

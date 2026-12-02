@@ -16,6 +16,7 @@
 -- Daftar API `self` / `target`: lua/AI/README.md
 --
 local abs = math.abs
+local PREFIX = 'Kankuro'
 
 local Kankuro = {}
 
@@ -127,17 +128,20 @@ end
 
 -- setara  void Kankuro::changeAction()
 function Kankuro.changeAction(self)
-    if self.isPlayer then
-        self:lockSkillButton(1)             -- skill1Button->setLock()
-        self:unlockSkillButton(2)           -- skill2Button->unLock()
+      self:setAction('skill1', 'spc1', 10, false, true)
+
+  if self.isPlayer then
+        self:unlockSkillButton(2)
+        self:setSkillButtonFrame(1, PREFIX .. '_skill1_1.png')
     end
 end
-
 -- setara  void Kankuro::setActionResume()
 function Kankuro.setActionResume(self)
+    self:setAction('skill1')
+
     if self.isPlayer then
-        self:unlockSkillButton(1)
         self:lockSkillButton(2)
+        self:setSkillButtonFrame(1, PREFIX .. '_skill1.png')
     end
     self.skillChangeBuffValue = 0
 end

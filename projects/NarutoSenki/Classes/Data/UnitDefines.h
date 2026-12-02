@@ -247,6 +247,56 @@ namespace MonRegistry
 } // namespace MonRegistry
 
 /**
+ * Aturan serangan monster/kugutsu milik master (MonAttack): isi CharacterBase::setMonAttack(skillNum).
+ *
+ * Setiap aturan: "kalau master `master` memakai skill nomor `slot`, unit `mon` di _monsterArray
+ * master menyerang dengan `type`". Unit bernama "Traps" selalu dilewati.
+ *   mon      = nama unit di _monsterArray, atau "*" untuk semua unit
+ *   slot     = 1 / 2 (nomor skillNum yang dikirim ke setMonAttack), 0 = berlaku untuk semua nomor
+ *   notBuffed= hanya menyerang kalau mo->_skillChangeBuffValue == 0 (seperti Chiyo -> Parents SKILL1)
+ *
+ * Kalau master punya aturan di sini, aturan Lua dipakai MENGGANTIKAN cabang hard-coded di C++
+ * (Kiba / Zetsu / Kankuro / Chiyo); master tanpa aturan tetap memakai C++.
+ * Diisi dari Lua lewat tabel global `MonAttack` (Systems/MonsterSystem.hpp, lua/Hook/Monster.lua).
+ */
+namespace MonAttackRegistry
+{
+	struct Rule
+	{
+		std::string mon;
+		int slot = 0;
+		ABType type = NAttack;
+		bool notBuffed = false;
+	};
+
+	inline std::unordered_map<std::string, std::vector<Rule>> &store()
+	{
+		static std::unordered_map<std::string, std::vector<Rule>> map;
+		return map;
+	}
+
+	inline size_t count() { return store().size(); }
+
+	inline bool add(const std::string &master, const Rule &r)
+	{
+		if (master.empty() || r.mon.empty() || r.slot < 0 || r.slot > 2)
+			return false;
+		store()[master].push_back(r);
+		return true;
+	}
+
+	inline bool remove(const std::string &master) { return store().erase(master) > 0; }
+
+	inline void clear() { store().clear(); }
+
+	inline const std::vector<Rule> *get(const std::string &master)
+	{
+		auto it = store().find(master);
+		return it != store().end() ? &it->second : nullptr;
+	}
+} // namespace MonAttackRegistry
+
+/**
  * Alias AI per-tick monster (CloneMonAI): "monster X memakai Monster::setAI milik monster Y".
  *
  * Contoh: MonAIRegistry::set("Shakuton", "Rocket") -> Monster::setAI() untuk monster
@@ -789,7 +839,13 @@ namespace UnitFlagRegistry
 		HealFlog   = 1u << 5, // seperti Slug   : heal pasukan (flog) satu tim dalam jangkauan
 		// Seperti Hinata: selama _skillUPBuffValue (sBuff/hsBuff/...) aktif, serangan unit ini
 		// TIDAK memberi chakra (CKR) ke korban. Setara `attacker->getName() == Hinata && _skillUPBuffValue`.
-		NoCkrOnSkillUp = 1u << 6
+		NoCkrOnSkillUp = 1u << 6,
+		// Seperti Kankuro / Chiyo / Kiba / Zetsu / Kakuzu: CharacterBase::setItem meneruskan item
+		// (mo->setItem(Item1)) ke semua unit di _monsterArray (kecuali "Traps").
+		ShareItem = 1u << 7,
+		// Seperti Kabuto / Kankuro: clone/kugutsu hasil createClone() TIDAK dihapus otomatis oleh
+		// timer cloneTime (Hero::removeClone); hidup sampai mati / dealloc.
+		KeepClone = 1u << 8
 	};
 
 	inline std::unordered_map<std::string, unsigned> &store()

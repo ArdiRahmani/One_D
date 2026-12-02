@@ -23,7 +23,39 @@
 --   CloneMon.set('Chibaku', nil)      -- hapus alias
 --   CloneMon.resolve('Chibaku')       -- 'JibakuEX'
 --
+--
+-- MonAttack: serangan monster/kugutsu milik master saat master memakai skill (CharacterBase::setMonAttack)
+--
+-- Format:  [master] = { [nama_unit | '*'] = { [1] = atk, [2] = atk, any = atk } }
+--   nama_unit  unit di _monsterArray master (unit "Traps" selalu dilewati); '*' = semua unit
+--   [1] / [2]  atk yang dijalankan saat setMonAttack(1) / setMonAttack(2); any = untuk nomor berapa pun
+--   atk        'SKILL1' 'SKILL2' 'SKILL3' 'OUGIS1' 'OUGIS2' 'NAttack'
+--              atau { 'SKILL1', notBuffed = true }  -> hanya kalau _skillChangeBuffValue unit itu 0
+--
+-- Master yang terdaftar di sini memakai aturan Lua MENGGANTIKAN cabang hard-coded C++
+-- (Kiba / Zetsu / Kankuro / Chiyo). Master yang tidak terdaftar tetap memakai C++.
+-- Cabang Itachi/Susano (NAttack saat NATTACK) tidak ikut dan tetap di C++.
+--
+-- Contoh hero baru:  Kabuto = { ItachiET = { [1] = 'SKILL1', [2] = 'SKILL2' } }
+--   -> saat Kabuto memakai skill 1/2, unit ItachiET miliknya menyerang SKILL1/SKILL2.
+--
+-- Bisa juga dari modul Lua lain sebelum match mulai:
+--   MonAttack.set('Kabuto', { ItachiET = { [1] = 'SKILL1', [2] = 'SKILL2' } })
+--   MonAttack.remove('Kabuto')
+--
 local MonsterHook = {}
+
+-- Setara cabang di C++ CharacterBase::setMonAttack
+local monAttack = {
+    -- Kiba / Zetsu: semua unit miliknya SKILL1, nomor skill berapa pun
+    Kiba = { ['*'] = { any = 'SKILL1' } },
+    Zetsu = { ['*'] = { any = 'SKILL1' } },
+    -- Kankuro: hanya Karasu yang ikut menyerang
+    Kankuro = { Karasu = { [1] = 'SKILL1', [2] = 'SKILL2' } },
+    -- Chiyo: Parents; SKILL1 hanya kalau Parents sedang tidak dalam mode buff
+    Chiyo = { Parents = { [1] = { 'SKILL1', notBuffed = true }, [2] = 'SKILL2' } },
+    -- Tambah master baru di sini, mis. Kabuto = { ItachiET = { [1] = 'SKILL1', [2] = 'SKILL2' } },
+}
 
 local list = {
     FakeSageHashirama = 'JibakuEX',
@@ -39,6 +71,12 @@ if not CloneMon then
     log('[CloneMon] tabel native CloneMon tidak ditemukan, alias AI monster tidak terkirim ke C++')
 else
     CloneMon.setAll(list)
+end
+
+if not MonAttack then
+    log('[MonAttack] tabel native MonAttack tidak ditemukan, aturan serangan monster tidak terkirim ke C++')
+else
+    MonAttack.setAll(monAttack)
 end
 
 return MonsterHook

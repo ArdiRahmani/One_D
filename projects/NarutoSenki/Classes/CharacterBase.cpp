@@ -1865,7 +1865,8 @@ void CharacterBase::setItem(ABType type)
 		getName() == HeroEnum::Chiyo ||
 		getName() == HeroEnum::Kiba ||
 		getName() == HeroEnum::Zetsu ||
-		getName() == HeroEnum::Kakuzu)
+		getName() == HeroEnum::Kakuzu ||
+		UnitFlagRegistry::has(getName(), UnitFlagRegistry::ShareItem))
 	{
 		if (hasMonsterArrayAny())
 		{
@@ -3358,7 +3359,8 @@ Hero *CharacterBase::finalizeClone(Hero *clone, int cloneTime)
 	// combat death), not vanish on an arbitrary countdown -- so skip the forced timeout for them
 	// regardless of the cloneTime passed in the action XML. Every other clone-capable hero keeps
 	// the original timed-despawn behavior.
-	if (cloneTime > 0 && getName() != HeroEnum::Kabuto && getName() != HeroEnum::Kankuro && !clone->isKugutsu())
+	if (cloneTime > 0 && getName() != HeroEnum::Kabuto && getName() != HeroEnum::Kankuro && !clone->isKugutsu() &&
+		!UnitFlagRegistry::has(getName(), UnitFlagRegistry::KeepClone))
 	{
 		clone->scheduleOnce(schedule_selector(Hero::removeClone), cloneTime);
 	}
@@ -3957,6 +3959,21 @@ void CharacterBase::setMonAttack(int skillNum)
 	{
 		if (mo->getName() != "Traps")
 		{
+			// Aturan dari Lua (lua/Hook/Monster.lua -> MonAttack) menggantikan cabang hard-coded di bawah.
+			if (const auto *rules = MonAttackRegistry::get(getName()))
+			{
+				for (const auto &r : *rules)
+				{
+					if ((r.mon == "*" || r.mon == mo->getName()) &&
+						(r.slot == 0 || r.slot == skillNum) &&
+						!(r.notBuffed && mo->_skillChangeBuffValue))
+					{
+						mo->attack(r.type);
+					}
+				}
+				continue;
+			}
+
 			if (getName() == HeroEnum::Kiba ||
 				  getName() == HeroEnum::Zetsu)
 			{
