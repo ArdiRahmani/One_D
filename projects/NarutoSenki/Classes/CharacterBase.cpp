@@ -523,6 +523,17 @@ void CharacterBase::acceptAttack(Ref *object)
 								_isControlled = true;
 								_isPossessed = true;
 								_controller = attacker->_master;
+								// Watchdog: kalau pemakai skill mati/hilang tapi pelepasan normal terlewat, lepas korban.
+								schedule([this](float)
+										 {
+											if (!_isPossessed || !_isControlled)
+											{
+												unschedule("possessWatch");
+												return;
+											}
+											if (_controller == nullptr || _controller->_state == State::DEAD)
+												endPossession(); },
+										 0.2f, "possessWatch");
 
 								if (attacker->_master->_state == State::O2ATTACK)
 								{
@@ -4815,10 +4826,70 @@ void CharacterBase::knockDown()
 	}
 }
 
+// Sisi korban: akhiri possession. Urutan sama dengan jalur kematian korban di dead().
+void CharacterBase::endPossession()
+{
+	unschedule("possessWatch");
+	if (!_isControlled || !_isPossessed)
+		return;
+
+	auto controller = _controller;
+	_isControlled = false;
+	_isPossessed = false;
+
+	if (controller && controller->isPlayer())
+	{
+		_isAI = true;
+		doAI();
+		getGameLayer()->currentPlayer = controller;
+		getGameLayer()->controlChar = nullptr;
+		getGameLayer()->getHudLayer()->updateSkillButtons();
+	}
+
+	changeGroup();
+
+	if (isPlayer())
+	{
+		_isAI = false;
+		unschedule(schedule_selector(CharacterBase::setAI));
+		getGameLayer()->getHudLayer()->_isAllButtonLocked = false;
+	}
+
+	if (controller && controller->_state != State::DEAD)
+	{
+		controller->unschedule(schedule_selector(CharacterBase::resumeAction));
+		controller->idle();
+		controller->_isArmored = false;
+	}
+
+	_controller = nullptr;
+}
+
+// Lepas semua korban possession milik karakter ini. Dipanggil dari dead() sehingga tidak bergantung pada
+// override setActionResume milik subclass (Ino / LuaHero / alias skill). Idempotent.
+void CharacterBase::releasePossessedVictims()
+{
+	for (auto hero : getGameLayer()->_CharacterArray)
+	{
+		if (hero == this || !hero->_isControlled || !hero->_isPossessed)
+			continue;
+
+		auto c = hero->getController();
+		// cocok bila pemakai skill = karakter ini (atau master-nya), atau pemakainya sudah mati/hilang
+		if (c == this || (_master && c == _master) || c == nullptr || c->_state == State::DEAD)
+			hero->endPossession();
+	}
+	unschedule(schedule_selector(CharacterBase::resumeAction));
+	_isArmored = false;
+}
+
 void CharacterBase::dead()
 {
 	getGameModeHandler()->onCharacterDead(this);
 	CCNotificationCenter::sharedNotificationCenter()->removeObserver(this, "acceptAttack");
+
+	// FIX: karakter pemakai Shintenshin mati -> semua korbannya harus langsung dilepas (balik tim + kontrol).
+	releasePossessedVictims();
 
 	_isHitOne = false;
 	_isCatchOne = false;

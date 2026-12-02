@@ -345,6 +345,8 @@ public:
 	void				jump() {}; // No reference
 	void				knockDown();
 	virtual void		dead();
+	void				releasePossessedVictims(); // lepas semua korban possession (Shintenshin) milik karakter ini
+	void				endPossession();           // sisi korban: akhiri possession (balik tim, balik kontrol ke _controller)
 	void				floatUP(float floatHeight, bool isCancelSkill);
 	void				airHurt();
 
