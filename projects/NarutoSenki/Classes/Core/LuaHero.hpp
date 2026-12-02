@@ -20,6 +20,10 @@
  *       onSetTrap    = function(self, trapType) ... end,  -- opsional (setara override onSetTrap, mis. Karin)
  *   }
  *
+ * Hook tambahan (opsional): onHUDInitialized(self) -- dipanggil saat HUD siap (setara
+ *   getGameLayer()->onHUDInitialized(BIND(...)) di setID(), mis. Kankuro mengunci skill2Button);
+ *   onDealloc(self) -- dipanggil sebelum Hero::dealloc() (self masih valid).
+ *
  * `self` dan hasil self:target() adalah proxy "unit". Aturan umum:
  *   - Method dipanggil dengan titik dua:   self:attack('SKILL1'),  target:distanceTo(self)
  *   - Properti dibaca/ditulis dengan titik: self.hp,  self.isArmored = true
@@ -72,6 +76,14 @@
  *    setSkillButtonFrame(1|2, 'frame.png')  (ikon tombol HUD, hanya jika self Player)
  *    unit:setPosition(x, y)  unit:setAnchorPoint(x, y)   (unit mana pun, mis. hasil createSummon)
  *    addMonster(unit)  lockSkill4Button() unlockSkill4Button() lockSkill5Button() unlockSkill5Button()
+ *  Master / kugutsu (Kankuro, Karasu, Sanshouuo, Saso):
+ *    master() -> unit|nil          (_master; proxy unit biasa, bukan self)
+ *    masterAttack(tipe)            (_master->attack(tipe), mis. Karasu: masterAttack('SKILL2'))
+ *    masterSetActionResume()       (_master->setActionResume(), dipakai Karasu::dealloc)
+ *    masterUnlockSkillButton(4|5)  (_master->unlockSkill4/5Button(), Sanshouuo / Saso::dealloc)
+ *    hasMonster('Nama') -> boolean (ada unit bernama itu di _monsterArray milik self)
+ *    lockSkillButton(1|2) unlockSkillButton(1|2)   (HUD skill1Button/skill2Button, hanya jika self Player)
+ *    scheduleEnableSkill1()        (scheduleOnce(enableSkill1, _sAttackCD1), Sanshouuo / Saso)
  *    data() -> tabel per-instance
  *
  * ---- Method semua unit -------------------------------------------------------------------
@@ -82,6 +94,7 @@
  *    nAttackValue nAttackType isFlog isNotFlog isTower isNotTower isCom isPlayer isPlayerOrCom
  *    isClone isKugutsu isSummon isMon isBullet isGuardian isArmored isInvincible isControlled
  *    isHealing canGear06 originSpeed(r/w) tempAttackValue1(r/w)
+ *    isAI originY canSkill2 isFreeState   (semua unit, baca; dipakai kugutsu untuk membaca master)
  *    battleCondiction canItem1 buffStartTime spcAttackValue2 spcAttackRangeX2/Y2 (self, baca)
  *    isAllAttackLocked attackType attackValue attackRangeX attackRangeY (self, baca+tulis; serangan "umum" bukan nAttack*)
  *    def(r/w) hasArmorBroken(r/w) spcAttackRangeX3/Y3(self)
@@ -89,8 +102,8 @@
  *    role  : 'Com' 'Player' 'Hero' 'Flog' 'Tower' 'Bullet' 'Clone' 'Kugutsu' 'Mon' 'Summon'
  *    state : 'IDLE' 'WALK' 'NATTACK' 'SATTACK' 'OATTACK' 'O2ATTACK' 'HURT' 'KNOCKDOWN' ...
  * ---- Properti khusus self (baca) ---------------------------------------------------------
- *    canSkill1 canSkill2 canSkill3 canOugis1 canOugis2 canGear00 canGear03
- *    isBaseDanger enemyCombatPoint friendCombatPoint isOugis2Game isFreeState gearCount
+ *    canSkill1 canSkill3 canOugis1 canOugis2 canGear00 canGear03
+ *    isBaseDanger enemyCombatPoint friendCombatPoint isOugis2Game gearCount
  *    isOnlySkillLocked healBuffValue skillChangeBuffValue nAttackRangeX nAttackRangeY
  *    spcAttackType1 spcAttackType2 spcAttackType3
  * ---- Properti yang bisa DITULIS ----------------------------------------------------------
@@ -128,6 +141,7 @@ public:
 
 	~LuaHero();
 
+	void setID(const string &name, Role role, Group group) override;
 	void perform() override;
 	void changeAction() override;
 	void resumeAction(float dt) override;
@@ -143,6 +157,7 @@ private:
 	bool callHook(lua_State *L, const char *hook, int nresults, int nextra, PushExtra pushExtra);
 	bool hasHook(lua_State *L, const char *hook);
 	void pushSelf(lua_State *L);
+	void fireHUDInitializedHook();
 
 	string _script;
 	int _scriptRef = LUA_NOREF; // tabel script
@@ -427,6 +442,10 @@ struct LuaHeroBinding
 			LH_BOOL("canGear06", c->_isCanGear06),
 			LH_BOOL("isSticking", c->_isSticking),
 			LH_BOOL("isFlipped", c->_isFlipped),
+			LH_BOOL("isAI", c->_isAI),
+			LH_BOOL("canSkill2", c->_isCanSkill2),
+			LH_BOOL("isFreeState", c->isFreeState()),
+			LH_NUM("originY", c->_originY),
 			LH_NUM("skillUPBuffValue", c->_skillUPBuffValue),
 			LH_NUM("spcAttackValue1", c->getSpcAttackValue1()),
 
@@ -444,7 +463,6 @@ struct LuaHeroBinding
 
 			// ---- khusus self (baca) ----
 			LH_SELF_BOOL("canSkill1", h->_isCanSkill1),
-			LH_SELF_BOOL("canSkill2", h->_isCanSkill2),
 			LH_SELF_BOOL("canSkill3", h->_isCanSkill3),
 			LH_SELF_BOOL("canOugis1", h->_isCanOugis1),
 			LH_SELF_BOOL("canOugis2", h->_isCanOugis2),
@@ -454,7 +472,6 @@ struct LuaHeroBinding
 			LH_SELF_NUM("enemyCombatPoint", h->enemyCombatPoint),
 			LH_SELF_NUM("friendCombatPoint", h->friendCombatPoint),
 			LH_SELF_BOOL("isOugis2Game", getGameLayer()->_isOugis2Game),
-			LH_SELF_BOOL("isFreeState", h->isFreeState()),
 			LH_SELF_NUM("gearCount", h->getGearArray().size()),
 			LH_SELF_NUM("battleCondiction", h->battleCondiction),
 			LH_SELF_BOOL("canItem1", h->_isCanItem1),
@@ -1213,6 +1230,98 @@ struct LuaHeroBinding
 	static int m_lockSkill5Button(lua_State *L) { selfOrError(L)->lockSkill5Button(); return 0; }
 	static int m_unlockSkill5Button(lua_State *L) { selfOrError(L)->unlockSkill5Button(); return 0; }
 
+	// ---------- method: master / kugutsu ----------
+
+	// master(): _master (mis. Kankuro untuk Karasu). nil kalau belum di-set / sudah tidak ada.
+	// Master di-set C++ (finalizeClone) sebelum doAI(), jadi aman dipakai di perform().
+	static int m_master(lua_State *L)
+	{
+		LuaHero *h = selfOrError(L);
+		pushUnit(L, h->getMaster(), true, false);
+		return 1;
+	}
+
+	// masterAttack('SKILL2'): _master->attack(SKILL2)   (Karasu::perform)
+	static int m_masterAttack(lua_State *L)
+	{
+		LuaHero *h = selfOrError(L);
+		ABType t;
+		if (!parseAttack(L, 2, t))
+			return luaL_error(L, "tipe serangan tidak dikenal (pakai 'NAttack','SKILL1'..'SKILL3','OUGIS1','OUGIS2')");
+		if (CharacterBase *m = h->getMaster())
+			m->attack(t);
+		return 0;
+	}
+
+	// masterSetActionResume(): _master->setActionResume()   (Karasu::dealloc)
+	static int m_masterSetActionResume(lua_State *L)
+	{
+		LuaHero *h = selfOrError(L);
+		if (CharacterBase *m = h->getMaster())
+			m->setActionResume();
+		return 0;
+	}
+
+	// masterUnlockSkillButton(4|5): _master->unlockSkill4Button() / unlockSkill5Button()   (Sanshouuo / Saso::dealloc)
+	static int m_masterUnlockSkillButton(lua_State *L)
+	{
+		LuaHero *h = selfOrError(L);
+		const int slot = (int)luaL_checkinteger(L, 2);
+		if (slot != 4 && slot != 5)
+			return luaL_error(L, "slot tombol harus 4 atau 5");
+		if (CharacterBase *m = h->getMaster())
+		{
+			if (slot == 4) m->unlockSkill4Button();
+			else m->unlockSkill5Button();
+		}
+		return 0;
+	}
+
+	// hasMonster('Karasu'): ada unit bernama itu di _monsterArray self (setara loop `for (auto mo : _monsterArray)`)
+	static int m_hasMonster(lua_State *L)
+	{
+		LuaHero *h = selfOrError(L);
+		const string name = luaL_checkstring(L, 2);
+		bool found = false;
+		for (auto mo : h->_monsterArray)
+		{
+			if (mo && mo->getName() == name)
+			{
+				found = true;
+				break;
+			}
+		}
+		lua_pushboolean(L, found ? 1 : 0);
+		return 1;
+	}
+
+	// lockSkillButton(1|2) / unlockSkillButton(1|2): skill1Button / skill2Button->setLock() / unLock().
+	// Hanya jika self Player (sama seperti `if (isPlayer())` di Kankuro.hpp).
+	static int setSkillButtonLock(lua_State *L, bool lock)
+	{
+		LuaHero *h = selfOrError(L);
+		const int slot = (int)luaL_checkinteger(L, 2);
+		if (slot != 1 && slot != 2)
+			return luaL_error(L, "slot tombol harus 1 atau 2");
+		if (!h->isPlayer())
+			return 0;
+		auto hud = getGameLayer()->getHudLayer();
+		auto button = (slot == 1) ? hud->skill1Button : hud->skill2Button;
+		if (lock) button->setLock();
+		else button->unLock();
+		return 0;
+	}
+	static int m_lockSkillButton(lua_State *L) { return setSkillButtonLock(L, true); }
+	static int m_unlockSkillButton(lua_State *L) { return setSkillButtonLock(L, false); }
+
+	// scheduleEnableSkill1(): scheduleOnce(schedule_selector(CharacterBase::enableSkill1), _sAttackCD1)
+	static int m_scheduleEnableSkill1(lua_State *L)
+	{
+		LuaHero *h = selfOrError(L);
+		h->scheduleOnce(schedule_selector(CharacterBase::enableSkill1), h->_sAttackCD1);
+		return 0;
+	}
+
 	static int m_data(lua_State *L)
 	{
 		LuaHero *h = selfOrError(L);
@@ -1303,6 +1412,15 @@ struct LuaHeroBinding
 			{"unlockSkill4Button", m_unlockSkill4Button},
 			{"lockSkill5Button", m_lockSkill5Button},
 			{"unlockSkill5Button", m_unlockSkill5Button},
+			// master / kugutsu
+			{"master", m_master},
+			{"masterAttack", m_masterAttack},
+			{"masterSetActionResume", m_masterSetActionResume},
+			{"masterUnlockSkillButton", m_masterUnlockSkillButton},
+			{"hasMonster", m_hasMonster},
+			{"lockSkillButton", m_lockSkillButton},
+			{"unlockSkillButton", m_unlockSkillButton},
+			{"scheduleEnableSkill1", m_scheduleEnableSkill1},
 			{"data", m_data},
 		};
 
@@ -1427,6 +1545,37 @@ inline bool LuaHero::callHook(lua_State *L, const char *hook, int nresults, int 
 		return false;
 	}
 	return true;
+}
+
+// hook opsional: onHUDInitialized(self)   (setara override setID() yang memanggil
+// getGameLayer()->onHUDInitialized(BIND(X::tryLockSkillButton)), mis. Kankuro / Chiyo / Kiba).
+// Pola sama seperti Lee::setID: kalau HUD sudah siap langsung dipanggil, kalau belum didaftarkan.
+inline void LuaHero::setID(const string &name, Role role, Group group)
+{
+	Hero::setID(name, role, group);
+
+	if (_scriptRef == LUA_NOREF || !LuaBridge::isReady())
+		return;
+
+	lua_getL;
+	if (!hasHook(L, "onHUDInitialized"))
+		return;
+
+	if (getGameLayer()->isHUDInit())
+		fireHUDInitializedHook();
+	else
+		getGameLayer()->onHUDInitialized(BIND(LuaHero::fireHUDInitializedHook));
+}
+
+inline void LuaHero::fireHUDInitializedHook()
+{
+	if (_scriptRef == LUA_NOREF || !LuaBridge::isReady())
+		return;
+
+	lua_getL;
+	const int top = lua_gettop(L);
+	callHook(L, "onHUDInitialized", 0, 0, [](lua_State *) {});
+	lua_settop(L, top);
 }
 
 inline void LuaHero::perform()

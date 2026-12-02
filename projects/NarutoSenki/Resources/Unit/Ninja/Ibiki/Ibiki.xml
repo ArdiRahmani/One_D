@@ -147,7 +147,7 @@
         <f>Ibiki_Skill01_02</f>
         <f>Ibiki_Skill03_01</f>
         <e type="setCommand">reInvincible</e>
-        <e type="setMon">IbikiChain</e>
+        <e type="setTrap">IbikiChain</e>
         <e type="setDelay">20</e>
          
         </frame>
@@ -202,7 +202,7 @@
       </data>
       <frame>
        <e type="setCommand">setInvincible</e>
-        <f>Ibiki_Skill05_01</f>
+    <f>Ibiki_Skill05_01</f>
         <f>Ibiki_Skill05_02</f>
         <f>Ibiki_Skill05_03</f>
         <e type="setOugis">10</e>
@@ -210,6 +210,8 @@
         <e type="setTrap">Prison</e>
         <e type="setDelay">190</e>
          <e type="setCommand">reInvincible</e>
+         
+    
       </frame>
     </action>
     <action name="skill06">

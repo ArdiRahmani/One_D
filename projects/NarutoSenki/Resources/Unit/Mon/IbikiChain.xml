@@ -3,7 +3,7 @@
    
     <action name="Idle">
 	 <data>
-	    <p type="attackType">Senbon</p>
+	    <p type="attackType">IbikiChain</p>
         <p type="attackValue">0</p>
         <p type="attackRangeX">29</p>
         <p type="attackRangeY">15</p>

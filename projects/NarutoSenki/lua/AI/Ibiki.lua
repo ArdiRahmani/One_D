@@ -140,7 +140,7 @@ end
 -- Monster "Prison" dibuat di posisi tiap hero musuh yang terlihat, tidak sticking, dalam jangkauan.
 -- Butuh binding: createTrapOnEnemies (LuaHero.hpp) dan hook onSetTrap.
 function Ibiki.onSetTrap(self, trapType)
-    if trapType == 'Prison' then
+    if trapType == 'Prison' or trapType == 'IbikiChain' then
         self:createTrapOnEnemies(trapType)
     end
 end

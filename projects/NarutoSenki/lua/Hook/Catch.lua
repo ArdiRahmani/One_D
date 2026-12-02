@@ -28,7 +28,8 @@ local CatchHook = {}
 
 local list = {
 
-    Prison = 'KageBom',    
+    Prison = 'KageBom', 
+    IbikiChain  = 'KageBom', 
    -- Ibiki = 'Itachi', 
     TobiMasked = 'Chiyo',
 }

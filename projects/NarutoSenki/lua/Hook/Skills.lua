@@ -53,7 +53,8 @@ local Mons = {
     IndraSusano = { 'ItachiSusano', 'Indra' },       -- Susano milik Indra (diperlakukan Itachi)
     KageBom2    = { 'KageBom' },                 -- tanpa owner: hero mana pun yang memakainya
     Prison    = { 'KageBom', 'Ibiki' },
-}
+    IbikiChain    = { 'KageBom', 'Ibiki' },
+    }
 
 local function ready()
     return CloneSkill and CloneOwner and CloneChain and CloneBullet and CloneMon and CloneMonAI

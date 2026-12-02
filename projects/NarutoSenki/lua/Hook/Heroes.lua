@@ -21,7 +21,7 @@ local roster = {
     'Hinata', 'Hiruzen', 'Ibiki', 'Itachi', 'Jiraiya', 'Jugo', 'Kakashi', 'Kakuzu',
     'Kankuro', 'Karin', 'Kiba', 'Kimimaro', 'Kinkaku', 'Kisame', 'Konan', 'Lee',
     'Minato', 'Naruto', 'Neji', 'Ino', 'Obito', 'Orochimaru', 'Pakura', 'Pain', 'Sai', 'Sakura',
-    'Sasuke', 'Shikamaru', 'Shino', 'Suigetsu', 'Temari','Tenten', 'Tobi', 'Tobirama',
+    'Sasuke', 'Shikamaru', 'Shino', 'Shizune', 'Suigetsu', 'Temari','Tenten', 'Tobi', 'Tobirama',
     'Tsunade', 'Utakata', 'Yagura', 'Zabuza', 'Zetsu',
 }
 
