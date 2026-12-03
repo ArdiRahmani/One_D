@@ -155,7 +155,7 @@ private:
 
 // Popup "Mode Menu": ModeMenu_bg.png (scale 0.60) berisi fitur Coins, AI Mode, Hp/Mp dan Cooldown.
 //  - Judul (Coins / AI Mode / Hp/Mp / Cooldown): njNaruto 13, oranye (seperti AI Mode aktif), tanpa toggle.
-//  - Pilihan di bawahnya: njNaruto 10, aktif = putih, nonaktif = abu-abu, bersifat toggle.
+//  - Pilihan di bawahnya: selector [left_btn] nilai [right_btn]; tap nilai = aktif/nonaktif (putih/abu-abu).
 // Header-only supaya tidak perlu mengubah file build.
 class ModeMenuLayer : public Layer
 {
@@ -168,12 +168,17 @@ public:
 		GCD
 	};
 
-	struct Opt
+	// Satu baris selector:  [left_btn]  teks nilai  [right_btn]
+	//  - left/right  : ganti nilai ke sebelumnya/selanjutnya (loop).
+	//  - tap teks    : aktif/nonaktifkan nilai yang sedang tampil (putih = aktif, abu-abu = nonaktif).
+	struct Sel
 	{
 		Group group;
-		int value; // coin/hp: nilai preset, ai: detik, cd: indeks tombol (0-8)
-		CCLabelTTF *label;
-		CCRect rect; // area sentuh (koordinat layer)
+		vector<pair<string, int>> items; // coin/hp: nilai preset, ai: detik, cd: indeks tombol (0-8)
+		int idx = 0;
+		vector<CCLabelTTF *> labels; // 8 bayangan hitam + 1 teks utama (yang terakhir)
+		CCRect leftRect, rightRect, textRect; // area sentuh (koordinat layer)
+		int value() const { return items[idx].second; }
 	};
 
 	static ModeMenuLayer *create(HudLayer *hud)
@@ -262,12 +267,11 @@ public:
 		rows.push_back({" Coins ", GCoin, {}});
 		rows.push_back({nullptr, GCoin, {{"100k", 100000}, {"200k", 200000}, {"300k", 300000}, {"400k", 400000}, {"500k", 500000}}});
 		rows.push_back({" AI Mode ", GAI, {}});
-		rows.push_back({nullptr, GAI, {{"0s", 0}, {"3s", 3}, {"5s", 5}, {"10s", 10}, {"15s", 15}}});
+		rows.push_back({nullptr, GAI, {{"0s", 0}, {"3s", 3}, {"5s", 5}, {"10s", 10}, {"15s", 15}, {"20s", 20}}});
 		rows.push_back({" Hp ", GHp, {}});
-		rows.push_back({nullptr, GHp, {{"100k", 100000}, {"200k", 200000},  {"300k", 300000},  {"400k", 400000}, {"500k", 500000}}});
+		rows.push_back({nullptr, GHp, {{"100k", 100000}, {"200k", 200000}, {"300k", 300000}, {"400k", 400000}, {"500k", 500000}}});
 		rows.push_back({" Cooldown ", GCD, {}});
-		rows.push_back({nullptr, GCD, {{"Skill01", 0}, {"Skill02", 1}, {"Skill03", 2}, {"Skill04", 3}, {"Skill05", 4}}});
-		rows.push_back({nullptr, GCD, {{"Item1", 5}, {"Item2", 6}, {"Item3", 7}, {"Item4", 8}}});
+		rows.push_back({nullptr, GCD, {{"Skill1", 0}, {"Skill2", 1}, {"Skill3", 2}, {"Skill4", 3}, {"Skill5", 4}, {"Item1", 5}, {"Item2", 6}, {"Item3", 7}, {"Item4", 8}}});
 
 		// Area "kertas" pada ModeMenu_bg.png (pecahan dari ukuran panel; ubah di sini kalau gambarnya diganti).
 		const float kPaperLeft = 0.16f;	  // batas kiri isi (menghindari hiasan ombak di kiri-bawah)
@@ -280,50 +284,80 @@ public:
 		const char *kOptionFont = "Fonts/ReggaeOne.ttf";
 		if (!FileUtils::sharedFileUtils()->isFileExist(kOptionFont))
 			kOptionFont = "Fonts/ReggaeOne.ttf";
+		const float kArrowFill = 1.0f;	  // tinggi tombol kiri/kanan = 100% tinggi teks pilihan (setScale = tinggi teks / 126)
+		const float kArrowSpread = 0.36f; // jarak tombol dari tengah selector, pecahan dari lebar kolom kanan
+		const float kColumnGap = 8.0f;	  // jarak kolom judul -> kolom selector
 		const float kSectionGap = 1.4f;	  // jarak antar bagian = 1.4 x jarak judul -> pilihan
 
 		const float left = _panelRect.getMinX() + panel.width * kPaperLeft;
 		const float innerW = panel.width * (kPaperRight - kPaperLeft);
 		const float midX = left + innerW / 2;
 
-		// jarak antar baris: judul dan pilihannya rapat, antar bagian lebih lega
-		float units = 0;
-		for (size_t r = 1; r < rows.size(); ++r)
-			units += rows[r].header ? kSectionGap : 1.0f;
-		const float unit = panel.height * (kRowsBottom - kRowsTop) / units;
+		// Satu baris = judul di kiri + selector di kanan:  Coins   [<]  100k  [>]
+		int nSel = 0;
+		float headerW = 0;
+		for (auto &r : rows)
+		{
+			if (r.header)
+			{
+				auto probe = CCLabelTTF::create(r.header, "Fonts/BarberChop.ttf", kHeaderSize);
+				headerW = std::max(headerW, probe->getContentSize().width + 4);
+			}
+			else
+				++nSel;
+		}
+		const float unit = nSel > 1 ? panel.height * (kRowsBottom - kRowsTop) / (nSel - 1) : 0;
 		const float top = _panelRect.getMaxY() - panel.height * kRowsTop;
 
-		float y = top;
+		// kolom kiri = judul (rata kiri), kolom kanan = selector (di tengah sisa lebar)
+		const float selLeft = left + headerW + kColumnGap;
+		const float selW = innerW - headerW - kColumnGap;
+		const float selMidX = selLeft + selW / 2;
+
+		const char *pendingHeader = nullptr;
+		int rowIdx = 0;
 		for (size_t r = 0; r < rows.size(); ++r)
 		{
-			if (r > 0)
-				y -= unit * (rows[r].header ? kSectionGap : 1.0f);
 			if (rows[r].header)
 			{
-				CCLabelTTF *unused = nullptr;
-				auto node = makeText(rows[r].header, "Fonts/BarberChop.ttf", kHeaderSize, kHeaderColor(), unused);
-				node->setPosition(Vec2(midX - node->getContentSize().width / 2, y - node->getContentSize().height / 2));
-				addChild(node, 1);
+				pendingHeader = rows[r].header;
 				continue;
 			}
+			const float y = top - unit * rowIdx++;
 
-			const int n = (int)rows[r].items.size();
-			for (int i = 0; i < n; ++i)
+			if (pendingHeader)
 			{
-				CCLabelTTF *label = nullptr;
-				auto node = makeText(rows[r].items[i].first.c_str(), kOptionFont, kOptionSize, kOffColor(), label);
-				const float cx = left + innerW * (i + 0.5f) / n;
-				const Size sz = node->getContentSize();
-				node->setPosition(Vec2(cx - sz.width / 2, y - sz.height / 2));
-				addChild(node, 1);
-
-				Opt opt;
-				opt.group = rows[r].group;
-				opt.value = rows[r].items[i].second;
-				opt.label = label;
-				opt.rect = CCRect(cx - sz.width / 2 - 4, y - sz.height / 2 - 4, sz.width + 8, sz.height + 8);
-				_opts.push_back(opt);
+				CCLabelTTF *unused = nullptr;
+				auto hnode = makeText(pendingHeader, "Fonts/BarberChop.ttf", kHeaderSize, kHeaderColor(), unused);
+				hnode->setPosition(Vec2(left, y - hnode->getContentSize().height / 2));
+				addChild(hnode, 1);
+				pendingHeader = nullptr;
 			}
+
+			Sel sel;
+			sel.group = rows[r].group;
+			sel.items = rows[r].items;
+			sel.idx = initialIndex(sel);
+
+			// teks: ukuran node mengikuti teks terpanjang supaya selalu rata tengah
+			size_t longest = 0;
+			for (size_t i = 1; i < sel.items.size(); ++i)
+				if (sel.items[i].first.size() > sel.items[longest].first.size())
+					longest = i;
+			CCLabelTTF *mainLabel = nullptr;
+			auto node = makeText(sel.items[longest].first.c_str(), kOptionFont, kOptionSize, kOffColor(), mainLabel, &sel.labels);
+			const Size sz = node->getContentSize();
+			node->setPosition(Vec2(selMidX - sz.width / 2, y - sz.height / 2));
+			addChild(node, 1);
+			setSelText(sel);
+			sel.textRect = CCRect(selMidX - sz.width / 2 - 4, y - sz.height / 2 - 4, sz.width + 8, sz.height + 8);
+
+			// tombol kiri / kanan (Img/left_btn.png & Img/right_btn.png, asli 135x126, diskalakan lewat setScale)
+			const float arrowH = sz.height * kArrowFill; // tinggi tombol = tinggi teks pilihan (font kOptionSize)
+			const float arrowX = selW * kArrowSpread;
+			sel.leftRect = addArrow("Img/left_btn.png", "<", Vec2(selMidX - arrowX, y), arrowH);
+			sel.rightRect = addArrow("Img/right_btn.png", ">", Vec2(selMidX + arrowX, y), arrowH);
+			_sels.push_back(sel);
 		}
 
 		refresh();
@@ -363,12 +397,27 @@ public:
 			return;
 		}
 
-		for (auto &o : _opts)
+		for (auto &sel : _sels)
 		{
-			if (o.rect.containsPoint(p))
+			const int n = (int)sel.items.size();
+			int step = 0;
+			if (sel.rightRect.containsPoint(p))
+				step = 1;
+			else if (sel.leftRect.containsPoint(p))
+				step = n - 1; // mundur satu, loop
+			if (step)
 			{
 				SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/select.ogg");
-				onSelect(o);
+				sel.idx = (sel.idx + step) % n;
+				setSelText(sel);
+				onChangeValue(sel); // kalau fitur sedang aktif, nilai baru langsung dipakai
+				refresh();
+				return;
+			}
+			if (sel.textRect.containsPoint(p))
+			{
+				SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/select.ogg");
+				onToggle(sel);
 				refresh();
 				return;
 			}
@@ -385,7 +434,7 @@ private:
 	HudLayer *_hud = nullptr;
 	CCRect _panelRect;
 	CCRect _closeRect;
-	vector<Opt> _opts;
+	vector<Sel> _sels;
 	bool _closing = false;
 
 	// oranye = warna "AI Mode" aktif; putih = aktif; abu-abu = nonaktif
@@ -395,7 +444,7 @@ private:
 
 	// Teks njNaruto dengan outline hitam 8 arah (sama seperti AI Mode). Node dikembalikan dengan
 	// contentSize = ukuran teks; posisi node = pojok kiri-bawah.
-	Node *makeText(const char *text, const char *kFont, float size, const ccColor3B &color, CCLabelTTF *&outLabel)
+	Node *makeText(const char *text, const char *kFont, float size, const ccColor3B &color, CCLabelTTF *&outLabel, vector<CCLabelTTF *> *all = nullptr)
 	{
 		auto probe = CCLabelTTF::create(text, kFont, size);
 		const Size sz(probe->getContentSize().width + 4, probe->getContentSize().height + 4);
@@ -410,53 +459,159 @@ private:
 			stroke->setColor(ccc3(0, 0, 0));
 			stroke->setPosition(Vec2(sz.width / 2 + o[0], sz.height / 2 + o[1]));
 			node->addChild(stroke);
+			if (all)
+				all->push_back(stroke);
 		}
 		outLabel = CCLabelTTF::create(text, kFont, size);
 		outLabel->setPosition(Vec2(sz.width / 2, sz.height / 2));
 		outLabel->setColor(color);
 		node->addChild(outLabel);
+		if (all)
+			all->push_back(outLabel);
 		return node;
 	}
 
-	bool isActive(const Opt &o)
+	// Pasang tombol panah di posisi pos (pusat). Kalau gambar tidak ada, pakai teks. Return area sentuh.
+	CCRect addArrow(const char *path, const char *fallback, const Vec2 &pos, float targetH)
 	{
-		switch (o.group)
+		Node *node = nullptr;
+		float w = targetH, h = targetH;
+		if (FileUtils::sharedFileUtils()->isFileExist(path))
+		{
+			auto spr = Sprite::create(path);
+			if (spr)
+			{
+				const float scale = targetH / spr->getContentSize().height; // 126 px -> targetH
+				spr->setScale(scale);
+				w = spr->getContentSize().width * scale;
+				node = spr;
+			}
+		}
+		if (!node)
+		{
+			CCLOGERROR("%s not found, using text button", path);
+			auto label = CCLabelTTF::create(fallback, "Fonts/njNaruto.ttf", targetH);
+			label->setColor(ccc3(255, 160, 50));
+			node = label;
+		}
+		node->setPosition(pos);
+		addChild(node, 1);
+		const float pad = 6.0f; // area sentuh sedikit lebih besar dari gambarnya
+		return CCRect(pos.x - w / 2 - pad, pos.y - h / 2 - pad, w + pad * 2, h + pad * 2);
+	}
+
+	// Nilai awal selector: ikut nilai fitur yang sedang aktif kalau ada.
+	int initialIndex(const Sel &s)
+	{
+		for (size_t i = 0; i < s.items.size(); ++i)
+		{
+			const int v = s.items[i].second;
+			switch (s.group)
+			{
+			case GCoin:
+				if (HudLayer::s_coinPreset == (uint32_t)v)
+					return (int)i;
+				break;
+			case GAI:
+				if (HudLayer::s_aiDelay == v)
+					return (int)i;
+				break;
+			case GHp:
+				if (HudLayer::s_hpPreset == (uint32_t)v)
+					return (int)i;
+				break;
+			case GCD:
+				break;
+			}
+		}
+		return 0;
+	}
+
+	void setSelText(Sel &s)
+	{
+		for (auto l : s.labels)
+			l->setString(s.items[s.idx].first.c_str());
+	}
+
+	bool isActive(const Sel &s)
+	{
+		const int v = s.value();
+		switch (s.group)
 		{
 		case GCoin:
-			return HudLayer::s_coinPreset == (uint32_t)o.value;
+			return HudLayer::s_coinPreset == (uint32_t)v;
 		case GAI:
-			return HudLayer::s_aiDelay == o.value;
+			return HudLayer::s_aiDelay == v;
 		case GHp:
-			return HudLayer::s_hpPreset == (uint32_t)o.value;
+			return HudLayer::s_hpPreset == (uint32_t)v;
 		case GCD:
-			return HudLayer::s_noCD[o.value];
+			return HudLayer::s_noCD[v];
 		}
 		return false;
 	}
 
-	void onSelect(const Opt &o)
+	// Apakah fitur grup ini sedang menyala (nilai apa pun).
+	bool isGroupOn(const Sel &s)
 	{
-		const bool active = isActive(o);
-		switch (o.group)
+		switch (s.group)
 		{
 		case GCoin:
-			HudLayer::applyCoins(active ? 0 : (uint32_t)o.value);
+			return HudLayer::s_coinPreset != 0;
+		case GAI:
+			return HudLayer::s_aiDelay >= 0;
+		case GHp:
+			return HudLayer::s_hpPreset != 0;
+		case GCD:
+			return false; // cooldown per tombol: panah hanya memilih tombol
+		}
+		return false;
+	}
+
+	// Panah ditekan: kalau fitur sedang menyala, nilai baru langsung dipakai.
+	void onChangeValue(const Sel &s)
+	{
+		if (!isGroupOn(s))
+			return;
+		switch (s.group)
+		{
+		case GCoin:
+			HudLayer::applyCoins((uint32_t)s.value());
 			break;
 		case GAI:
-			HudLayer::applyAIDelay(active ? -1 : o.value);
+			HudLayer::applyAIDelay(s.value());
 			break;
 		case GHp:
-			HudLayer::applyHpMp(active ? 0 : (uint32_t)o.value);
+			HudLayer::applyHpMp((uint32_t)s.value());
 			break;
 		case GCD:
-			HudLayer::applyNoCD(o.value, !active);
+			break;
+		}
+	}
+
+	// Teks nilai ditekan: nyalakan / matikan nilai yang sedang tampil.
+	void onToggle(const Sel &s)
+	{
+		const bool active = isActive(s);
+		switch (s.group)
+		{
+		case GCoin:
+			HudLayer::applyCoins(active ? 0 : (uint32_t)s.value());
+			break;
+		case GAI:
+			HudLayer::applyAIDelay(active ? -1 : s.value());
+			break;
+		case GHp:
+			HudLayer::applyHpMp(active ? 0 : (uint32_t)s.value());
+			break;
+		case GCD:
+			HudLayer::applyNoCD(s.value(), !active);
 			break;
 		}
 	}
 
 	void refresh()
 	{
-		for (auto &o : _opts)
-			o.label->setColor(isActive(o) ? kOnColor() : kOffColor());
+		for (auto &s : _sels)
+			s.labels.back()->setColor(isActive(s) ? kOnColor() : kOffColor());
 	}
 };
