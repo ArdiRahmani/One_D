@@ -26,7 +26,7 @@ function KabutoSC.perform(self)
     self:findHeroHalf()
 
     self:tryUseGear6()
-    self:tryBuyGear('Gear06', 'Gear04', 'Gear08')
+    self:tryBuyGear('Gear06', 'Gear07', 'Gear08', 'Gear05')
 
     if self:needBackToTowerToRestoreHP() or self:needBackToDefendTower() then
         return
@@ -168,8 +168,7 @@ function KabutoSC.createClone(self, cloneTime)
     local clone
 
     -- jarak spawn dari KabutoSC (px, default 32): hanya EdoTensei1 yang 16; EdoTensei2/3 tetap 32
-    self:setCloneOffset(cloneTime == 0 and 64 or 32)
-
+    self:setCloneOffset(90)    
     if cloneTime == 0 then
         clone = self:createKugutsu('EdoTensei1')
     elseif cloneTime == 1 then

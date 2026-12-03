@@ -298,6 +298,8 @@ void Monster::setAI(float dt)
 	{
 		if (charName == "Rocket" ||
 			charName == "Spider" ||
+			charName == "MonET" ||
+			charName == "Kuroari" ||
 			charName == "ClayBird")
 		{
 			stepOn();

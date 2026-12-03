@@ -832,6 +832,7 @@ void CharacterBase::acceptAttack(Ref *object)
 										if (atkName == SkillEnum::Kuroari ||
 											atkName == SkillEnum::Shenwei ||
 											atkName == SkillEnum::Sabaku ||
+											atkName == "MonET" ||
 											atkName == SkillEnum::Shenwei2)
 										{
 											if (hardHurt(3000, false, true, false, false))
@@ -3520,6 +3521,13 @@ void CharacterBase::setMon(const string &monName)
 	else if (aiName == "Kuroari")
 	{
 		monster->setSkillEffect("smk");
+		_monsterArray.push_back(monster);
+		monster->doAI();
+	}
+	else if (aiName == "MonET")
+	{
+		monster->setSkillEffect("smk");
+		monster->setPosition(Vec2(_isFlipped ? getPositionX() - 240 : getPositionX() + 80, _originY));
 		_monsterArray.push_back(monster);
 		monster->doAI();
 	}
