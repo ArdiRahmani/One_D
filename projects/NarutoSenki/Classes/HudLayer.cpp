@@ -149,6 +149,9 @@ void HudLayer::onExit()
 
 bool HudLayer::s_unlimitedCoins = false;
 uint32_t HudLayer::s_savedCoin = 0;
+bool HudLayer::s_godMode = false;
+uint32_t HudLayer::s_savedHP = 0;
+uint32_t HudLayer::s_savedMaxHP = 0;
 
 bool HudLayer::init()
 {
@@ -156,6 +159,9 @@ bool HudLayer::init()
 
 	s_unlimitedCoins = false; // UnlimitedCoins selalu mati di awal game
 	s_savedCoin = 0;
+	s_godMode = false; // GodMode selalu mati di awal game
+	s_savedHP = 0;
+	s_savedMaxHP = 0;
 
 	ActionButton::s_cooldownOn = true; // Cooldown selalu aktif di awal game
 

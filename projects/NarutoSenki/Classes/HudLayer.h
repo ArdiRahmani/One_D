@@ -135,6 +135,10 @@ public:
 	// Toggle UnlimitedCoins (menu Pause): coin diset 1.000.000, saat dimatikan kembali ke nilai sebelum diaktifkan.
 	static bool s_unlimitedCoins;
 	static uint32_t s_savedCoin;
+	// Toggle GodMode (menu Pause): HP & MaxHP diset 2.000.000, saat dimatikan kembali ke nilai sebelum diaktifkan.
+	static bool s_godMode;
+	static uint32_t s_savedHP;
+	static uint32_t s_savedMaxHP;
 	bool offCoin(const char *value);
 
 	bool init();

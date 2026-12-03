@@ -12,10 +12,11 @@ public:
 	Layer *exitLayer = nullptr;
 	MenuItem *bgm_btn = nullptr;
 	MenuItem *voice_btn = nullptr;
-	MenuItem *pre_btn = nullptr;
 	Menu *aiMenu = nullptr;
 	Menu *cdMenu = nullptr;
 	CCLabelTTF *cdLabel = nullptr; // label "Cooldown" (oranye = aktif, abu-abu = nonaktif)
+	Menu *godMenu = nullptr;
+	CCLabelTTF *godLabel = nullptr; // label "GodMode" (oranye = aktif, abu-abu = nonaktif)
 	Menu *ucMenu = nullptr;
 	CCLabelTTF *ucLabel = nullptr; // label "UnlimitedCoins" (oranye = aktif, abu-abu = nonaktif)
 	CCLabelTTF *aiLabel = nullptr; // label depan "AI Mode" (oranye = aktif, abu-abu = nonaktif)
@@ -28,7 +29,7 @@ private:
 	void onLeft(Ref *sender);
 	void onCancel(Ref *sender);
 	void onBGM(Ref *sender);
-	void onPreload(Ref *sender);
+	void onGodMode(Ref *sender);
 	void onVoice(Ref *sender);
 	void onAIMode(Ref *sender);
 	void onCooldown(Ref *sender);

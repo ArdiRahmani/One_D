@@ -70,16 +70,17 @@ bool PauseLayer::init(RenderTexture *snapshoot)
 	soundMenu->setPosition(Vec2(pauseMenu->getPositionX(), pauseMenu->getPositionY() - 80));
 	addChild(soundMenu, 4);
 
-	pre_btn = MenuItemSprite::create(Sprite::createWithSpriteFrameName("preload_on.png"), Sprite::createWithSpriteFrameName("preload_off.png"), nullptr, this, menu_selector(PauseLayer::onPreload));
-	preMenu = Menu::create(pre_btn, nullptr);
-	preMenu->alignItemsHorizontallyWithPadding(25);
+	// Tombol Preload digantikan oleh toggle "GodMode" (posisi yang sama). preMenu hanya dipakai sebagai titik acuan tata letak.
+	preMenu = Menu::create();
 	preMenu->setPosition(Vec2(pauseMenu->getPositionX(), preMenu->getPositionY() - 84));
 	addChild(preMenu, 4);
+	const float godHalfW = CCLabelTTF::create(" GodMode ", kAIFont, kAISize)->getContentSize().width / 2 + 2;
 
 	// Tombol teks bergaya "AI Mode" (njNaruto 15, outline hitam, oranye = aktif / abu-abu = nonaktif).
 	// placement 0 -> di kiri Preload (AI Mode)
 	// placement 1 -> di kanan Preload (Cooldown)
-	// placement 2 -> di bawah Preload (UnlimitedCoins)
+	// placement 2 -> di bawah GodMode (UnlimitedCoins)
+	// placement 3 -> di tengah, posisi bekas Preload (GodMode)
 	auto makeTextToggle = [&](const char *text, SEL_MenuHandler selector, int placement, bool active, CCLabelTTF *&outLabel) -> Menu *
 	{
 		auto probe = CCLabelTTF::create(text, kAIFont, kAISize);
@@ -91,17 +92,22 @@ bool PauseLayer::init(RenderTexture *snapshoot)
 		if (placement == 0)
 		{
 			item->setAnchorPoint(Vec2(1, 0.5f));
-			item->setPosition(Vec2(preMenu->getPositionX() - pre_btn->getContentSize().width / 2 - 20, preMenu->getPositionY()));
+			item->setPosition(Vec2(preMenu->getPositionX() - godHalfW - 20, preMenu->getPositionY()));
+		}
+		else if (placement == 3)
+		{
+			item->setAnchorPoint(Vec2(0.5f, 0.5f));
+			item->setPosition(Vec2(preMenu->getPositionX(), preMenu->getPositionY()));
 		}
 		else if (placement == 2)
 		{
 			item->setAnchorPoint(Vec2(0.5f, 0.5f));
-			item->setPosition(Vec2(preMenu->getPositionX(), preMenu->getPositionY() - pre_btn->getContentSize().height / 2 - 14));
+			item->setPosition(Vec2(preMenu->getPositionX(), preMenu->getPositionY() - 22));
 		}
 		else
 		{
 			item->setAnchorPoint(Vec2(0, 0.5f));
-			item->setPosition(Vec2(preMenu->getPositionX() + pre_btn->getContentSize().width / 2 + 20, preMenu->getPositionY()));
+			item->setPosition(Vec2(preMenu->getPositionX() + godHalfW + 20, preMenu->getPositionY()));
 		}
 
 		static const int kOff[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
@@ -132,7 +138,10 @@ bool PauseLayer::init(RenderTexture *snapshoot)
 	// tombol "Cooldown" di kanan tombol Preload
 	cdMenu = makeTextToggle(" Cooldown ", menu_selector(PauseLayer::onCooldown), 1, ActionButton::s_cooldownOn, cdLabel);
 
-	// tombol "UnlimitedCoins" di bawah tombol Preload
+	// tombol "GodMode" di tengah (menggantikan Preload)
+	godMenu = makeTextToggle(" GodMode ", menu_selector(PauseLayer::onGodMode), 3, HudLayer::s_godMode, godLabel);
+
+	// tombol "UnlimitedCoins" di bawah GodMode
 	ucMenu = makeTextToggle(" UnlimitedCoins ", menu_selector(PauseLayer::onUnlimitedCoins), 2, HudLayer::s_unlimitedCoins, ucLabel);
 
 	if (UserDefault::sharedUserDefault()->getBoolForKey("isBGM") == false)
@@ -142,11 +151,6 @@ bool PauseLayer::init(RenderTexture *snapshoot)
 	if (UserDefault::sharedUserDefault()->getBoolForKey("isVoice") == false)
 	{
 		voice_btn->selected();
-	}
-
-	if (UserDefault::sharedUserDefault()->getBoolForKey("isPreload") == false)
-	{
-		pre_btn->selected();
 	}
 
 	return true;
@@ -180,18 +184,35 @@ void PauseLayer::onVoice(Ref *sender)
 	}
 }
 
-void PauseLayer::onPreload(Ref *sender)
+// GodMode aktif    -> HP & MaxHP disimpan lalu diset 2.000.000 (tidak bisa mati)
+// GodMode nonaktif -> HP & MaxHP dikembalikan ke nilai sebelum diaktifkan
+void PauseLayer::onGodMode(Ref *sender)
 {
-	if (UserDefault::sharedUserDefault()->getBoolForKey("isPreload") == true)
+	auto gameLayer = getGameLayer();
+	auto player = gameLayer->currentPlayer;
+	if (!player)
+		return;
+
+	if (!HudLayer::s_godMode)
 	{
-		UserDefault::sharedUserDefault()->setBoolForKey("isPreload", false);
-		pre_btn->selected();
+		HudLayer::s_savedHP = player->getHP();
+		HudLayer::s_savedMaxHP = player->getMaxHP();
+		HudLayer::s_godMode = true;
+		player->setMaxHPValue(2000000, false);
+		player->setHPValue(2000000, false);
 	}
 	else
 	{
-		UserDefault::sharedUserDefault()->setBoolForKey("isPreload", true);
-		pre_btn->unselected();
+		HudLayer::s_godMode = false;
+		player->setMaxHPValue(HudLayer::s_savedMaxHP, false);
+		player->setHPValue(HudLayer::s_savedHP, false);
 	}
+
+	player->updateHpBar();
+	gameLayer->setHPLose(player->getHpPercent());
+
+	if (godLabel)
+		godLabel->setColor(HudLayer::s_godMode ? kAIOn : kAIOff);
 }
 
 // AI Mode aktif   -> pemain dikendalikan AI (doAI)
