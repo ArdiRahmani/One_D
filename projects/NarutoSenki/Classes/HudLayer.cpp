@@ -331,7 +331,7 @@ void HudLayer::initHeroInterface()
 	hengLabel->setPosition(Vec2(winWidth - 37, KonoLabel->getPositionY() + 2));
 	addChild(hengLabel, 5000);
 
-	// Tombol Mode Menu (Img/ModeMenu.png, scale 0.15) di bawah skor total kill Konoha : Akatsuki.
+	// Tombol Mode Menu (Img/ModeMenu.png / Img/ModMenu.png) di bawah skor total kill Konoha : Akatsuki, bisa digeser.
 	// Kalau gambarnya tidak ditemukan, dipakai tombol teks "MODE" supaya menu tetap bisa dibuka.
 	{
 		static const char *kBtnPaths[] = {"Img/ModeMenu.png", "Img/ModMenu.png", "ModeMenu.png", "ModMenu.png"};
@@ -347,14 +347,12 @@ void HudLayer::initHeroInterface()
 			modeNode = label;
 			modeScale = 1.0f;
 		}
-		auto modeItem = MenuItemSprite::create(modeNode, nullptr, nullptr, this, menu_selector(HudLayer::onModeMenuClick));
-		modeItem->setScale(modeScale);
-		modeItem->setAnchorPoint(Vec2(0.5f, 1));
-		auto modeMenu = Menu::create(modeItem, nullptr);
-		// Tengah baris kill (ikon pedang/tengkorak s/d skor), di bawah baris itu.
+		// Tombol bisa digeser ke mana saja (tahan lalu geser); tap singkat membuka Mode Menu.
+		auto modeBtn = ModeMenuDragButton::create(modeNode, modeScale, [this]() { onModeMenuClick(nullptr); });
+		// Posisi awal: tengah baris kill, di bawah baris itu (kalau belum pernah digeser).
 		// Baris kill: x = winWidth-114 .. winWidth-32, y = winHeight-46 .. kira-kira winHeight-66.
-		modeMenu->setPosition(Vec2(winWidth - 73, winHeight - 72));
-		addChild(modeMenu, 5000);
+		modeBtn->restoreOr(Vec2(winWidth - 73, winHeight - 72 - modeBtn->getContentSize().height * modeScale / 2));
+		addChild(modeBtn, 5000);
 	}
 	schedule(schedule_selector(HudLayer::updateAutoAI), 0.1f);
 

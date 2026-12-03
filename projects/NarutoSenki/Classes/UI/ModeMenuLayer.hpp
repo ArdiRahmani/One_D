@@ -15,6 +15,144 @@ inline const char *modeMenuFindFile(const char *const *candidates, int count)
 	return nullptr;
 }
 
+// Tombol Mode Menu di HUD yang bisa digeser ke mana saja di layar.
+//  - Tap singkat (tanpa geser)  -> menjalankan onTap (buka/tutup Mode Menu).
+//  - Tahan lalu geser            -> tombol ikut jari, dibatasi supaya tidak keluar layar.
+//  - Posisi terakhir disimpan (UserDefault) dan dipakai lagi pada pertandingan berikutnya.
+// Header-only supaya tidak perlu mengubah file build.
+class ModeMenuDragButton : public Node, public CCTouchDelegate
+{
+public:
+	static ModeMenuDragButton *create(Node *content, float scale, const std::function<void()> &onTap)
+	{
+		auto btn = new ModeMenuDragButton();
+		if (btn && btn->init(content, scale, onTap))
+		{
+			btn->autorelease();
+			return btn;
+		}
+		delete btn;
+		return nullptr;
+	}
+
+	bool init(Node *content, float scale, const std::function<void()> &onTap)
+	{
+		if (!Node::init())
+			return false;
+		_onTap = onTap;
+		const Size sz = content->getContentSize();
+		setContentSize(sz);
+		setAnchorPoint(Vec2(0.5f, 0.5f));
+		setScale(scale);
+		content->setPosition(Vec2(sz.width / 2, sz.height / 2));
+		addChild(content);
+		return true;
+	}
+
+	// Pakai posisi tersimpan (kalau ada), kalau belum ada pakai posisi bawaan.
+	void restoreOr(const Vec2 &defaultPos)
+	{
+		auto ud = UserDefault::sharedUserDefault();
+		if (ud->getBoolForKey("modeBtnSaved"))
+			setPosition(clampPos(Vec2(ud->getFloatForKey("modeBtnX"), ud->getFloatForKey("modeBtnY"))));
+		else
+			setPosition(clampPos(defaultPos));
+	}
+
+	void onEnter()
+	{
+		Node::onEnter();
+		// -129: lebih dulu dari Menu biasa (-128), tapi di bawah popup Mode Menu (-200).
+		Director::sharedDirector()->getTouchDispatcher()->addTargetedDelegate(this, -129, true);
+	}
+
+	void onExit()
+	{
+		Director::sharedDirector()->getTouchDispatcher()->removeDelegate(this);
+		Node::onExit();
+	}
+
+	bool ccTouchBegan(Touch *touch, Event *event)
+	{
+		if (!isVisible() || !getParent())
+			return false;
+		const Size sz = getContentSize();
+		if (!CCRect(0, 0, sz.width, sz.height).containsPoint(convertTouchToNodeSpace(touch)))
+			return false;
+		_startTouch = getParent()->convertTouchToNodeSpace(touch);
+		_startPos = getPosition();
+		_dragging = false;
+		return true;
+	}
+
+	void ccTouchMoved(Touch *touch, Event *event)
+	{
+		const Vec2 cur = getParent()->convertTouchToNodeSpace(touch);
+		const float dx = cur.x - _startTouch.x;
+		const float dy = cur.y - _startTouch.y;
+		if (!_dragging)
+		{
+			if (sqrtf(dx * dx + dy * dy) < kDragThreshold)
+				return; // masih dianggap tap
+			_dragging = true;
+		}
+		setPosition(clampPos(Vec2(_startPos.x + dx, _startPos.y + dy)));
+	}
+
+	void ccTouchEnded(Touch *touch, Event *event)
+	{
+		if (_dragging)
+		{
+			_dragging = false;
+			savePos();
+			return;
+		}
+		if (_onTap)
+			_onTap();
+	}
+
+	void ccTouchCancelled(Touch *touch, Event *event)
+	{
+		if (_dragging)
+		{
+			_dragging = false;
+			savePos();
+		}
+	}
+
+private:
+	static constexpr float kDragThreshold = 8.0f; // geser kurang dari ini = tap biasa
+
+	std::function<void()> _onTap;
+	Vec2 _startTouch;
+	Vec2 _startPos;
+	bool _dragging = false;
+
+	// Batasi posisi supaya seluruh tombol tetap berada di dalam layar.
+	Vec2 clampPos(const Vec2 &p) const
+	{
+		const Size sz = getContentSize();
+		const float hw = sz.width * getScale() / 2;
+		const float hh = sz.height * getScale() / 2;
+		float x = p.x < hw ? hw : p.x;
+		float y = p.y < hh ? hh : p.y;
+		if (x > winSize.width - hw)
+			x = winSize.width - hw;
+		if (y > winSize.height - hh)
+			y = winSize.height - hh;
+		return Vec2(x, y);
+	}
+
+	void savePos()
+	{
+		auto ud = UserDefault::sharedUserDefault();
+		ud->setFloatForKey("modeBtnX", getPositionX());
+		ud->setFloatForKey("modeBtnY", getPositionY());
+		ud->setBoolForKey("modeBtnSaved", true);
+		ud->flush();
+	}
+};
+
 // Popup "Mode Menu": ModeMenu_bg.png (scale 0.60) berisi fitur Coins, AI Mode, Hp/Mp dan Cooldown.
 //  - Judul (Coins / AI Mode / Hp/Mp / Cooldown): njNaruto 13, oranye (seperti AI Mode aktif), tanpa toggle.
 //  - Pilihan di bawahnya: njNaruto 10, aktif = putih, nonaktif = abu-abu, bersifat toggle.
@@ -81,6 +219,37 @@ public:
 		bg->setPosition(center);
 		addChild(bg, 0);
 		_panelRect = CCRect(center.x - panel.width / 2, center.y - panel.height / 2, panel.width, panel.height);
+
+		// ---- tombol tutup (Img/close_btn.png) di pojok kanan atas ModeMenu_bg.png ----
+		{
+			static const char *kClosePaths[] = {"Img/close_btn.png", "close_btn.png"};
+			const float kCloseSize = 26.0f;	  // ukuran tombol tutup di layar (ubah di sini)
+			const float kCloseInsetX = 6.0f;  // jarak dari tepi kanan panel
+			const float kCloseInsetY = 6.0f;  // jarak dari tepi atas panel
+			Node *closeNode = nullptr;
+			if (auto path = modeMenuFindFile(kClosePaths, 2))
+			{
+				auto spr = Sprite::create(path);
+				if (spr)
+				{
+					spr->setScale(kCloseSize / spr->getContentSize().height);
+					closeNode = spr;
+				}
+			}
+			if (!closeNode)
+			{
+				// cadangan kalau gambar belum ada
+				CCLOGERROR("Img/close_btn.png not found, using text button");
+				auto label = CCLabelTTF::create("X", "Fonts/njNaruto.ttf", 18);
+				label->setColor(ccc3(255, 60, 60));
+				closeNode = label;
+			}
+			const Vec2 cp(_panelRect.getMaxX() - kCloseInsetX - kCloseSize / 2, _panelRect.getMaxY() - kCloseInsetY - kCloseSize / 2);
+			closeNode->setPosition(cp);
+			addChild(closeNode, 2);
+			// area sentuh dibuat sedikit lebih besar dari gambarnya supaya mudah ditekan
+			_closeRect = CCRect(cp.x - kCloseSize / 2 - 6, cp.y - kCloseSize / 2 - 6, kCloseSize + 12, kCloseSize + 12);
+		}
 
 		// ---- susunan baris ----
 		struct Row
@@ -181,6 +350,15 @@ public:
 			return;
 		const Vec2 p = convertTouchToNodeSpace(touch);
 
+		// tombol tutup (pojok kanan atas)
+		if (_closeRect.containsPoint(p))
+		{
+			SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/select.ogg");
+			_closing = true;
+			_hud->closeModeMenu();
+			return;
+		}
+
 		for (auto &o : _opts)
 		{
 			if (o.rect.containsPoint(p))
@@ -202,6 +380,7 @@ public:
 private:
 	HudLayer *_hud = nullptr;
 	CCRect _panelRect;
+	CCRect _closeRect;
 	vector<Opt> _opts;
 	bool _closing = false;
 
