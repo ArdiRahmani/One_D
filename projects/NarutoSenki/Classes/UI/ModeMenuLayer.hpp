@@ -276,6 +276,10 @@ public:
 		const float kRowsBottom = 0.813f; // baris terakhir, dari tepi atas panel
 		const float kHeaderSize = 13.0f;  // ukuran font judul (Coins, AI Mode, ...)
 		const float kOptionSize = 10.0f;  // ukuran font pilihan (100k, 10s, Skill01, ...)
+		// Font pilihan (100k, 10s, Skill01, ...). Ganti nama file di sini; kalau file tidak ada, otomatis pakai njNaruto.
+		const char *kOptionFont = "Fonts/MyFont.ttf";
+		if (!FileUtils::sharedFileUtils()->isFileExist(kOptionFont))
+			kOptionFont = "Fonts/ReggaeOne.ttf";
 		const float kSectionGap = 1.4f;	  // jarak antar bagian = 1.4 x jarak judul -> pilihan
 
 		const float left = _panelRect.getMinX() + panel.width * kPaperLeft;
@@ -297,7 +301,7 @@ public:
 			if (rows[r].header)
 			{
 				CCLabelTTF *unused = nullptr;
-				auto node = makeText(rows[r].header, kHeaderSize, kHeaderColor(), unused);
+				auto node = makeText(rows[r].header, "Fonts/BarberChop.ttf", kHeaderSize, kHeaderColor(), unused);
 				node->setPosition(Vec2(midX - node->getContentSize().width / 2, y - node->getContentSize().height / 2));
 				addChild(node, 1);
 				continue;
@@ -307,7 +311,7 @@ public:
 			for (int i = 0; i < n; ++i)
 			{
 				CCLabelTTF *label = nullptr;
-				auto node = makeText(rows[r].items[i].first.c_str(), kOptionSize, kOffColor(), label);
+				auto node = makeText(rows[r].items[i].first.c_str(), kOptionFont, kOptionSize, kOffColor(), label);
 				const float cx = left + innerW * (i + 0.5f) / n;
 				const Size sz = node->getContentSize();
 				node->setPosition(Vec2(cx - sz.width / 2, y - sz.height / 2));
@@ -391,9 +395,8 @@ private:
 
 	// Teks njNaruto dengan outline hitam 8 arah (sama seperti AI Mode). Node dikembalikan dengan
 	// contentSize = ukuran teks; posisi node = pojok kiri-bawah.
-	Node *makeText(const char *text, float size, const ccColor3B &color, CCLabelTTF *&outLabel)
+	Node *makeText(const char *text, const char *kFont, float size, const ccColor3B &color, CCLabelTTF *&outLabel)
 	{
-		static const char *kFont = "Fonts/njNaruto.ttf";
 		auto probe = CCLabelTTF::create(text, kFont, size);
 		const Size sz(probe->getContentSize().width + 4, probe->getContentSize().height + 4);
 
