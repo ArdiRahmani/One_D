@@ -147,9 +147,15 @@ void HudLayer::onExit()
 	}
 }
 
+bool HudLayer::s_unlimitedCoins = false;
+uint32_t HudLayer::s_savedCoin = 0;
+
 bool HudLayer::init()
 {
 	RETURN_FALSE_IF(!Layer::init());
+
+	s_unlimitedCoins = false; // UnlimitedCoins selalu mati di awal game
+	s_savedCoin = 0;
 
 	ActionButton::s_cooldownOn = true; // Cooldown selalu aktif di awal game
 

@@ -132,6 +132,9 @@ public:
 
 	void costCKR(uint32_t value, bool isCKR2);
 	void setCoin(const char *value);
+	// Toggle UnlimitedCoins (menu Pause): coin diset 1.000.000, saat dimatikan kembali ke nilai sebelum diaktifkan.
+	static bool s_unlimitedCoins;
+	static uint32_t s_savedCoin;
 	bool offCoin(const char *value);
 
 	bool init();

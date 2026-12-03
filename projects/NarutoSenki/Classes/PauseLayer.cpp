@@ -77,9 +77,10 @@ bool PauseLayer::init(RenderTexture *snapshoot)
 	addChild(preMenu, 4);
 
 	// Tombol teks bergaya "AI Mode" (njNaruto 15, outline hitam, oranye = aktif / abu-abu = nonaktif).
-	// leftOfPreload = true  -> di kiri Preload (AI Mode)
-	// leftOfPreload = false -> di kanan Preload (Cooldown)
-	auto makeTextToggle = [&](const char *text, SEL_MenuHandler selector, bool leftOfPreload, bool active, CCLabelTTF *&outLabel) -> Menu *
+	// placement 0 -> di kiri Preload (AI Mode)
+	// placement 1 -> di kanan Preload (Cooldown)
+	// placement 2 -> di bawah Preload (UnlimitedCoins)
+	auto makeTextToggle = [&](const char *text, SEL_MenuHandler selector, int placement, bool active, CCLabelTTF *&outLabel) -> Menu *
 	{
 		auto probe = CCLabelTTF::create(text, kAIFont, kAISize);
 		const Size sz(probe->getContentSize().width + 4, probe->getContentSize().height + 4);
@@ -87,10 +88,15 @@ bool PauseLayer::init(RenderTexture *snapshoot)
 		auto hit = Sprite::create(); // area sentuh kosong seukuran teks
 		hit->setContentSize(sz);
 		auto item = MenuItemSprite::create(hit, nullptr, nullptr, this, selector);
-		if (leftOfPreload)
+		if (placement == 0)
 		{
 			item->setAnchorPoint(Vec2(1, 0.5f));
 			item->setPosition(Vec2(preMenu->getPositionX() - pre_btn->getContentSize().width / 2 - 20, preMenu->getPositionY()));
+		}
+		else if (placement == 2)
+		{
+			item->setAnchorPoint(Vec2(0.5f, 0.5f));
+			item->setPosition(Vec2(preMenu->getPositionX(), preMenu->getPositionY() - pre_btn->getContentSize().height / 2 - 14));
 		}
 		else
 		{
@@ -121,10 +127,13 @@ bool PauseLayer::init(RenderTexture *snapshoot)
 	};
 
 	// tombol "AI Mode" di kiri tombol Preload
-	aiMenu = makeTextToggle(" AI Mode ", menu_selector(PauseLayer::onAIMode), true, isPlayerAIActive(), aiLabel);
+	aiMenu = makeTextToggle(" AI Mode ", menu_selector(PauseLayer::onAIMode), 0, isPlayerAIActive(), aiLabel);
 
 	// tombol "Cooldown" di kanan tombol Preload
-	cdMenu = makeTextToggle(" Cooldown ", menu_selector(PauseLayer::onCooldown), false, ActionButton::s_cooldownOn, cdLabel);
+	cdMenu = makeTextToggle(" Cooldown ", menu_selector(PauseLayer::onCooldown), 1, ActionButton::s_cooldownOn, cdLabel);
+
+	// tombol "UnlimitedCoins" di bawah tombol Preload
+	ucMenu = makeTextToggle(" UnlimitedCoins ", menu_selector(PauseLayer::onUnlimitedCoins), 2, HudLayer::s_unlimitedCoins, ucLabel);
 
 	if (UserDefault::sharedUserDefault()->getBoolForKey("isBGM") == false)
 	{
@@ -264,6 +273,35 @@ void PauseLayer::onCooldown(Ref *sender)
 
 	if (cdLabel)
 		cdLabel->setColor(ActionButton::s_cooldownOn ? kAIOn : kAIOff);
+}
+
+// UnlimitedCoins aktif    -> coin disimpan lalu diset 1.000.000
+// UnlimitedCoins nonaktif -> coin dikembalikan ke nilai sebelum diaktifkan
+void PauseLayer::onUnlimitedCoins(Ref *sender)
+{
+	auto gameLayer = getGameLayer();
+	auto player = gameLayer->currentPlayer;
+	if (!player)
+		return;
+
+	auto hud = gameLayer->getHudLayer();
+
+	if (!HudLayer::s_unlimitedCoins)
+	{
+		HudLayer::s_savedCoin = player->getCoin();
+		HudLayer::s_unlimitedCoins = true;
+		player->setCoin(1000000);
+		hud->coinLabel->setString(to_cstr(1000000));
+	}
+	else
+	{
+		HudLayer::s_unlimitedCoins = false;
+		player->setCoin(HudLayer::s_savedCoin);
+		hud->coinLabel->setString(to_cstr((int)HudLayer::s_savedCoin));
+	}
+
+	if (ucLabel)
+		ucLabel->setColor(HudLayer::s_unlimitedCoins ? kAIOn : kAIOff);
 }
 
 void PauseLayer::onResume(Ref *sender)
