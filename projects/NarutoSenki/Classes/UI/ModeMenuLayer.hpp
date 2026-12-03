@@ -129,7 +129,7 @@ private:
 	bool _dragging = false;
 
 	// Batasi posisi supaya seluruh tombol tetap berada di dalam layar.
-	Vec2 clampPos(const Vec2 &p) const
+	Vec2 clampPos(const Vec2 &p)
 	{
 		const Size sz = getContentSize();
 		const float hw = sz.width * getScale() / 2;
