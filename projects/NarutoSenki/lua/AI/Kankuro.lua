@@ -123,16 +123,23 @@ end
 function Kankuro.onHUDInitialized(self)
     if self.isPlayer then
         self:lockSkillButton(2)             -- skill2Button->setLock()
+        -- Skill1 ganda ala Minato: klik 1 TANPA cooldown, ikon langsung jadi _skill1_1, cooldown baru
+        -- mulai saat mode kugutsu selesai (setActionResume). Hapus baris ini untuk perilaku lama.
+        self:setSkill1Double(true)
     end
 end
 
 -- setara  void Kankuro::changeAction()
 function Kankuro.changeAction(self)
-      self:setAction('skill1', 'spc1', 10, false, true)
+    self:setAction('skill1', 'spc1', 10, false, true)
 
-  if self.isPlayer then
+    -- klik ke-2 skill1 harus langsung bisa (belum ada cooldown)
+    self:setCanSkill1(true)
+
+    if self.isPlayer then
         self:unlockSkillButton(2)
         self:setSkillButtonFrame(1, PREFIX .. '_skill1_1.png')
+        self:skill1SecondStage()            -- skill1Button->_clickNum++
     end
 end
 -- setara  void Kankuro::setActionResume()
@@ -144,6 +151,8 @@ function Kankuro.setActionResume(self)
         self:setSkillButtonFrame(1, PREFIX .. '_skill1.png')
     end
     self.skillChangeBuffValue = 0
+
+    self:finishSkill1Double()               -- cooldown skill1 baru mulai sekarang
 end
 
 -- setara  void Kankuro::dealloc()  (bagian setelah Hero::dealloc(): unlockOugisButtons)

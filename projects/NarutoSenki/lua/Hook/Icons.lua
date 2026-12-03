@@ -91,6 +91,7 @@ local config = {
         bind = {
               ZabuzaET = 'Zabuza',
               InoWar = 'Ino',
+              KonanRvp = 'Konan',
             -- Madara = 'Obito',
         },
         defaultScale = 0.8,
@@ -121,7 +122,7 @@ local config = {
             -- Kata yang DIBUANG dari nama (peka huruf besar/kecil):
             --   SageNaruto -> Naruto, SageJiraiya -> Jiraiya, SageKabuto -> Kabuto,
             --   ObitoRikudo -> Obito, RikudoNaruto -> Naruto
-            strip = {'Sage', 'Rikudo', 'Immortal', '8Gates', '2', 'ET'},
+            strip = {'Sage', 'Rikudo', 'Immortal', '8Gates', '2', 'ET', 'SC', 'War', },
             -- Teks khusus per unit (mengalahkan semuanya), mis. MadaraRikudo = 'Madara (Rikudo)'
             names = {
                 -- Madara = 'Uchiha Madara',
@@ -143,7 +144,8 @@ local config = {
         file = {},
                 bind = {
             TobiMasked = 'Tobi',
-              InoWar = 'Ino',
+            InoWar = 'Ino',
+            KonanRvp = 'Konan',
             ZabuzaET = 'Zabuza',
 },
 },
@@ -155,7 +157,8 @@ local config = {
         file = {},
                 bind = {
             TobiMasked = 'Tobi',
-              InoWar = 'Ino',
+            KonanRvp = 'Konan',  
+            InoWar = 'Ino',
             ZabuzaET = 'Zabuza',
     },
 },

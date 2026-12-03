@@ -76,7 +76,7 @@ end
 
 function HeroData.cleanHeroName(name)
 
-    local remove = {'Immortal', '8Gates','War','ET','2','Jonin','Sage','Rikudo', 'Killer', 'Rock', 'Rinnegan',}
+    local remove = {'Immortal', '8Gates','War','ET','2','Jonin','Sage','Rikudo', 'Killer', 'Rock', 'Rinnegan', 'SC', }
 
     for _,v in ipairs(remove) do
         name = name:gsub(v,'')

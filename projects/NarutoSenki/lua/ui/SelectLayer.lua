@@ -105,6 +105,17 @@ function SelectLayer:setHeroHalf(heroName)
     self:addChild(self._heroHalfImage, 1)
 end
 
+-- Nama aset half untuk hero: ikut page skill yang tersimpan (page 2 = varian), bukan selalu page 1.
+-- Sebelumnya setSelected memakai btn._charName (nama asli = page 1), jadi half page 2 yang sudah
+-- dipilih di SkillLayer tertimpa lagi jadi page 1 setiap hero diklik / dipilih.
+function SelectLayer:getHalfHeroName(baseName)
+    local page = SkillLayer.getSavedPage(baseName)
+    if not page and self._skillPageByHero then
+        page = self._skillPageByHero[baseName]
+    end
+    return SkillLayer.getPageHeroName(baseName, page or 1)
+end
+
 function SelectLayer:init()
     log('Initial SelectLayer...')
 
@@ -371,7 +382,7 @@ function SelectLayer:init()
 
     local hero = selectNameList[1]
     if hero then
-        local heroHalfImage = newHeroHalfImage(hero)
+        local heroHalfImage = newHeroHalfImage(self:getHalfHeroName(hero))
         self:addChild(heroHalfImage, 1)
 
         local heroName = newHeroNameLabel(hero, 100, 20)
@@ -630,7 +641,7 @@ function SelectLayer:setSelected(btn)
         end
 
         self._heroHalfImage:removeFromParent()
-        self._heroHalfImage = newHeroHalfImage(btn._charName)
+        self._heroHalfImage = newHeroHalfImage(self:getHalfHeroName(btn._charName))
         self:addChild(self._heroHalfImage, 1)
 
         self._heroName:removeFromParent()

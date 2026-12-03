@@ -87,6 +87,10 @@
  *    hasMonster('Nama') -> boolean (ada unit bernama itu di _monsterArray milik self)
  *    lockSkillButton(1|2) unlockSkillButton(1|2)   (HUD skill1Button/skill2Button, hanya jika self Player)
  *    scheduleEnableSkill1()        (scheduleOnce(enableSkill1, _sAttackCD1), Sanshouuo / Saso)
+ *  Skill1 "ganda" ala Minato (ikon ganti langsung, klik ke-2 tanpa cooldown; Kankuro):
+ *    setSkill1Double(bool)   (di onHUDInitialized)    setCanSkill1(bool)
+ *    skill1SecondStage()     (di changeAction: izinkan klik ke-2)
+ *    finishSkill1Double()    (di setActionResume: cooldown baru mulai di sini)
  *    data() -> tabel per-instance
  *
  * ---- Method semua unit -------------------------------------------------------------------
@@ -1391,6 +1395,68 @@ struct LuaHeroBinding
 		return 0;
 	}
 
+	// ---- Skill1 "ganda" ala Minato (klik 1 tanpa cooldown -> ikon ganti -> klik 2 -> baru cooldown) ----
+	// setSkill1Double(bool): _sAttack1isDouble (+ tombol HUD kalau self Player dan HUD sudah ada).
+	//   Panggil dari hook onHUDInitialized. Setara  if (name == "Minato") _sAttack1isDouble = true  di Hero::setID.
+	static int m_setSkill1Double(lua_State *L)
+	{
+		LuaHero *h = selfOrError(L);
+		const bool on = lua_toboolean(L, 2) != 0;
+		h->_sAttack1isDouble = on;
+		if (h->isPlayer())
+		{
+			auto hud = getGameLayer()->getHudLayer();
+			if (hud && hud->skill1Button)
+				hud->skill1Button->setDoubleSkill(on);
+		}
+		return 0;
+	}
+
+	// setCanSkill1(bool): _isCanSkill1 = bool  (klik ke-2 butuh true; Minato: HiraishinMark membuatnya true)
+	static int m_setCanSkill1(lua_State *L)
+	{
+		selfOrError(L)->_isCanSkill1 = lua_toboolean(L, 2) != 0;
+		return 0;
+	}
+
+	// skill1SecondStage(): izinkan klik ke-2 tanpa cooldown (skill1Button->_clickNum++, maks 2). Hanya Player.
+	//   Dipanggil dari changeAction, bersama setSkillButtonFrame(1, '<Hero>_skill1_1.png').
+	static int m_skill1SecondStage(lua_State *L)
+	{
+		LuaHero *h = selfOrError(L);
+		if (h->isPlayer())
+		{
+			auto hud = getGameLayer()->getHudLayer();
+			if (hud && hud->skill1Button && hud->skill1Button->_clickNum < 2)
+				hud->skill1Button->_clickNum++;
+		}
+		return 0;
+	}
+
+	// finishSkill1Double(): MULAI cooldown skill1 sekarang (setara Element.cpp saat HiraishinMark hilang):
+	//   _isCanSkill1=false, enableSkill1 dijadwalkan ulang sesuai CD, lalu (Player) _clickNum++ + clearDoubleClick()
+	//   supaya overlay cooldown di tombol mulai berjalan. Dipanggil dari setActionResume.
+	static int m_finishSkill1Double(lua_State *L)
+	{
+		LuaHero *h = selfOrError(L);
+		h->_isCanSkill1 = false;
+		h->unschedule(schedule_selector(CharacterBase::enableSkill1));
+		h->scheduleOnce(schedule_selector(CharacterBase::enableSkill1), h->skillCDValue(h->_sAttackCD1));
+		if (h->isPlayer())
+		{
+			auto hud = getGameLayer()->getHudLayer();
+			// hanya kalau memang sedang di tahap ke-2 (_clickNum >= 1, diset skill1SecondStage); kalau tidak,
+			// setActionResume yang terpanggil "kosong" tidak mengutak-atik tombol.
+			if (hud && hud->skill1Button && hud->skill1Button->_clickNum >= 1)
+			{
+				if (hud->skill1Button->_clickNum < 2)
+					hud->skill1Button->_clickNum++;
+				getGameLayer()->clearDoubleClick();
+			}
+		}
+		return 0;
+	}
+
 	static int m_data(lua_State *L)
 	{
 		LuaHero *h = selfOrError(L);
@@ -1490,6 +1556,10 @@ struct LuaHeroBinding
 			{"lockSkillButton", m_lockSkillButton},
 			{"unlockSkillButton", m_unlockSkillButton},
 			{"scheduleEnableSkill1", m_scheduleEnableSkill1},
+			{"setSkill1Double", m_setSkill1Double},
+			{"setCanSkill1", m_setCanSkill1},
+			{"skill1SecondStage", m_skill1SecondStage},
+			{"finishSkill1Double", m_finishSkill1Double},
 			{"data", m_data},
 		};
 
