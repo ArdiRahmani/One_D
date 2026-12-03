@@ -5823,6 +5823,14 @@ void CharacterBase::increaseHpAndUpdateUI(uint32_t value)
 	setHPValue(MIN(getHP() + value, getMaxHP()));
 }
 
+uint32_t CharacterBase::applyHpLock(uint32_t var)
+{
+	const uint32_t locked = HudLayer::s_hpPreset;
+	if (locked != 0 && isPlayer() && var < locked)
+		return locked;
+	return var;
+}
+
 void CharacterBase::updateHpBar()
 {
 	if (_hpBar)

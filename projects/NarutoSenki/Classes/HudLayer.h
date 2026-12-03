@@ -133,19 +133,17 @@ public:
 	void costCKR(uint32_t value, bool isCKR2);
 	void setCoin(const char *value);
 	// ---- Mode Menu (tombol Img/ModeMenu.png) ----
-	// Coins: 0 = mati, selain itu = coin diset ke nilai ini (coin awal disimpan di s_savedCoin).
-	static uint32_t s_coinPreset;
-	static uint32_t s_savedCoin;
 	// AI Mode: -1 = mati, selain itu = detik pemain tidak bermain sebelum AI mengambil alih (0 = langsung).
 	static int s_aiDelay;
-	// Hp/Mp: 0 = mati, selain itu = HP & MaxHP diset ke nilai ini (nilai awal disimpan).
+	// Hp: 0 = mati, selain itu = HP & MaxHP dikunci di nilai ini (tidak bisa berkurang; nilai awal disimpan).
 	static uint32_t s_hpPreset;
 	static uint32_t s_savedHP;
 	static uint32_t s_savedMaxHP;
 	// Cooldown: indeks 0-4 = skill01-05, 5-8 = item1-4. true = tanpa cooldown.
 	static bool s_noCD[9];
 
-	static void applyCoins(uint32_t preset);
+	// Coins: setiap ditekan, coin pemain DITAMBAH sebesar amount (bukan di-set / di-reset).
+	static void addCoins(uint32_t amount);
 	static void applyHpMp(uint32_t preset);
 	static void applyAIDelay(int delay);
 	static void applyNoCD(int idx, bool on);

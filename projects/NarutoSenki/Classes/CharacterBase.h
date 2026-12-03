@@ -609,8 +609,10 @@ public:
 		}
 	}
 	// character extensions
+	// Mode Menu "Hp": selama aktif, HP pemain tidak boleh turun di bawah nilai preset (lihat CharacterBase.cpp).
+	uint32_t applyHpLock(uint32_t var);
 	void setHPValue(uint32_t var, bool isUpdateHpBar = true) {
-		setHP(var);
+		setHP(applyHpLock(var));
 		if (isUpdateHpBar)
 			updateHpBar();
 	}

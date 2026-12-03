@@ -148,8 +148,6 @@ void HudLayer::onExit()
 	}
 }
 
-uint32_t HudLayer::s_coinPreset = 0;
-uint32_t HudLayer::s_savedCoin = 0;
 int HudLayer::s_aiDelay = -1;
 uint32_t HudLayer::s_hpPreset = 0;
 uint32_t HudLayer::s_savedHP = 0;
@@ -161,8 +159,6 @@ bool HudLayer::init()
 	RETURN_FALSE_IF(!Layer::init());
 
 	// Semua fitur Mode Menu selalu mati di awal game
-	s_coinPreset = 0;
-	s_savedCoin = 0;
 	s_aiDelay = -1;
 	s_hpPreset = 0;
 	s_savedHP = 0;
@@ -1715,30 +1711,15 @@ void HudLayer::closeModeMenu()
 	layer->runAction(CallFunc::create([layer]() { layer->removeFromParent(); }));
 }
 
-void HudLayer::applyCoins(uint32_t preset)
+void HudLayer::addCoins(uint32_t amount)
 {
 	auto gameLayer = getGameLayer();
 	auto player = gameLayer->currentPlayer;
-	if (!player)
+	if (!player || amount == 0)
 		return;
-	auto hud = gameLayer->getHudLayer();
 
-	if (preset == 0)
-	{
-		if (s_coinPreset != 0)
-		{
-			player->setCoin(s_savedCoin);
-			hud->coinLabel->setString(to_cstr((int)s_savedCoin));
-		}
-		s_coinPreset = 0;
-		return;
-	}
-
-	if (s_coinPreset == 0)
-		s_savedCoin = player->getCoin(); // simpan coin sebelum fitur diaktifkan
-	s_coinPreset = preset;
-	player->setCoin(preset);
-	hud->coinLabel->setString(to_cstr((int)preset));
+	player->addCoin(amount);
+	gameLayer->getHudLayer()->coinLabel->setString(to_cstr((int)player->getCoin()));
 }
 
 void HudLayer::applyHpMp(uint32_t preset)
@@ -1750,12 +1731,14 @@ void HudLayer::applyHpMp(uint32_t preset)
 
 	if (preset == 0)
 	{
-		if (s_hpPreset != 0)
+		// Matikan kunci DULU, kalau tidak nilai awal akan ditahan oleh kunci HP.
+		const bool wasOn = s_hpPreset != 0;
+		s_hpPreset = 0;
+		if (wasOn)
 		{
 			player->setMaxHPValue(s_savedMaxHP, false);
 			player->setHPValue(s_savedHP, false);
 		}
-		s_hpPreset = 0;
 	}
 	else
 	{
@@ -1764,7 +1747,7 @@ void HudLayer::applyHpMp(uint32_t preset)
 			s_savedHP = player->getHP();
 			s_savedMaxHP = player->getMaxHP();
 		}
-		s_hpPreset = preset;
+		s_hpPreset = preset; // kunci dipasang sebelum set nilai
 		player->setMaxHPValue(preset, false);
 		player->setHPValue(preset, false);
 	}

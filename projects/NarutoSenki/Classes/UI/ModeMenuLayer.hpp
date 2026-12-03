@@ -153,9 +153,15 @@ private:
 	}
 };
 
-// Popup "Mode Menu": ModeMenu_bg.png (scale 0.60) berisi fitur Coins, AI Mode, Hp/Mp dan Cooldown.
-//  - Judul (Coins / AI Mode / Hp/Mp / Cooldown): njNaruto 13, oranye (seperti AI Mode aktif), tanpa toggle.
-//  - Pilihan di bawahnya: selector [left_btn] nilai [right_btn]; tap nilai = aktif/nonaktif (putih/abu-abu).
+// Popup "Mode Menu": ModeMenu_bg.png (scale 0.60) berisi empat fitur, masing-masing satu baris:
+//
+//     Judul      [<]   nilai   [>]
+//
+//  - Coins    : tap nilai -> coin pemain DITAMBAH sebesar nilai (teks berkedip putih sebentar, lalu kembali abu-abu).
+//  - AI Mode  : tap nilai -> aktif/nonaktif (putih = aktif, abu-abu = nonaktif).
+//  - Hp       : tap nilai -> HP & MaxHP dikunci di nilai itu (tidak bisa berkurang) selama putih.
+//  - Cooldown : tap nilai -> tombol skill/item yang dipilih jadi tanpa cooldown (putih = aktif).
+//  - Panah    : ganti nilai (loop). Kalau fitur sedang aktif, nilai baru langsung dipakai.
 // Header-only supaya tidak perlu mengubah file build.
 class ModeMenuLayer : public Layer
 {
@@ -169,14 +175,12 @@ public:
 	};
 
 	// Satu baris selector:  [left_btn]  teks nilai  [right_btn]
-	//  - left/right  : ganti nilai ke sebelumnya/selanjutnya (loop).
-	//  - tap teks    : aktif/nonaktifkan nilai yang sedang tampil (putih = aktif, abu-abu = nonaktif).
 	struct Sel
 	{
 		Group group;
 		vector<pair<string, int>> items; // coin/hp: nilai preset, ai: detik, cd: indeks tombol (0-8)
 		int idx = 0;
-		vector<CCLabelTTF *> labels; // 8 bayangan hitam + 1 teks utama (yang terakhir)
+		vector<CCLabelTTF *> labels;		  // 8 bayangan hitam + 1 teks utama (yang terakhir)
 		CCRect leftRect, rightRect, textRect; // area sentuh (koordinat layer)
 		int value() const { return items[idx].second; }
 	};
@@ -199,167 +203,9 @@ public:
 			return false;
 		_hud = hud;
 
-		static const char *kBgPaths[] = {"Img/ModeMenu_bg.png", "Img/ModMenu_bg.png", "ModeMenu_bg.png", "ModMenu_bg.png"};
-		Sprite *bg = nullptr;
-		if (auto path = modeMenuFindFile(kBgPaths, 4))
-			bg = Sprite::create(path);
-
-		Size panel;
-		if (bg)
-		{
-			bg->setScale(0.60f);
-			panel = Size(bg->getContentSize().width * 0.60f, bg->getContentSize().height * 0.60f);
-		}
-		else
-		{
-			// cadangan kalau gambar belum ada
-			CCLOGERROR("Img/ModeMenu_bg.png not found");
-			bg = Sprite::create();
-			bg->setTextureRect(CCRect(0, 0, 360, 240));
-			bg->setColor(ccc3(0, 0, 0));
-			bg->setOpacity(200);
-			panel = Size(360, 240);
-		}
-		const Vec2 center(winSize.width / 2, winSize.height / 2);
-		bg->setPosition(center);
-		addChild(bg, 0);
-		_panelRect = CCRect(center.x - panel.width / 2, center.y - panel.height / 2, panel.width, panel.height);
-
-		// ---- tombol tutup (Img/close_btn.png) di pojok kanan atas ModeMenu_bg.png ----
-		{
-			static const char *kClosePaths[] = {"Img/close_btn.png", "close_btn.png"};
-			const float kCloseSize = 26.0f;	  // ukuran tombol tutup di layar (ubah di sini)
-			const float kCloseInsetX = 6.0f;  // jarak dari tepi kanan panel
-			const float kCloseInsetY = 6.0f;  // jarak dari tepi atas panel
-			Node *closeNode = nullptr;
-			if (auto path = modeMenuFindFile(kClosePaths, 2))
-			{
-				auto spr = Sprite::create(path);
-				if (spr)
-				{
-					spr->setScale(kCloseSize / spr->getContentSize().height);
-					closeNode = spr;
-				}
-			}
-			if (!closeNode)
-			{
-				// cadangan kalau gambar belum ada
-				CCLOGERROR("Img/close_btn.png not found, using text button");
-				auto label = CCLabelTTF::create("X", "Fonts/njNaruto.ttf", 18);
-				label->setColor(ccc3(255, 60, 60));
-				closeNode = label;
-			}
-			const Vec2 cp(_panelRect.getMaxX() - kCloseInsetX - kCloseSize / 2, _panelRect.getMaxY() - kCloseInsetY - kCloseSize / 2);
-			closeNode->setPosition(cp);
-			addChild(closeNode, 2);
-			// area sentuh dibuat sedikit lebih besar dari gambarnya supaya mudah ditekan
-			_closeRect = CCRect(cp.x - kCloseSize / 2 - 6, cp.y - kCloseSize / 2 - 6, kCloseSize + 12, kCloseSize + 12);
-		}
-
-		// ---- susunan baris ----
-		struct Row
-		{
-			const char *header; // != nullptr -> baris judul
-			Group group;
-			vector<pair<string, int>> items;
-		};
-		vector<Row> rows;
-		rows.push_back({" Coins ", GCoin, {}});
-		rows.push_back({nullptr, GCoin, {{"100k", 100000}, {"200k", 200000}, {"300k", 300000}, {"400k", 400000}, {"500k", 500000}}});
-		rows.push_back({" AI Mode ", GAI, {}});
-		rows.push_back({nullptr, GAI, {{"0s", 0}, {"3s", 3}, {"5s", 5}, {"10s", 10}, {"15s", 15}, {"20s", 20}}});
-		rows.push_back({" Hp ", GHp, {}});
-		rows.push_back({nullptr, GHp, {{"100k", 100000}, {"200k", 200000}, {"300k", 300000}, {"400k", 400000}, {"500k", 500000}}});
-		rows.push_back({" Cooldown ", GCD, {}});
-		rows.push_back({nullptr, GCD, {{"Skill1", 0}, {"Skill2", 1}, {"Skill3", 2}, {"Skill4", 3}, {"Skill5", 4}, {"Item1", 5}, {"Item2", 6}, {"Item3", 7}, {"Item4", 8}}});
-
-		// Area "kertas" pada ModeMenu_bg.png (pecahan dari ukuran panel; ubah di sini kalau gambarnya diganti).
-		const float kPaperLeft = 0.16f;	  // batas kiri isi (menghindari hiasan ombak di kiri-bawah)
-		const float kPaperRight = 0.86f;  // batas kanan isi
-		const float kRowsTop = 0.155f;	  // baris pertama, dari tepi atas panel
-		const float kRowsBottom = 0.813f; // baris terakhir, dari tepi atas panel
-		const float kHeaderSize = 13.0f;  // ukuran font judul (Coins, AI Mode, ...)
-		const float kOptionSize = 10.0f;  // ukuran font pilihan (100k, 10s, Skill01, ...)
-		// Font pilihan (100k, 10s, Skill01, ...). Ganti nama file di sini; kalau file tidak ada, otomatis pakai njNaruto.
-		const char *kOptionFont = "Fonts/ReggaeOne.ttf";
-		if (!FileUtils::sharedFileUtils()->isFileExist(kOptionFont))
-			kOptionFont = "Fonts/ReggaeOne.ttf";
-		const float kArrowFill = 1.0f;	  // tinggi tombol kiri/kanan = 100% tinggi teks pilihan (setScale = tinggi teks / 126)
-		const float kArrowSpread = 0.36f; // jarak tombol dari tengah selector, pecahan dari lebar kolom kanan
-		const float kColumnGap = 8.0f;	  // jarak kolom judul -> kolom selector
-		const float kSectionGap = 1.4f;	  // jarak antar bagian = 1.4 x jarak judul -> pilihan
-
-		const float left = _panelRect.getMinX() + panel.width * kPaperLeft;
-		const float innerW = panel.width * (kPaperRight - kPaperLeft);
-		const float midX = left + innerW / 2;
-
-		// Satu baris = judul di kiri + selector di kanan:  Coins   [<]  100k  [>]
-		int nSel = 0;
-		float headerW = 0;
-		for (auto &r : rows)
-		{
-			if (r.header)
-			{
-				auto probe = CCLabelTTF::create(r.header, "Fonts/BarberChop.ttf", kHeaderSize);
-				headerW = std::max(headerW, probe->getContentSize().width + 4);
-			}
-			else
-				++nSel;
-		}
-		const float unit = nSel > 1 ? panel.height * (kRowsBottom - kRowsTop) / (nSel - 1) : 0;
-		const float top = _panelRect.getMaxY() - panel.height * kRowsTop;
-
-		// kolom kiri = judul (rata kiri), kolom kanan = selector (di tengah sisa lebar)
-		const float selLeft = left + headerW + kColumnGap;
-		const float selW = innerW - headerW - kColumnGap;
-		const float selMidX = selLeft + selW / 2;
-
-		const char *pendingHeader = nullptr;
-		int rowIdx = 0;
-		for (size_t r = 0; r < rows.size(); ++r)
-		{
-			if (rows[r].header)
-			{
-				pendingHeader = rows[r].header;
-				continue;
-			}
-			const float y = top - unit * rowIdx++;
-
-			if (pendingHeader)
-			{
-				CCLabelTTF *unused = nullptr;
-				auto hnode = makeText(pendingHeader, "Fonts/BarberChop.ttf", kHeaderSize, kHeaderColor(), unused);
-				hnode->setPosition(Vec2(left, y - hnode->getContentSize().height / 2));
-				addChild(hnode, 1);
-				pendingHeader = nullptr;
-			}
-
-			Sel sel;
-			sel.group = rows[r].group;
-			sel.items = rows[r].items;
-			sel.idx = initialIndex(sel);
-
-			// teks: ukuran node mengikuti teks terpanjang supaya selalu rata tengah
-			size_t longest = 0;
-			for (size_t i = 1; i < sel.items.size(); ++i)
-				if (sel.items[i].first.size() > sel.items[longest].first.size())
-					longest = i;
-			CCLabelTTF *mainLabel = nullptr;
-			auto node = makeText(sel.items[longest].first.c_str(), kOptionFont, kOptionSize, kOffColor(), mainLabel, &sel.labels);
-			const Size sz = node->getContentSize();
-			node->setPosition(Vec2(selMidX - sz.width / 2, y - sz.height / 2));
-			addChild(node, 1);
-			setSelText(sel);
-			sel.textRect = CCRect(selMidX - sz.width / 2 - 4, y - sz.height / 2 - 4, sz.width + 8, sz.height + 8);
-
-			// tombol kiri / kanan (Img/left_btn.png & Img/right_btn.png, asli 135x126, diskalakan lewat setScale)
-			const float arrowH = sz.height * kArrowFill; // tinggi tombol = tinggi teks pilihan (font kOptionSize)
-			const float arrowX = selW * kArrowSpread;
-			sel.leftRect = addArrow("Img/left_btn.png", "<", Vec2(selMidX - arrowX, y), arrowH);
-			sel.rightRect = addArrow("Img/right_btn.png", ">", Vec2(selMidX + arrowX, y), arrowH);
-			_sels.push_back(sel);
-		}
-
+		buildPanel();
+		buildCloseButton();
+		buildRows();
 		refresh();
 		return true;
 	}
@@ -388,65 +234,236 @@ public:
 			return;
 		const Vec2 p = convertTouchToNodeSpace(touch);
 
-		// tombol tutup (pojok kanan atas)
 		if (_closeRect.containsPoint(p))
 		{
-			SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/select.ogg");
-			_closing = true;
-			_hud->closeModeMenu();
+			playSelectSound();
+			close();
 			return;
 		}
 
-		for (auto &sel : _sels)
+		for (size_t i = 0; i < _sels.size(); ++i)
 		{
+			auto &sel = _sels[i];
 			const int n = (int)sel.items.size();
+
 			int step = 0;
 			if (sel.rightRect.containsPoint(p))
 				step = 1;
 			else if (sel.leftRect.containsPoint(p))
 				step = n - 1; // mundur satu, loop
+
 			if (step)
 			{
-				SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/select.ogg");
+				playSelectSound();
 				sel.idx = (sel.idx + step) % n;
 				setSelText(sel);
-				onChangeValue(sel); // kalau fitur sedang aktif, nilai baru langsung dipakai
+				onChangeValue(sel);
 				refresh();
 				return;
 			}
+
 			if (sel.textRect.containsPoint(p))
 			{
-				SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/select.ogg");
+				playSelectSound();
 				onToggle(sel);
 				refresh();
+				if (sel.group == GCoin)
+					flash(i); // Coins bukan toggle: tampilkan "tertekan" sebentar saja
 				return;
 			}
 		}
 
 		if (!_panelRect.containsPoint(p))
-		{
-			_closing = true;
-			_hud->closeModeMenu();
-		}
+			close();
 	}
 
 private:
+	// ---------------------------------------------------------------- tampilan ----
+	// Area "kertas" pada ModeMenu_bg.png (pecahan dari ukuran panel; ubah di sini kalau gambarnya diganti).
+	static constexpr float kPanelScale = 0.60f;
+	static constexpr float kPaperLeft = 0.16f;	 // batas kiri isi (menghindari hiasan ombak di kiri-bawah)
+	static constexpr float kPaperRight = 0.86f;	 // batas kanan isi
+	// Pusat baris pertama / terakhir, dari tepi atas panel. Dipilih supaya keempat baris
+	// berjarak sama dan tidak menempel ke garis emas atas/bawah kertas.
+	static constexpr float kRowsTop = 0.225f;
+	static constexpr float kRowsBottom = 0.753f;
+	static constexpr float kHeaderSize = 13.0f;	 // font judul (Coins, AI Mode, ...)
+	static constexpr float kOptionSize = 10.0f;	 // font nilai (100k, 10s, Skill1, ...)
+	static constexpr float kArrowSpread = 0.20f; // jarak panah dari pusat nilai, pecahan lebar kolom kanan
+	static constexpr float kColumnGap = 8.0f;	 // jarak kolom judul -> kolom selector
+	static constexpr float kFlashTime = 0.25f;	 // lama teks Coins putih setelah ditekan
+	static constexpr int kFlashTag = 0x4D4D;
+
+	const char *kHeaderFont = "Fonts/BarberChop.ttf";
+	const char *kOptionFont = "Fonts/ReggaeOne.ttf";
+	const char *kFallbackFont = "Fonts/njNaruto.ttf";
+
+	// oranye = judul; putih = aktif; abu-abu = nonaktif
+	static ccColor3B kHeaderColor() { return ccc3(255, 160, 50); }
+	static ccColor3B kOnColor() { return ccc3(255, 255, 255); }
+	static ccColor3B kOffColor() { return ccc3(128, 128, 128); }
+
 	HudLayer *_hud = nullptr;
 	CCRect _panelRect;
 	CCRect _closeRect;
 	vector<Sel> _sels;
 	bool _closing = false;
 
-	// oranye = warna "AI Mode" aktif; putih = aktif; abu-abu = nonaktif
-	static ccColor3B kHeaderColor() { return ccc3(255, 160, 50); }
-	static ccColor3B kOnColor() { return ccc3(255, 255, 255); }
-	static ccColor3B kOffColor() { return ccc3(128, 128, 128); }
-
-	// Teks njNaruto dengan outline hitam 8 arah (sama seperti AI Mode). Node dikembalikan dengan
-	// contentSize = ukuran teks; posisi node = pojok kiri-bawah.
-	Node *makeText(const char *text, const char *kFont, float size, const ccColor3B &color, CCLabelTTF *&outLabel, vector<CCLabelTTF *> *all = nullptr)
+	void playSelectSound()
 	{
-		auto probe = CCLabelTTF::create(text, kFont, size);
+		SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/select.ogg");
+	}
+
+	void close()
+	{
+		_closing = true;
+		_hud->closeModeMenu();
+	}
+
+	// ---------------------------------------------------------------- pembuatan UI ----
+	void buildPanel()
+	{
+		static const char *kBgPaths[] = {"Img/ModeMenu_bg.png", "Img/ModMenu_bg.png", "ModeMenu_bg.png", "ModMenu_bg.png"};
+		Sprite *bg = nullptr;
+		if (auto path = modeMenuFindFile(kBgPaths, 4))
+			bg = Sprite::create(path);
+
+		Size panel;
+		if (bg)
+		{
+			bg->setScale(kPanelScale);
+			panel = Size(bg->getContentSize().width * kPanelScale, bg->getContentSize().height * kPanelScale);
+		}
+		else
+		{
+			// cadangan kalau gambar belum ada
+			CCLOGERROR("Img/ModeMenu_bg.png not found");
+			bg = Sprite::create();
+			bg->setTextureRect(CCRect(0, 0, 360, 240));
+			bg->setColor(ccc3(0, 0, 0));
+			bg->setOpacity(200);
+			panel = Size(360, 240);
+		}
+
+		const Vec2 center(winSize.width / 2, winSize.height / 2);
+		bg->setPosition(center);
+		addChild(bg, 0);
+		_panelRect = CCRect(center.x - panel.width / 2, center.y - panel.height / 2, panel.width, panel.height);
+	}
+
+	// Tombol tutup (Img/close_btn.png) di pojok kanan atas panel.
+	void buildCloseButton()
+	{
+		static const char *kClosePaths[] = {"Img/close_btn.png", "close_btn.png"};
+		const float kCloseSize = 26.0f; // ukuran tombol tutup di layar
+		const float kCloseInset = 6.0f; // jarak dari tepi kanan & atas panel
+		const float kClosePad = 6.0f;	// area sentuh sedikit lebih besar dari gambarnya
+
+		Node *closeNode = nullptr;
+		if (auto path = modeMenuFindFile(kClosePaths, 2))
+		{
+			if (auto spr = Sprite::create(path))
+			{
+				spr->setScale(kCloseSize / spr->getContentSize().height);
+				closeNode = spr;
+			}
+		}
+		if (!closeNode)
+		{
+			CCLOGERROR("Img/close_btn.png not found, using text button");
+			auto label = CCLabelTTF::create("X", kFallbackFont, 18);
+			label->setColor(ccc3(255, 60, 60));
+			closeNode = label;
+		}
+
+		const Vec2 cp(_panelRect.getMaxX() - kCloseInset - kCloseSize / 2, _panelRect.getMaxY() - kCloseInset - kCloseSize / 2);
+		closeNode->setPosition(cp);
+		addChild(closeNode, 2);
+		_closeRect = CCRect(cp.x - kCloseSize / 2 - kClosePad, cp.y - kCloseSize / 2 - kClosePad, kCloseSize + kClosePad * 2, kCloseSize + kClosePad * 2);
+	}
+
+	void buildRows()
+	{
+		struct Row
+		{
+			const char *title;
+			Group group;
+			vector<pair<string, int>> items;
+		};
+		const vector<pair<string, int>> kCoinHp = {{"100k", 100000}, {"200k", 200000}, {"300k", 300000}, {"400k", 400000}, {"500k", 500000}};
+		const vector<Row> rows = {
+			{"Coins", GCoin, kCoinHp},
+			{"AI Mode", GAI, {{"0s", 0}, {"3s", 3}, {"5s", 5}, {"10s", 10}, {"15s", 15}, {"20s", 20}}},
+			{"Hp", GHp, kCoinHp},
+			{"Cooldown", GCD, {{"Skill1", 0}, {"Skill2", 1}, {"Skill3", 2}, {"Skill4", 3}, {"Skill5", 4}, {"Item1", 5}, {"Item2", 6}, {"Item3", 7}, {"Item4", 8}}},
+		};
+
+		// Font nilai: kalau file font tidak ada, pakai font cadangan.
+		if (!FileUtils::sharedFileUtils()->isFileExist(kOptionFont))
+			kOptionFont = kFallbackFont;
+
+		const Size panel = _panelRect.size;
+		const float left = _panelRect.getMinX() + panel.width * kPaperLeft;
+		const float innerW = panel.width * (kPaperRight - kPaperLeft);
+
+		// lebar kolom judul = judul terlebar
+		float headerW = 0;
+		for (auto &r : rows)
+		{
+			auto probe = CCLabelTTF::create(r.title, kHeaderFont, kHeaderSize);
+			headerW = std::max(headerW, probe->getContentSize().width + 4);
+		}
+
+		// kolom kiri = judul (rata kiri), kolom kanan = selector (di tengah sisa lebar)
+		const float selW = innerW - headerW - kColumnGap;
+		const float selMidX = left + headerW + kColumnGap + selW / 2;
+
+		const int n = (int)rows.size();
+		const float step = n > 1 ? panel.height * (kRowsBottom - kRowsTop) / (n - 1) : 0;
+		const float top = _panelRect.getMaxY() - panel.height * kRowsTop;
+
+		for (int i = 0; i < n; ++i)
+		{
+			const float y = top - step * i; // pusat vertikal baris
+
+			// judul
+			CCLabelTTF *unused = nullptr;
+			auto title = makeText(rows[i].title, kHeaderFont, kHeaderSize, kHeaderColor(), unused);
+			title->setPosition(Vec2(left, y - title->getContentSize().height / 2));
+			addChild(title, 1);
+
+			Sel sel;
+			sel.group = rows[i].group;
+			sel.items = rows[i].items;
+			sel.idx = initialIndex(sel);
+
+			// ukuran node nilai mengikuti teks terpanjang supaya selalu rata tengah
+			size_t longest = 0;
+			for (size_t k = 1; k < sel.items.size(); ++k)
+				if (sel.items[k].first.size() > sel.items[longest].first.size())
+					longest = k;
+
+			CCLabelTTF *mainLabel = nullptr;
+			auto node = makeText(sel.items[longest].first.c_str(), kOptionFont, kOptionSize, kOffColor(), mainLabel, &sel.labels);
+			const Size sz = node->getContentSize();
+			node->setPosition(Vec2(selMidX - sz.width / 2, y - sz.height / 2));
+			addChild(node, 1);
+			setSelText(sel);
+			sel.textRect = CCRect(selMidX - sz.width / 2 - 4, y - sz.height / 2 - 4, sz.width + 8, sz.height + 8);
+
+			// tombol kiri / kanan (Img/left_btn.png & Img/right_btn.png), tinggi = tinggi teks nilai
+			const float arrowX = selW * kArrowSpread;
+			sel.leftRect = addArrow("Img/left_btn.png", "<", Vec2(selMidX - arrowX, y), sz.height);
+			sel.rightRect = addArrow("Img/right_btn.png", ">", Vec2(selMidX + arrowX, y), sz.height);
+			_sels.push_back(sel);
+		}
+	}
+
+	// Teks dengan outline hitam 8 arah. Node dikembalikan dengan contentSize = ukuran teks;
+	// posisi node = pojok kiri-bawah.
+	Node *makeText(const char *text, const char *font, float size, const ccColor3B &color, CCLabelTTF *&outLabel, vector<CCLabelTTF *> *all = nullptr)
+	{
+		auto probe = CCLabelTTF::create(text, font, size);
 		const Size sz(probe->getContentSize().width + 4, probe->getContentSize().height + 4);
 
 		auto node = Node::create();
@@ -455,14 +472,14 @@ private:
 		static const int kOff[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
 		for (auto &o : kOff)
 		{
-			auto stroke = CCLabelTTF::create(text, kFont, size);
+			auto stroke = CCLabelTTF::create(text, font, size);
 			stroke->setColor(ccc3(0, 0, 0));
 			stroke->setPosition(Vec2(sz.width / 2 + o[0], sz.height / 2 + o[1]));
 			node->addChild(stroke);
 			if (all)
 				all->push_back(stroke);
 		}
-		outLabel = CCLabelTTF::create(text, kFont, size);
+		outLabel = CCLabelTTF::create(text, font, size);
 		outLabel->setPosition(Vec2(sz.width / 2, sz.height / 2));
 		outLabel->setColor(color);
 		node->addChild(outLabel);
@@ -475,13 +492,13 @@ private:
 	CCRect addArrow(const char *path, const char *fallback, const Vec2 &pos, float targetH)
 	{
 		Node *node = nullptr;
-		float w = targetH, h = targetH;
+		float w = targetH;
+		const float h = targetH;
 		if (FileUtils::sharedFileUtils()->isFileExist(path))
 		{
-			auto spr = Sprite::create(path);
-			if (spr)
+			if (auto spr = Sprite::create(path))
 			{
-				const float scale = targetH / spr->getContentSize().height; // 126 px -> targetH
+				const float scale = targetH / spr->getContentSize().height;
 				spr->setScale(scale);
 				w = spr->getContentSize().width * scale;
 				node = spr;
@@ -490,8 +507,8 @@ private:
 		if (!node)
 		{
 			CCLOGERROR("%s not found, using text button", path);
-			auto label = CCLabelTTF::create(fallback, "Fonts/njNaruto.ttf", targetH);
-			label->setColor(ccc3(255, 160, 50));
+			auto label = CCLabelTTF::create(fallback, kFallbackFont, targetH);
+			label->setColor(kHeaderColor());
 			node = label;
 		}
 		node->setPosition(pos);
@@ -500,46 +517,23 @@ private:
 		return CCRect(pos.x - w / 2 - pad, pos.y - h / 2 - pad, w + pad * 2, h + pad * 2);
 	}
 
+	// ---------------------------------------------------------------- status & aksi ----
 	// Nilai awal selector: ikut nilai fitur yang sedang aktif kalau ada.
 	int initialIndex(const Sel &s)
 	{
 		for (size_t i = 0; i < s.items.size(); ++i)
-		{
-			const int v = s.items[i].second;
-			switch (s.group)
-			{
-			case GCoin:
-				if (HudLayer::s_coinPreset == (uint32_t)v)
-					return (int)i;
-				break;
-			case GAI:
-				if (HudLayer::s_aiDelay == v)
-					return (int)i;
-				break;
-			case GHp:
-				if (HudLayer::s_hpPreset == (uint32_t)v)
-					return (int)i;
-				break;
-			case GCD:
-				break;
-			}
-		}
+			if (isValueActive(s.group, s.items[i].second))
+				return (int)i;
 		return 0;
 	}
 
-	void setSelText(Sel &s)
+	// Apakah nilai v pada grup ini sedang aktif. Coins tidak punya status aktif (hanya menambah).
+	bool isValueActive(Group g, int v)
 	{
-		for (auto l : s.labels)
-			l->setString(s.items[s.idx].first.c_str());
-	}
-
-	bool isActive(const Sel &s)
-	{
-		const int v = s.value();
-		switch (s.group)
+		switch (g)
 		{
 		case GCoin:
-			return HudLayer::s_coinPreset == (uint32_t)v;
+			return false;
 		case GAI:
 			return HudLayer::s_aiDelay == v;
 		case GHp:
@@ -550,21 +544,26 @@ private:
 		return false;
 	}
 
+	bool isActive(const Sel &s) { return isValueActive(s.group, s.value()); }
+
 	// Apakah fitur grup ini sedang menyala (nilai apa pun).
 	bool isGroupOn(const Sel &s)
 	{
 		switch (s.group)
 		{
-		case GCoin:
-			return HudLayer::s_coinPreset != 0;
 		case GAI:
 			return HudLayer::s_aiDelay >= 0;
 		case GHp:
 			return HudLayer::s_hpPreset != 0;
-		case GCD:
-			return false; // cooldown per tombol: panah hanya memilih tombol
+		default:
+			return false; // Coins: aksi sekali tekan; Cooldown: panah hanya memilih tombol
 		}
-		return false;
+	}
+
+	void setSelText(Sel &s)
+	{
+		for (auto l : s.labels)
+			l->setString(s.items[s.idx].first.c_str());
 	}
 
 	// Panah ditekan: kalau fitur sedang menyala, nilai baru langsung dipakai.
@@ -574,28 +573,25 @@ private:
 			return;
 		switch (s.group)
 		{
-		case GCoin:
-			HudLayer::applyCoins((uint32_t)s.value());
-			break;
 		case GAI:
 			HudLayer::applyAIDelay(s.value());
 			break;
 		case GHp:
 			HudLayer::applyHpMp((uint32_t)s.value());
 			break;
-		case GCD:
+		default:
 			break;
 		}
 	}
 
-	// Teks nilai ditekan: nyalakan / matikan nilai yang sedang tampil.
+	// Teks nilai ditekan.
 	void onToggle(const Sel &s)
 	{
 		const bool active = isActive(s);
 		switch (s.group)
 		{
 		case GCoin:
-			HudLayer::applyCoins(active ? 0 : (uint32_t)s.value());
+			HudLayer::addCoins((uint32_t)s.value()); // tambah, bukan set
 			break;
 		case GAI:
 			HudLayer::applyAIDelay(active ? -1 : s.value());
@@ -613,5 +609,15 @@ private:
 	{
 		for (auto &s : _sels)
 			s.labels.back()->setColor(isActive(s) ? kOnColor() : kOffColor());
+	}
+
+	// Teks baris idx jadi putih sebentar, lalu kembali ke warna normal (dipakai Coins).
+	void flash(size_t idx)
+	{
+		_sels[idx].labels.back()->setColor(kOnColor());
+		stopActionByTag(kFlashTag);
+		auto seq = Sequence::create(DelayTime::create(kFlashTime), CallFunc::create([this]() { refresh(); }), nullptr);
+		seq->setTag(kFlashTag);
+		runAction(seq);
 	}
 };
