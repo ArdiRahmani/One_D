@@ -336,7 +336,7 @@ void HudLayer::initHeroInterface()
 	{
 		static const char *kBtnPaths[] = {"Img/ModeMenu.png", "Img/ModMenu.png", "ModeMenu.png", "ModMenu.png"};
 		Node *modeNode = nullptr;
-		float modeScale = 0.15f; // 512x512 -> ~77 unit, sebesar joystick
+		float modeScale = 0.10f; // 512x512 -> ~77 unit, sebesar joystick
 		if (auto path = modeMenuFindFile(kBtnPaths, 4))
 			modeNode = Sprite::create(path);
 		if (!modeNode)

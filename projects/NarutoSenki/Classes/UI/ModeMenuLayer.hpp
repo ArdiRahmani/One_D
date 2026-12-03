@@ -16,8 +16,8 @@ inline const char *modeMenuFindFile(const char *const *candidates, int count)
 }
 
 // Popup "Mode Menu": ModeMenu_bg.png (scale 0.60) berisi fitur Coins, AI Mode, Hp/Mp dan Cooldown.
-//  - Judul (Coins / AI Mode / Hp/Mp / Cooldown): njNaruto 15, oranye (seperti AI Mode aktif), tanpa toggle.
-//  - Pilihan di bawahnya: njNaruto 12, aktif = putih, nonaktif = abu-abu, bersifat toggle.
+//  - Judul (Coins / AI Mode / Hp/Mp / Cooldown): njNaruto 13, oranye (seperti AI Mode aktif), tanpa toggle.
+//  - Pilihan di bawahnya: njNaruto 10, aktif = putih, nonaktif = abu-abu, bersifat toggle.
 // Header-only supaya tidak perlu mengubah file build.
 class ModeMenuLayer : public Layer
 {
@@ -90,29 +90,46 @@ public:
 			vector<pair<string, int>> items;
 		};
 		vector<Row> rows;
-		rows.push_back({"Coins", GCoin, {}});
+		rows.push_back({" Coins ", GCoin, {}});
 		rows.push_back({nullptr, GCoin, {{"100k", 100000}, {"200k", 200000}, {"300k", 300000}, {"400k", 400000}, {"500k", 500000}}});
-		rows.push_back({"AI Mode", GAI, {}});
+		rows.push_back({" AI Mode ", GAI, {}});
 		rows.push_back({nullptr, GAI, {{"0s", 0}, {"10s", 10}, {"15s", 15}, {"20s", 20}}});
-		rows.push_back({"Hp/Mp", GHp, {}});
+		rows.push_back({" Hp ", GHp, {}});
 		rows.push_back({nullptr, GHp, {{"100.000", 100000}, {"200.000", 200000}, {"300.000", 300000}}});
-		rows.push_back({"Cooldown", GCD, {}});
+		rows.push_back({" Cooldown ", GCD, {}});
 		rows.push_back({nullptr, GCD, {{"Skill01", 0}, {"Skill02", 1}, {"Skill03", 2}, {"Skill04", 3}, {"Skill05", 4}}});
 		rows.push_back({nullptr, GCD, {{"Item1", 5}, {"Item2", 6}, {"Item3", 7}, {"Item4", 8}}});
 
-		const float top = _panelRect.getMaxY() - panel.height * 0.10f;
-		const float step = (panel.height * 0.80f) / (float)(rows.size() - 1);
-		const float innerW = panel.width * 0.84f;
-		const float left = center.x - innerW / 2;
+		// Area "kertas" pada ModeMenu_bg.png (pecahan dari ukuran panel; ubah di sini kalau gambarnya diganti).
+		const float kPaperLeft = 0.16f;	  // batas kiri isi (menghindari hiasan ombak di kiri-bawah)
+		const float kPaperRight = 0.86f;  // batas kanan isi
+		const float kRowsTop = 0.155f;	  // baris pertama, dari tepi atas panel
+		const float kRowsBottom = 0.813f; // baris terakhir, dari tepi atas panel
+		const float kHeaderSize = 13.0f;  // ukuran font judul (Coins, AI Mode, ...)
+		const float kOptionSize = 10.0f;  // ukuran font pilihan (100k, 10s, Skill01, ...)
+		const float kSectionGap = 1.4f;	  // jarak antar bagian = 1.4 x jarak judul -> pilihan
 
+		const float left = _panelRect.getMinX() + panel.width * kPaperLeft;
+		const float innerW = panel.width * (kPaperRight - kPaperLeft);
+		const float midX = left + innerW / 2;
+
+		// jarak antar baris: judul dan pilihannya rapat, antar bagian lebih lega
+		float units = 0;
+		for (size_t r = 1; r < rows.size(); ++r)
+			units += rows[r].header ? kSectionGap : 1.0f;
+		const float unit = panel.height * (kRowsBottom - kRowsTop) / units;
+		const float top = _panelRect.getMaxY() - panel.height * kRowsTop;
+
+		float y = top;
 		for (size_t r = 0; r < rows.size(); ++r)
 		{
-			const float y = top - step * r;
+			if (r > 0)
+				y -= unit * (rows[r].header ? kSectionGap : 1.0f);
 			if (rows[r].header)
 			{
 				CCLabelTTF *unused = nullptr;
-				auto node = makeText(rows[r].header, 15.0f, kHeaderColor(), unused);
-				node->setPosition(Vec2(center.x - node->getContentSize().width / 2, y - node->getContentSize().height / 2));
+				auto node = makeText(rows[r].header, kHeaderSize, kHeaderColor(), unused);
+				node->setPosition(Vec2(midX - node->getContentSize().width / 2, y - node->getContentSize().height / 2));
 				addChild(node, 1);
 				continue;
 			}
@@ -121,7 +138,7 @@ public:
 			for (int i = 0; i < n; ++i)
 			{
 				CCLabelTTF *label = nullptr;
-				auto node = makeText(rows[r].items[i].first.c_str(), 12.0f, kOffColor(), label);
+				auto node = makeText(rows[r].items[i].first.c_str(), kOptionSize, kOffColor(), label);
 				const float cx = left + innerW * (i + 0.5f) / n;
 				const Size sz = node->getContentSize();
 				node->setPosition(Vec2(cx - sz.width / 2, y - sz.height / 2));
