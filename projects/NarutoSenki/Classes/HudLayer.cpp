@@ -338,7 +338,11 @@ void HudLayer::initHeroInterface()
 		Node *modeNode = nullptr;
 		float modeScale = 0.10f; // 512x512 -> ~77 unit, sebesar joystick
 		if (auto path = modeMenuFindFile(kBtnPaths, 4))
-			modeNode = Sprite::create(path);
+{
+    modeNode = Sprite::create(path);
+    if (modeNode)
+        modeNode->runAction(RepeatForever::create(RotateBy::create(1.0f, -360.0f)));
+}
 		if (!modeNode)
 		{
 			CCLOGERROR("Img/ModeMenu.png not found, using text button");
