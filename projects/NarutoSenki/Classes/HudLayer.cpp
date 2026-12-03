@@ -331,19 +331,30 @@ void HudLayer::initHeroInterface()
 	hengLabel->setPosition(Vec2(winWidth - 37, KonoLabel->getPositionY() + 2));
 	addChild(hengLabel, 5000);
 
-	// Tombol Mode Menu (Img/ModeMenu.png, scale 0.5) di bawah skor total kill Konoha : Akatsuki
-	if (auto modeSprite = Sprite::create("Img/ModeMenu.png"))
+	// Tombol Mode Menu (Img/ModeMenu.png, scale 0.15) di bawah skor total kill Konoha : Akatsuki.
+	// Kalau gambarnya tidak ditemukan, dipakai tombol teks "MODE" supaya menu tetap bisa dibuka.
 	{
-		auto modeItem = MenuItemSprite::create(modeSprite, nullptr, nullptr, this, menu_selector(HudLayer::onModeMenuClick));
-		modeItem->setScale(0.5f);
+		static const char *kBtnPaths[] = {"Img/ModeMenu.png", "Img/ModMenu.png", "ModeMenu.png", "ModMenu.png"};
+		Node *modeNode = nullptr;
+		float modeScale = 0.15f; // 512x512 -> ~77 unit, sebesar joystick
+		if (auto path = modeMenuFindFile(kBtnPaths, 4))
+			modeNode = Sprite::create(path);
+		if (!modeNode)
+		{
+			CCLOGERROR("Img/ModeMenu.png not found, using text button");
+			auto label = CCLabelTTF::create("MODE", "Fonts/njNaruto.ttf", 15);
+			label->setColor(ccc3(255, 160, 50));
+			modeNode = label;
+			modeScale = 1.0f;
+		}
+		auto modeItem = MenuItemSprite::create(modeNode, nullptr, nullptr, this, menu_selector(HudLayer::onModeMenuClick));
+		modeItem->setScale(modeScale);
 		modeItem->setAnchorPoint(Vec2(0.5f, 1));
 		auto modeMenu = Menu::create(modeItem, nullptr);
-		modeMenu->setPosition(Vec2(winWidth - 37, winHeight - 62));
+		// Tengah baris kill (ikon pedang/tengkorak s/d skor), di bawah baris itu.
+		// Baris kill: x = winWidth-114 .. winWidth-32, y = winHeight-46 .. kira-kira winHeight-66.
+		modeMenu->setPosition(Vec2(winWidth - 73, winHeight - 72));
 		addChild(modeMenu, 5000);
-	}
-	else
-	{
-		CCLOGERROR("Img/ModeMenu.png not found");
 	}
 	schedule(schedule_selector(HudLayer::updateAutoAI), 0.1f);
 

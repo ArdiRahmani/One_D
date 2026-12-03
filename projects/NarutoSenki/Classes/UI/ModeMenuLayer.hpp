@@ -3,6 +3,18 @@
 #include "GameLayer.h"
 #include "CharacterBase.h"
 
+// Cari file gambar Mode Menu: coba beberapa nama/lokasi (Img/ModeMenu.png, Img/ModMenu.png, dst.).
+// Return nullptr kalau tidak ada satupun.
+inline const char *modeMenuFindFile(const char *const *candidates, int count)
+{
+	for (int i = 0; i < count; ++i)
+	{
+		if (FileUtils::sharedFileUtils()->isFileExist(candidates[i]))
+			return candidates[i];
+	}
+	return nullptr;
+}
+
 // Popup "Mode Menu": ModeMenu_bg.png (scale 0.60) berisi fitur Coins, AI Mode, Hp/Mp dan Cooldown.
 //  - Judul (Coins / AI Mode / Hp/Mp / Cooldown): njNaruto 15, oranye (seperti AI Mode aktif), tanpa toggle.
 //  - Pilihan di bawahnya: njNaruto 12, aktif = putih, nonaktif = abu-abu, bersifat toggle.
@@ -44,16 +56,10 @@ public:
 			return false;
 		_hud = hud;
 
-		static const char *kBgPaths[] = {"Img/ModeMenu_bg.png", "ModeMenu_bg.png"};
+		static const char *kBgPaths[] = {"Img/ModeMenu_bg.png", "Img/ModMenu_bg.png", "ModeMenu_bg.png", "ModMenu_bg.png"};
 		Sprite *bg = nullptr;
-		for (auto path : kBgPaths)
-		{
-			if (FileUtils::sharedFileUtils()->isFileExist(path))
-			{
-				bg = Sprite::create(path);
-				break;
-			}
-		}
+		if (auto path = modeMenuFindFile(kBgPaths, 4))
+			bg = Sprite::create(path);
 
 		Size panel;
 		if (bg)
