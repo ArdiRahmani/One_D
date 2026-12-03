@@ -4277,6 +4277,7 @@ void CharacterBase::sAttack(ABType type)
 				if (isPlayer())
 				{
 					getGameLayer()->setSkillFinish(false);
+					showAISkillCooldown(getGameLayer()->getHudLayer()->skill1Button);
 				}
 				runAction(_skill1Action);
 			}
@@ -4291,6 +4292,7 @@ void CharacterBase::sAttack(ABType type)
 				if (isPlayer())
 				{
 					getGameLayer()->setSkillFinish(false);
+					showAISkillCooldown(getGameLayer()->getHudLayer()->skill2Button);
 				}
 				runAction(_skill2Action);
 			}
@@ -4307,6 +4309,7 @@ void CharacterBase::sAttack(ABType type)
 				if (isPlayer())
 				{
 					getGameLayer()->setSkillFinish(false);
+					showAISkillCooldown(getGameLayer()->getHudLayer()->skill3Button);
 				}
 				runAction(_skill3Action);
 			}
@@ -4318,6 +4321,17 @@ void CharacterBase::sAttack(ABType type)
 			break;
 		}
 	}
+}
+
+// Player yang digerakkan AI memanggil attack() langsung (tombol HUD tidak diklik), jadi overlay + angka
+// cooldown di tombol tidak jalan dan tidak kelihatan skill apa yang dipakai. Di sini overlay dijalankan
+// manual. Dilewati untuk kontrol manual (tombol sudah memulainya sendiri), possession (_isControlled, tombol
+// di-click di attack()) dan tombol "double" (Minato/Kakashi/Kankuro tahap 1; cooldown-nya diatur skripnya).
+void CharacterBase::showAISkillCooldown(ActionButton *button)
+{
+	if (!_isAI || _isControlled || !button || button->getDoubleSkill())
+		return;
+	button->beganAnimation();
 }
 
 void CharacterBase::oAttack(ABType type)

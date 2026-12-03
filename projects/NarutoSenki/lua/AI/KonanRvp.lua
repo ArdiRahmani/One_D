@@ -38,7 +38,7 @@ function KonanRvp.perform(self)
                 return
             elseif self.canSkill3 and not self.isControlled and self.isOugis2Game
                 and target.def < 5000 and not self.isArmored then
-                if abs(sx) > 96 or abs(sy) > 16 then
+                if abs(sx) > 128 or abs(sy) > 16 then
                     self:walk(sx, sy)
                     return
                 else

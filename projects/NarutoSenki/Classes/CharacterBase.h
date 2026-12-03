@@ -25,6 +25,8 @@ enum class State : uint16_t
 class HPBar;
 class Hero;
 
+class ActionButton;
+
 class CharacterBase : public Sprite
 {
 friend class CommandSystem;
@@ -354,6 +356,7 @@ public:
 	virtual void		doAI();
 
 
+	void				showAISkillCooldown(ActionButton *button);
 	virtual void		changeAction();
 	void				changeAction2();
 	void				changeGroup();

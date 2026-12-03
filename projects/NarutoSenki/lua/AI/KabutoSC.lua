@@ -123,21 +123,33 @@ end
 function KabutoSC.onHUDInitialized(self)
     if self.isPlayer then
         self:lockSkillButton(2)             -- skill2Button->setLock()
+        self:setSkill1Double(true)          -- tahap 1: klik skill1 tanpa cooldown
     end
 end
 
 -- setara  void KabutoSC::changeAction()
 function KabutoSC.changeAction(self)
-      self:setAction('skill1', 'spc1', 10, false, true)
+    self:setAction('skill1', 'spc1', 10, false, true)
 
-  if self.isPlayer then
+    -- skill1_1 harus langsung bisa dipakai (belum ada cooldown di tombol maupun di unit)
+    self:setCanSkill1(true)
+
+    -- tahap 2: tombol jadi skill biasa -> pemakaian skill1_1 memulai cooldown normal
+    self:setSkill1Double(false)
+
+    if self.isPlayer then
         self:unlockSkillButton(2)
-        self:setSkillButtonFrame(1, PREFIX .. '_skill4.png')
+        self:setSkillButtonFrame(1, PREFIX .. '_skill1_1.png')
     end
 end
+
 -- setara  void KabutoSC::setActionResume()
 function KabutoSC.setActionResume(self)
     self:setAction('skill1')
+
+    -- kembali ke tahap 1: klik skill1 berikutnya gratis lagi. Kalau cooldown skill1_1 masih
+    -- berjalan, tombol tetap terkunci sampai cooldown itu selesai.
+    self:setSkill1Double(true)
 
     if self.isPlayer then
         self:lockSkillButton(2)

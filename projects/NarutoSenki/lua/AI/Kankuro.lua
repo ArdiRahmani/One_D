@@ -118,14 +118,20 @@ function Kankuro.perform(self)
     self:checkHealingState()
 end
 
+-- Skill1 Kankuro punya 2 tahap pada tombol HUD:
+--   Tahap 1  Kankuro_skill1.png    : tombol mode "double" (seperti Minato) -> klik TANPA cooldown.
+--   Tahap 2  Kankuro_skill1_1.png  : tombol kembali jadi skill biasa -> klik MEMAKAI cooldown normal
+--                                    (cooldown mulai tepat saat skill1_1 dipakai).
+-- Peralihan tahap 1 -> 2 dilakukan di changeAction, kembali ke tahap 1 di setActionResume.
+-- Hapus setSkill1Double(true) di onHUDInitialized + dua pemanggilan di bawah untuk perilaku lama
+-- (skill1 biasa dengan cooldown di klik pertama).
+
 -- setara  void Kankuro::setID() -> getGameLayer()->onHUDInitialized(BIND(tryLockSkillButton))
 -- (dipanggil C++ begitu HUD siap; kalau HUD sudah siap, langsung dipanggil)
 function Kankuro.onHUDInitialized(self)
     if self.isPlayer then
         self:lockSkillButton(2)             -- skill2Button->setLock()
-        -- Skill1 ganda ala Minato: klik 1 TANPA cooldown, ikon langsung jadi _skill1_1, cooldown baru
-        -- mulai saat mode kugutsu selesai (setActionResume). Hapus baris ini untuk perilaku lama.
-        self:setSkill1Double(true)
+        self:setSkill1Double(true)          -- tahap 1: klik skill1 tanpa cooldown
     end
 end
 
@@ -133,26 +139,31 @@ end
 function Kankuro.changeAction(self)
     self:setAction('skill1', 'spc1', 10, false, true)
 
-    -- klik ke-2 skill1 harus langsung bisa (belum ada cooldown)
+    -- skill1_1 harus langsung bisa dipakai (belum ada cooldown di tombol maupun di unit)
     self:setCanSkill1(true)
+
+    -- tahap 2: tombol jadi skill biasa -> pemakaian skill1_1 memulai cooldown normal
+    self:setSkill1Double(false)
 
     if self.isPlayer then
         self:unlockSkillButton(2)
         self:setSkillButtonFrame(1, PREFIX .. '_skill1_1.png')
-        self:skill1SecondStage()            -- skill1Button->_clickNum++
     end
 end
+
 -- setara  void Kankuro::setActionResume()
 function Kankuro.setActionResume(self)
     self:setAction('skill1')
+
+    -- kembali ke tahap 1: klik skill1 berikutnya gratis lagi. Kalau cooldown skill1_1 masih
+    -- berjalan, tombol tetap terkunci sampai cooldown itu selesai.
+    self:setSkill1Double(true)
 
     if self.isPlayer then
         self:lockSkillButton(2)
         self:setSkillButtonFrame(1, PREFIX .. '_skill1.png')
     end
     self.skillChangeBuffValue = 0
-
-    self:finishSkill1Double()               -- cooldown skill1 baru mulai sekarang
 end
 
 -- setara  void Kankuro::dealloc()  (bagian setelah Hero::dealloc(): unlockOugisButtons)
