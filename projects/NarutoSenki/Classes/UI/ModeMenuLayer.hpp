@@ -262,9 +262,9 @@ public:
 		rows.push_back({" Coins ", GCoin, {}});
 		rows.push_back({nullptr, GCoin, {{"100k", 100000}, {"200k", 200000}, {"300k", 300000}, {"400k", 400000}, {"500k", 500000}}});
 		rows.push_back({" AI Mode ", GAI, {}});
-		rows.push_back({nullptr, GAI, {{"0s", 0}, {"10s", 10}, {"15s", 15}, {"20s", 20}}});
+		rows.push_back({nullptr, GAI, {{"0s", 0}, {"3s", 3}, {"5s", 5}, {"10s", 10}, {"15s", 15}}});
 		rows.push_back({" Hp ", GHp, {}});
-		rows.push_back({nullptr, GHp, {{"100.000", 100000}, {"200.000", 200000}, {"300.000", 300000}}});
+		rows.push_back({nullptr, GHp, {{"100k", 100000}, {"200k", 200000},  {"300k", 300000},  {"400k", 400000}, {"500k", 500000}}});
 		rows.push_back({" Cooldown ", GCD, {}});
 		rows.push_back({nullptr, GCD, {{"Skill01", 0}, {"Skill02", 1}, {"Skill03", 2}, {"Skill04", 3}, {"Skill05", 4}}});
 		rows.push_back({nullptr, GCD, {{"Item1", 5}, {"Item2", 6}, {"Item3", 7}, {"Item4", 8}}});
@@ -277,7 +277,7 @@ public:
 		const float kHeaderSize = 13.0f;  // ukuran font judul (Coins, AI Mode, ...)
 		const float kOptionSize = 10.0f;  // ukuran font pilihan (100k, 10s, Skill01, ...)
 		// Font pilihan (100k, 10s, Skill01, ...). Ganti nama file di sini; kalau file tidak ada, otomatis pakai njNaruto.
-		const char *kOptionFont = "Fonts/MyFont.ttf";
+		const char *kOptionFont = "Fonts/ReggaeOne.ttf";
 		if (!FileUtils::sharedFileUtils()->isFileExist(kOptionFont))
 			kOptionFont = "Fonts/ReggaeOne.ttf";
 		const float kSectionGap = 1.4f;	  // jarak antar bagian = 1.4 x jarak judul -> pilihan
