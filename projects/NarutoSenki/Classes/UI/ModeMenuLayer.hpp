@@ -7,7 +7,7 @@
 //  - Judul (Coins / AI Mode / Hp/Mp / Cooldown): njNaruto 15, oranye (seperti AI Mode aktif), tanpa toggle.
 //  - Pilihan di bawahnya: njNaruto 12, aktif = putih, nonaktif = abu-abu, bersifat toggle.
 // Header-only supaya tidak perlu mengubah file build.
-class ModeMenuLayer : public Layer, public CCTouchDelegate
+class ModeMenuLayer : public Layer
 {
 public:
 	enum Group

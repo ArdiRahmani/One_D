@@ -1450,7 +1450,7 @@ struct LuaHeroBinding
 		LuaHero *h = selfOrError(L);
 		h->_isCanSkill1 = false;
 		h->unschedule(schedule_selector(CharacterBase::enableSkill1));
-		h->scheduleOnce(schedule_selector(CharacterBase::enableSkill1), h->skillCDValue(h->_sAttackCD1));
+		h->scheduleOnce(schedule_selector(CharacterBase::enableSkill1), h->skillCDValue(h->_sAttackCD1, 1));
 		if (h->isPlayer())
 		{
 			auto hud = getGameLayer()->getHudLayer();
