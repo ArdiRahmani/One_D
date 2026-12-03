@@ -3527,7 +3527,7 @@ void CharacterBase::setMon(const string &monName)
 	else if (aiName == "MonET")
 	{
 		monster->setSkillEffect("smk");
-		monster->setPosition(Vec2(_isFlipped ? getPositionX() - 240 : getPositionX() + 80, _originY));
+		monster->setPosition(Vec2(_isFlipped ? getPositionX() - 80 : getPositionX() + 80, _originY ? _originY : getPositionY()));
 		_monsterArray.push_back(monster);
 		monster->doAI();
 	}
