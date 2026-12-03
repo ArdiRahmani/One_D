@@ -167,6 +167,9 @@ end
 function KabutoSC.createClone(self, cloneTime)
     local clone
 
+    -- jarak spawn dari KabutoSC (px, default 32): hanya EdoTensei1 yang 16; EdoTensei2/3 tetap 32
+    self:setCloneOffset(cloneTime == 0 and 64 or 32)
+
     if cloneTime == 0 then
         clone = self:createKugutsu('EdoTensei1')
     elseif cloneTime == 1 then
@@ -180,6 +183,7 @@ function KabutoSC.createClone(self, cloneTime)
     if not clone then
         return nil
     end
+
 
     clone.isArmored = true
     self:addMonster(clone)                  -- _monsterArray.push_back(clone)

@@ -101,6 +101,7 @@ public:
 	// toggle ini praktis tidak lagi kepakai dari alur normal -- dibiarkan untuk kompatibilitas
 	// jalur fallback CharacterBase::setClone()/Kabuto::createClone().
 	bool				_kbCloneSideToggle;
+	float				_cloneSpawnOffsetX = 32.0f; // jarak spawn clone di depan hero (px); bisa diubah dari Lua: setCloneOffset(px)
 
 	// --- Kabuto OUGIS1 "Dead Soul Jutsu" possession state, generic per-instance ---
 	// _isKabutoPuppet == true selama unit INI (bukan clone baru -- unit Hero asli yang tadinya

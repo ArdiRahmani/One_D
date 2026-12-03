@@ -3307,7 +3307,7 @@ Hero *CharacterBase::finalizeClone(Hero *clone, int cloneTime)
 	}
 	else
 	{
-		clone->setPosition(Vec2(getPositionX() + (_isFlipped ? -32 : 32), getPositionY() - 1));
+		clone->setPosition(Vec2(getPositionX() + (_isFlipped ? -_cloneSpawnOffsetX : _cloneSpawnOffsetX), getPositionY() - 1));
 	}
 
 	if (getName() == HeroEnum::Kabuto)

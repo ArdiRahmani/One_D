@@ -87,6 +87,7 @@
  *    hasMonster('Nama') -> boolean (ada unit bernama itu di _monsterArray milik self)
  *    lockSkillButton(1|2) unlockSkillButton(1|2)   (HUD skill1Button/skill2Button, hanya jika self Player)
  *    scheduleEnableSkill1()        (scheduleOnce(enableSkill1, _sAttackCD1), Sanshouuo / Saso)
+ *    setCloneOffset(px)            (jarak spawn clone di depan hero, default 32; panggil di createClone)
  *  Skill1 "ganda" ala Minato (ikon ganti langsung, klik ke-2 tanpa cooldown; Kankuro):
  *    setSkill1Double(bool)   (di onHUDInitialized)    setCanSkill1(bool)
  *    skill1SecondStage()     (di changeAction: izinkan klik ke-2)
@@ -1387,6 +1388,14 @@ struct LuaHeroBinding
 	static int m_lockSkillButton(lua_State *L) { return setSkillButtonLock(L, true); }
 	static int m_unlockSkillButton(lua_State *L) { return setSkillButtonLock(L, false); }
 
+	// setCloneOffset(px): jarak spawn clone/kugutsu di depan hero (default 32). Dipakai finalizeClone() setelah
+	//   createClone(); tidak berlaku untuk Kabuto asli (Dead Soul Army punya aturan posisi sendiri).
+	static int m_setCloneOffset(lua_State *L)
+	{
+		selfOrError(L)->_cloneSpawnOffsetX = (float)luaL_checknumber(L, 2);
+		return 0;
+	}
+
 	// scheduleEnableSkill1(): scheduleOnce(schedule_selector(CharacterBase::enableSkill1), _sAttackCD1)
 	static int m_scheduleEnableSkill1(lua_State *L)
 	{
@@ -1556,6 +1565,7 @@ struct LuaHeroBinding
 			{"lockSkillButton", m_lockSkillButton},
 			{"unlockSkillButton", m_unlockSkillButton},
 			{"scheduleEnableSkill1", m_scheduleEnableSkill1},
+			{"setCloneOffset", m_setCloneOffset},
 			{"setSkill1Double", m_setSkill1Double},
 			{"setCanSkill1", m_setCanSkill1},
 			{"skill1SecondStage", m_skill1SecondStage},
