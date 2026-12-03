@@ -73,6 +73,9 @@ local list = {
     EdoTensei1 = 'Karasu',
     EdoTensei2 = 'Sanshouuo',
     EdoTensei3 = 'Saso',
+    -- Gaara dari Lua (lua/AI/Gaara.lua, port Gaara.hpp). Contoh: unit lain memakai AI Gaara -> Madara = 'Gaara'.
+    -- Gaara asli tetap C++ kecuali ditambah baris  Gaara = 'Gaara'.
+    -- Madara = 'Gaara',
     -- AI clone Naruto dari Lua (lua/AI/NarutoClone.lua). Hapus baris ini untuk kembali ke AI C++.
    -- ['Clone::Yagura']       = 'NarutoClone',   -- dimatikan: klon Yagura kini SageNarutoClone C++ lewat Yagura.createClone
    -- ['Clone::SageNaruto']   = 'NarutoClone',

@@ -54,6 +54,9 @@
  *    setAction(slot[, array[, fps[, loop[, returnToIdle]]]]) -> boolean
  *        slot  : idle walk hurt airhurt knockdown float dead nattack skill1..skill5
  *        array : idle walk hurt airhurt knockdown float dead nattack skill1..skill5 spc1..spc5
+ *                ATAU nama action XML skill01..skill20 (huruf besar/kecil bebas, mis. 'Skill10'):
+ *                skill10 = spc1, skill11 = spc2, skill12 = spc3, skill09 = spc4, skill08 = spc5;
+ *                skill13..skill20 = action XML #20..#27. slot juga boleh 'skill01'..'skill05'.
  *                (kosong = array bawaan slot itu, jadi setAction('idle') = kembalikan ke semula)
  *    lockOugisButtons()  unlockOugisButtons()
  *    startHealBuff(value[, interval=1])  stopHealBuff()
@@ -841,7 +844,50 @@ struct LuaHeroBinding
 				out = h->*(e.member);
 				return true;
 			}
+
+		// Nama action XML: skill01..skill20 (boleh "Skill10", "skill10", "SKILL10"; "skill6" = "skill06").
+		// skill01..05 = array skill1..5 bawaan; skill06..20 = XML action #13..#27 (diisi Hero::setID).
+		// Kesetaraan dengan nama lama: skill10 = spc1, skill11 = spc2, skill12 = spc3, skill09 = spc4, skill08 = spc5.
+		// Return true (out = nullptr) kalau namanya valid tapi unit ini tidak punya / action-nya kosong.
+		int n = 0;
+		if (parseSkillNumber(name, n))
+		{
+			CCArray *arr = h->skillActionArrays[n];
+			out = (arr && arr->count() > 0) ? arr : nullptr;
+			return true;
+		}
 		return false;
+	}
+
+	// "skill08" / "Skill8" / "SKILL20" -> n (1..20). false kalau bukan format itu.
+	static bool parseSkillNumber(const char *name, int &n)
+	{
+		if (!name || std::tolower((unsigned char)name[0]) != 's' || !ieqPrefix(name, "skill"))
+			return false;
+		const char *p = name + 5;
+		if (!*p)
+			return false;
+		int v = 0;
+		for (; *p; ++p)
+		{
+			if (*p < '0' || *p > '9')
+				return false;
+			v = v * 10 + (*p - '0');
+			if (v > 99)
+				return false;
+		}
+		if (v < 1 || v > 20)
+			return false;
+		n = v;
+		return true;
+	}
+
+	static bool ieqPrefix(const char *s, const char *prefix)
+	{
+		for (; *prefix; ++s, ++prefix)
+			if (std::tolower((unsigned char)*s) != *prefix)
+				return false;
+		return true;
 	}
 
 	// default fps/loop/returnToIdle per slot (sama dengan Hero::initAction())
@@ -890,8 +936,20 @@ struct LuaHeroBinding
 	static int m_setAction(lua_State *L)
 	{
 		LuaHero *h = selfOrError(L);
-		const char *slot = luaL_checkstring(L, 2);
-		const char *arr = lua_isnoneornil(L, 3) ? slot : luaL_checkstring(L, 3);
+		const char *slotIn = luaL_checkstring(L, 2);
+		const char *arr = lua_isnoneornil(L, 3) ? slotIn : luaL_checkstring(L, 3);
+
+		// slot "Skill01".."Skill05" (nama action XML) = slot "skill1".."skill5"
+		char slotBuf[16];
+		const char *slot = slotIn;
+		{
+			int sn = 0;
+			if (parseSkillNumber(slotIn, sn) && sn >= 1 && sn <= 5)
+			{
+				snprintf(slotBuf, sizeof(slotBuf), "skill%d", sn);
+				slot = slotBuf;
+			}
+		}
 
 		int fps = 10;
 		bool loop = false, ret = false;

@@ -278,7 +278,7 @@ public:
 		// Heroes have 50 coins by default
 		if (getLV() == 1 && getCoin() == 0) // TODO: Move to game layer
 		{
-			setCoin(50);
+			setCoin(200);
 		}
 
 		if (!getName().empty() && isPlayer())

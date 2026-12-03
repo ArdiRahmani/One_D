@@ -96,7 +96,9 @@ Method dipanggil dengan `:`; properti dengan `.`.
 | Semua unit | `isValid()` · `distanceTo(unit)` -> `dx, dy` |
 
 `setAction` — slot: `idle walk hurt airhurt knockdown float dead nattack skill1..skill5`;
-array: slot yang sama + `spc1..spc5`. Tanpa `array` = kembali ke animasi bawaan slot itu.
+array: slot yang sama + `spc1..spc5` **atau nama action XML `skill01..skill20`** (huruf besar/kecil bebas).
+Padanan: `skill10`=`spc1`, `skill11`=`spc2`, `skill12`=`spc3`, `skill09`=`spc4`, `skill08`=`spc5`; `skill13..skill20` = action XML #20..#27.
+Slot boleh juga `skill01..skill05`. Tanpa `array` = kembali ke animasi bawaan slot itu.
 
 ### Properti (semua unit, termasuk hasil `self:target()`)
 
