@@ -3,19 +3,6 @@
 #include "CharacterBase.h"
 #include "HudLayer.h"
 
-// Gaya teks "AI Mode": font njNaruto ukuran 18, outline hitam 8 arah (sama seperti tombol Gard di GameModeLayer).
-// Aktif = oranye (warna teks BGM), nonaktif = abu-abu.
-static const char *kAIFont = "Fonts/njNaruto.ttf";
-static const float kAISize = 15.0f;
-static const ccColor3B kAIOn = ccc3(255, 160, 50);
-static const ccColor3B kAIOff = ccc3(128, 128, 128);
-
-static bool isPlayerAIActive()
-{
-	auto player = getGameLayer()->currentPlayer;
-	return player && player->_isAI;
-}
-
 bool PauseLayer::init(RenderTexture *snapshoot)
 {
 	if (!Layer::init())
@@ -70,79 +57,11 @@ bool PauseLayer::init(RenderTexture *snapshoot)
 	soundMenu->setPosition(Vec2(pauseMenu->getPositionX(), pauseMenu->getPositionY() - 80));
 	addChild(soundMenu, 4);
 
-	// Tombol Preload digantikan oleh toggle "GodMode" (posisi yang sama). preMenu hanya dipakai sebagai titik acuan tata letak.
-	preMenu = Menu::create();
+	pre_btn = MenuItemSprite::create(Sprite::createWithSpriteFrameName("preload_on.png"), Sprite::createWithSpriteFrameName("preload_off.png"), nullptr, this, menu_selector(PauseLayer::onPreload));
+	preMenu = Menu::create(pre_btn, nullptr);
+	preMenu->alignItemsHorizontallyWithPadding(25);
 	preMenu->setPosition(Vec2(pauseMenu->getPositionX(), preMenu->getPositionY() - 84));
 	addChild(preMenu, 4);
-	const float godHalfW = CCLabelTTF::create(" GodMode ", kAIFont, kAISize)->getContentSize().width / 2 + 2;
-
-	// Tombol teks bergaya "AI Mode" (njNaruto 15, outline hitam, oranye = aktif / abu-abu = nonaktif).
-	// placement 0 -> di kiri Preload (AI Mode)
-	// placement 1 -> di kanan Preload (Cooldown)
-	// placement 2 -> di bawah GodMode (UnlimitedCoins)
-	// placement 3 -> di tengah, posisi bekas Preload (GodMode)
-	auto makeTextToggle = [&](const char *text, SEL_MenuHandler selector, int placement, bool active, CCLabelTTF *&outLabel) -> Menu *
-	{
-		auto probe = CCLabelTTF::create(text, kAIFont, kAISize);
-		const Size sz(probe->getContentSize().width + 4, probe->getContentSize().height + 4);
-
-		auto hit = Sprite::create(); // area sentuh kosong seukuran teks
-		hit->setContentSize(sz);
-		auto item = MenuItemSprite::create(hit, nullptr, nullptr, this, selector);
-		if (placement == 0)
-		{
-			item->setAnchorPoint(Vec2(1, 0.5f));
-			item->setPosition(Vec2(preMenu->getPositionX() - godHalfW - 20, preMenu->getPositionY()));
-		}
-		else if (placement == 3)
-		{
-			item->setAnchorPoint(Vec2(0.5f, 0.5f));
-			item->setPosition(Vec2(preMenu->getPositionX(), preMenu->getPositionY()));
-		}
-		else if (placement == 2)
-		{
-			item->setAnchorPoint(Vec2(0.5f, 0.5f));
-			item->setPosition(Vec2(preMenu->getPositionX(), preMenu->getPositionY() - 22));
-		}
-		else
-		{
-			item->setAnchorPoint(Vec2(0, 0.5f));
-			item->setPosition(Vec2(preMenu->getPositionX() + godHalfW + 20, preMenu->getPositionY()));
-		}
-
-		static const int kOff[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
-		for (auto &o : kOff)
-		{
-			auto stroke = CCLabelTTF::create(text, kAIFont, kAISize);
-			stroke->setColor(ccc3(0, 0, 0));
-			stroke->setAnchorPoint(Vec2(0.5f, 0.5f));
-			stroke->setPosition(Vec2(sz.width / 2 + o[0], sz.height / 2 + o[1]));
-			item->addChild(stroke);
-		}
-		outLabel = CCLabelTTF::create(text, kAIFont, kAISize);
-		outLabel->setAnchorPoint(Vec2(0.5f, 0.5f));
-		outLabel->setPosition(Vec2(sz.width / 2, sz.height / 2));
-		outLabel->setColor(active ? kAIOn : kAIOff);
-		item->addChild(outLabel);
-
-		auto menu = Menu::create(item, nullptr);
-		menu->setAnchorPoint(Vec2(0, 0));
-		menu->setPosition(Vec2(0, 0));
-		addChild(menu, 4);
-		return menu;
-	};
-
-	// tombol "AI Mode" di kiri tombol Preload
-	aiMenu = makeTextToggle(" AI Mode ", menu_selector(PauseLayer::onAIMode), 0, isPlayerAIActive(), aiLabel);
-
-	// tombol "Cooldown" di kanan tombol Preload
-	cdMenu = makeTextToggle(" Cooldown ", menu_selector(PauseLayer::onCooldown), 1, ActionButton::s_cooldownOn, cdLabel);
-
-	// tombol "GodMode" di tengah (menggantikan Preload)
-	godMenu = makeTextToggle(" GodMode ", menu_selector(PauseLayer::onGodMode), 3, HudLayer::s_godMode, godLabel);
-
-	// tombol "UnlimitedCoins" di bawah GodMode
-	ucMenu = makeTextToggle(" UnlimitedCoins ", menu_selector(PauseLayer::onUnlimitedCoins), 2, HudLayer::s_unlimitedCoins, ucLabel);
 
 	if (UserDefault::sharedUserDefault()->getBoolForKey("isBGM") == false)
 	{
@@ -151,6 +70,11 @@ bool PauseLayer::init(RenderTexture *snapshoot)
 	if (UserDefault::sharedUserDefault()->getBoolForKey("isVoice") == false)
 	{
 		voice_btn->selected();
+	}
+
+	if (UserDefault::sharedUserDefault()->getBoolForKey("isPreload") == false)
+	{
+		pre_btn->selected();
 	}
 
 	return true;
@@ -184,145 +108,18 @@ void PauseLayer::onVoice(Ref *sender)
 	}
 }
 
-// GodMode aktif    -> HP & MaxHP disimpan lalu diset 2.000.000 (tidak bisa mati)
-// GodMode nonaktif -> HP & MaxHP dikembalikan ke nilai sebelum diaktifkan
-void PauseLayer::onGodMode(Ref *sender)
+void PauseLayer::onPreload(Ref *sender)
 {
-	auto gameLayer = getGameLayer();
-	auto player = gameLayer->currentPlayer;
-	if (!player)
-		return;
-
-	if (!HudLayer::s_godMode)
+	if (UserDefault::sharedUserDefault()->getBoolForKey("isPreload") == true)
 	{
-		HudLayer::s_savedHP = player->getHP();
-		HudLayer::s_savedMaxHP = player->getMaxHP();
-		HudLayer::s_godMode = true;
-		player->setMaxHPValue(2000000, false);
-		player->setHPValue(2000000, false);
+		UserDefault::sharedUserDefault()->setBoolForKey("isPreload", false);
+		pre_btn->selected();
 	}
 	else
 	{
-		HudLayer::s_godMode = false;
-		player->setMaxHPValue(HudLayer::s_savedMaxHP, false);
-		player->setHPValue(HudLayer::s_savedHP, false);
+		UserDefault::sharedUserDefault()->setBoolForKey("isPreload", true);
+		pre_btn->unselected();
 	}
-
-	player->updateHpBar();
-	gameLayer->setHPLose(player->getHpPercent());
-
-	if (godLabel)
-		godLabel->setColor(HudLayer::s_godMode ? kAIOn : kAIOff);
-}
-
-// AI Mode aktif   -> pemain dikendalikan AI (doAI)
-// AI Mode nonaktif -> doAI dimatikan, pemain dikontrol manual lagi
-void PauseLayer::onAIMode(Ref *sender)
-{
-	auto gameLayer = getGameLayer();
-	auto player = gameLayer->currentPlayer;
-	if (!player)
-		return;
-
-	if (player->_isAI)
-	{
-		player->unschedule(schedule_selector(CharacterBase::setAI));
-		player->_isAI = false;
-		if (player->getState() == State::WALK)
-			player->idle();
-		gameLayer->getHudLayer()->_isAllButtonLocked = false;
-	}
-	else
-	{
-		player->unschedule(schedule_selector(CharacterBase::setAI)); // cegah jadwal ganda
-		player->doAI();
-		gameLayer->getHudLayer()->_isAllButtonLocked = false;
-	}
-
-	if (aiLabel)
-		aiLabel->setColor(player->_isAI ? kAIOn : kAIOff);
-}
-
-// Cooldown aktif    -> cooldown skill1-3 & item berjalan seperti biasa
-// Cooldown nonaktif -> skill1-3 & item tanpa cooldown (CD = 0)
-void PauseLayer::onCooldown(Ref *sender)
-{
-	ActionButton::s_cooldownOn = !ActionButton::s_cooldownOn;
-
-	if (!ActionButton::s_cooldownOn)
-	{
-		auto gameLayer = getGameLayer();
-		auto player = gameLayer->currentPlayer;
-		if (player)
-		{
-			// buang cooldown yang sedang berjalan
-			player->unschedule(schedule_selector(CharacterBase::enableSkill1));
-			player->unschedule(schedule_selector(CharacterBase::enableSkill2));
-			player->unschedule(schedule_selector(CharacterBase::enableSkill3));
-			player->_isCanSkill1 = true;
-			player->_isCanSkill2 = true;
-			player->_isCanSkill3 = true;
-		}
-
-		auto hud = gameLayer->getHudLayer();
-		ActionButton *buttons[] = {hud->skill1Button, hud->skill2Button, hud->skill3Button,
-								   hud->item1Button, hud->getItem2Button(), hud->getItem3Button(), hud->getItem4Button()};
-		for (auto btn : buttons)
-		{
-			if (btn)
-				btn->reset();
-		}
-
-		// Buka kunci ougis (skill4 = LV2, skill5 = LV4) walaupun level belum cukup.
-		// Urutannya sama dengan saat naik level (CharacterBase::updateDataByLVOnly).
-		if (player)
-		{
-			if (hud->skill4Button && hud->skill4Button->lockLabel1)
-			{
-				hud->setCKRLose(false);
-				gameLayer->removeOugisMark(1);
-			}
-			if (hud->skill5Button && hud->skill5Button->lockLabel1)
-			{
-				hud->setCKRLose(true);
-				gameLayer->removeOugisMark(2);
-			}
-			player->_isCanOugis1 = true;
-			player->_isCanOugis2 = true;
-		}
-	}
-
-	if (cdLabel)
-		cdLabel->setColor(ActionButton::s_cooldownOn ? kAIOn : kAIOff);
-}
-
-// UnlimitedCoins aktif    -> coin disimpan lalu diset 1.000.000
-// UnlimitedCoins nonaktif -> coin dikembalikan ke nilai sebelum diaktifkan
-void PauseLayer::onUnlimitedCoins(Ref *sender)
-{
-	auto gameLayer = getGameLayer();
-	auto player = gameLayer->currentPlayer;
-	if (!player)
-		return;
-
-	auto hud = gameLayer->getHudLayer();
-
-	if (!HudLayer::s_unlimitedCoins)
-	{
-		HudLayer::s_savedCoin = player->getCoin();
-		HudLayer::s_unlimitedCoins = true;
-		player->setCoin(1000000);
-		hud->coinLabel->setString(to_cstr(1000000));
-	}
-	else
-	{
-		HudLayer::s_unlimitedCoins = false;
-		player->setCoin(HudLayer::s_savedCoin);
-		hud->coinLabel->setString(to_cstr((int)HudLayer::s_savedCoin));
-	}
-
-	if (ucLabel)
-		ucLabel->setColor(HudLayer::s_unlimitedCoins ? kAIOn : kAIOff);
 }
 
 void PauseLayer::onResume(Ref *sender)

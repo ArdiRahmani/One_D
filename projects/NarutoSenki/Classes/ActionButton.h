@@ -23,8 +23,8 @@ public:
 	bool _isColdChanged;
 	bool _isFileIcon; // true: ikon dimuat dari file (Img/UI/<Hero>_skillN.png), bukan plist -> tidak boleh di batch node UI.png
 
-	// Toggle Cooldown (menu Pause). true = cooldown normal, false = skill1-3 dan item tanpa cooldown.
-	static bool s_cooldownOn;
+	// true bila tombol ini diset "tanpa cooldown" dari Mode Menu (lihat HudLayer::s_noCD).
+	bool isNoCD();
 
 	bool init(const string &szImage);
 	bool isCanClick();

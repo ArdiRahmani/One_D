@@ -383,7 +383,7 @@ public:
 	void				disableDebuff(float dt);
 
 	// Cooldown skill: 0 untuk player bila toggle Cooldown (menu Pause) nonaktif
-	uint32_t			skillCDValue(uint32_t cd);
+	uint32_t			skillCDValue(uint32_t cd, int skillIdx); // skillIdx: 1-3 (skill01-03)
 	void				enableSkill1(float dt);
 	void				enableSkill2(float dt);
 	void				enableSkill3(float dt);

@@ -328,7 +328,7 @@ void Monster::dealloc()
 	{
 		_master->_isCanSkill1 = false;
 		_master->setActionResume();
-		_master->scheduleOnce(schedule_selector(CharacterBase::enableSkill1), _master->skillCDValue(_sAttackCD1));
+		_master->scheduleOnce(schedule_selector(CharacterBase::enableSkill1), _master->skillCDValue(_sAttackCD1, 1));
 
 		if (_master->isPlayer())
 		{

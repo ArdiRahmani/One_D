@@ -4290,7 +4290,7 @@ void CharacterBase::sAttack(ABType type)
 			}
 			_isCanSkill1 = false;
 
-			scheduleOnce(schedule_selector(CharacterBase::enableSkill1), skillCDValue(_sAttackCD1));
+			scheduleOnce(schedule_selector(CharacterBase::enableSkill1), skillCDValue(_sAttackCD1, 1));
 			break;
 		case SKILL2:
 			if (_isCanSkill2)
@@ -4306,7 +4306,7 @@ void CharacterBase::sAttack(ABType type)
 
 			_isCanSkill2 = false;
 
-			scheduleOnce(schedule_selector(CharacterBase::enableSkill2), skillCDValue(_sAttackCD2));
+			scheduleOnce(schedule_selector(CharacterBase::enableSkill2), skillCDValue(_sAttackCD2, 2));
 
 			break;
 		case SKILL3:
@@ -4322,7 +4322,7 @@ void CharacterBase::sAttack(ABType type)
 			}
 			_isCanSkill3 = false;
 
-			scheduleOnce(schedule_selector(CharacterBase::enableSkill3), skillCDValue(_sAttackCD3));
+			scheduleOnce(schedule_selector(CharacterBase::enableSkill3), skillCDValue(_sAttackCD3, 3));
 			break;
 		default:
 			break;
@@ -5767,9 +5767,9 @@ void CharacterBase::enableItem1(float dt)
 	_isCanItem1 = true;
 }
 
-uint32_t CharacterBase::skillCDValue(uint32_t cd)
+uint32_t CharacterBase::skillCDValue(uint32_t cd, int skillIdx)
 {
-	return (isPlayer() && !ActionButton::s_cooldownOn) ? 0 : cd;
+	return (isPlayer() && HudLayer::s_noCD[skillIdx - 1]) ? 0 : cd;
 }
 
 void CharacterBase::enableSkill1(float dt)

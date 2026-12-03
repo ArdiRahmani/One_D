@@ -132,13 +132,28 @@ public:
 
 	void costCKR(uint32_t value, bool isCKR2);
 	void setCoin(const char *value);
-	// Toggle UnlimitedCoins (menu Pause): coin diset 1.000.000, saat dimatikan kembali ke nilai sebelum diaktifkan.
-	static bool s_unlimitedCoins;
+	// ---- Mode Menu (tombol Img/ModeMenu.png) ----
+	// Coins: 0 = mati, selain itu = coin diset ke nilai ini (coin awal disimpan di s_savedCoin).
+	static uint32_t s_coinPreset;
 	static uint32_t s_savedCoin;
-	// Toggle GodMode (menu Pause): HP & MaxHP diset 2.000.000, saat dimatikan kembali ke nilai sebelum diaktifkan.
-	static bool s_godMode;
+	// AI Mode: -1 = mati, selain itu = detik pemain tidak bermain sebelum AI mengambil alih (0 = langsung).
+	static int s_aiDelay;
+	// Hp/Mp: 0 = mati, selain itu = HP & MaxHP diset ke nilai ini (nilai awal disimpan).
+	static uint32_t s_hpPreset;
 	static uint32_t s_savedHP;
 	static uint32_t s_savedMaxHP;
+	// Cooldown: indeks 0-4 = skill01-05, 5-8 = item1-4. true = tanpa cooldown.
+	static bool s_noCD[9];
+
+	static void applyCoins(uint32_t preset);
+	static void applyHpMp(uint32_t preset);
+	static void applyAIDelay(int delay);
+	static void applyNoCD(int idx, bool on);
+
+	void onModeMenuClick(Ref *sender);
+	void closeModeMenu();
+	void updateAutoAI(float dt);
+	void onPlayerInput();
 	bool offCoin(const char *value);
 
 	bool init();
@@ -166,6 +181,12 @@ private:
 	void onExit();
 
 	bool _isInitPlayerHud = false;
+	Layer *_modeMenuLayer = nullptr;
+	float _idleTime = 0;
+	bool _joyHeld = false;
+	bool _atkHeld = false;
+	bool _autoAIOn = false;
+	void disableAutoAI();
 	vector<ReportData> _reportListArray;
 	vector<MiniIcon *> _towerIconArray;
 };
