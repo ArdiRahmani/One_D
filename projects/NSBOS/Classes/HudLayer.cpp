@@ -3,6 +3,7 @@
 #include "HudLayer.h"
 #include "MyUtils/CCShake.h"
 #include "UI/ModeMenuLayer.hpp"
+#include "UI/ScoreBoardLayer.hpp"
 
 MiniIcon::MiniIcon()
 {
@@ -150,8 +151,6 @@ void HudLayer::onExit()
 
 int HudLayer::s_aiDelay = -1;
 uint32_t HudLayer::s_hpPreset = 0;
-uint32_t HudLayer::s_savedHP = 0;
-uint32_t HudLayer::s_savedMaxHP = 0;
 bool HudLayer::s_noCD[9] = {false, false, false, false, false, false, false, false, false};
 
 bool HudLayer::init()
@@ -161,8 +160,6 @@ bool HudLayer::init()
 	// Semua fitur Mode Menu selalu mati di awal game
 	s_aiDelay = -1;
 	s_hpPreset = 0;
-	s_savedHP = 0;
-	s_savedMaxHP = 0;
 	for (auto &b : s_noCD)
 		b = false;
 
@@ -327,6 +324,19 @@ void HudLayer::initHeroInterface()
 	hengLabel->setPosition(Vec2(winWidth - 37, KonoLabel->getPositionY() + 2));
 	addChild(hengLabel, 5000);
 
+	// Tap angka total kill "Konoha : Akatsuki" -> papan skor (list Konoha & Akatsuki beserta isinya).
+	{
+		// Angka bisa memanjang saat skor bertambah (Konoha ke kiri, Akatsuki ke kanan), jadi area dilebarkan.
+		const CCRect a = KonoLabel->boundingBox(), b = AkaLabel->boundingBox(), c = hengLabel->boundingBox();
+		const float minX = std::min(a.getMinX(), std::min(b.getMinX(), c.getMinX())) - 30.0f;
+		const float maxX = std::max(a.getMaxX(), std::max(b.getMaxX(), c.getMaxX())) + 30.0f;
+		const float minY = std::min(a.getMinY(), std::min(b.getMinY(), c.getMinY())) - 8.0f;
+		const float maxY = std::max(a.getMaxY(), std::max(b.getMaxY(), c.getMaxY())) + 8.0f;
+		const CCRect r(minX, minY, maxX - minX, maxY - minY);
+		if (auto tap = ScoreTapArea::create(r, [this]() { onScoreBoardClick(); }))
+			addChild(tap, 5000);
+	}
+
 	// Tombol Mode Menu (Img/ModeMenu.png / Img/ModMenu.png) di bawah skor total kill Konoha : Akatsuki, bisa digeser.
 	// Kalau gambarnya tidak ditemukan, dipakai tombol teks "MODE" supaya menu tetap bisa dibuka.
 	{
@@ -337,7 +347,7 @@ void HudLayer::initHeroInterface()
 {
     modeNode = Sprite::create(path);
     if (modeNode)
-        modeNode->runAction(RepeatForever::create(RotateBy::create(1.0f, -360.0f)));
+        modeNode->runAction(RepeatForever::create(RotateBy::create(2.0f, -360.0f)));
 }
 		if (!modeNode)
 		{
@@ -351,7 +361,7 @@ void HudLayer::initHeroInterface()
 		auto modeBtn = ModeMenuDragButton::create(modeNode, modeScale, [this]() { onModeMenuClick(nullptr); });
 		// Posisi awal: tengah baris kill, di bawah baris itu (kalau belum pernah digeser).
 		// Baris kill: x = winWidth-114 .. winWidth-32, y = winHeight-46 .. kira-kira winHeight-66.
-		modeBtn->restoreOr(Vec2(winWidth - 73, winHeight - 72 - modeBtn->getContentSize().height * modeScale / 2));
+		modeBtn->restoreOr(Vec2(winWidth - 73, winHeight - 100 - modeBtn->getContentSize().height * modeScale / 2));
 		addChild(modeBtn, 5000);
 	}
 	schedule(schedule_selector(HudLayer::updateAutoAI), 0.1f);
@@ -1711,6 +1721,28 @@ void HudLayer::closeModeMenu()
 	layer->runAction(CallFunc::create([layer]() { layer->removeFromParent(); }));
 }
 
+void HudLayer::onScoreBoardClick()
+{
+	if (_scoreBoardLayer)
+	{
+		closeScoreBoard();
+		return;
+	}
+	_scoreBoardLayer = ScoreBoardLayer::create(this);
+	if (_scoreBoardLayer)
+		addChild(_scoreBoardLayer, 20000);
+}
+
+void HudLayer::closeScoreBoard()
+{
+	if (!_scoreBoardLayer)
+		return;
+	auto layer = _scoreBoardLayer;
+	_scoreBoardLayer = nullptr;
+	// dilepas di frame berikutnya supaya aman dipanggil dari dalam callback sentuhnya sendiri
+	layer->runAction(CallFunc::create([layer]() { layer->removeFromParent(); }));
+}
+
 void HudLayer::addCoins(uint32_t amount)
 {
 	auto gameLayer = getGameLayer();
@@ -1722,38 +1754,21 @@ void HudLayer::addCoins(uint32_t amount)
 	gameLayer->getHudLayer()->coinLabel->setString(to_cstr((int)player->getCoin()));
 }
 
-void HudLayer::applyHpMp(uint32_t preset)
+// GodMode: Ya -> HP pemain saat ini dikunci (tidak bisa berkurang); Tidak -> HP normal lagi.
+void HudLayer::applyGodMode(bool on)
 {
-	auto gameLayer = getGameLayer();
-	auto player = gameLayer->currentPlayer;
-	if (!player)
-		return;
-
-	if (preset == 0)
+	if (!on)
 	{
-		// Matikan kunci DULU, kalau tidak nilai awal akan ditahan oleh kunci HP.
-		const bool wasOn = s_hpPreset != 0;
 		s_hpPreset = 0;
-		if (wasOn)
-		{
-			player->setMaxHPValue(s_savedMaxHP, false);
-			player->setHPValue(s_savedHP, false);
-		}
-	}
-	else
-	{
-		if (s_hpPreset == 0)
-		{
-			s_savedHP = player->getHP();
-			s_savedMaxHP = player->getMaxHP();
-		}
-		s_hpPreset = preset; // kunci dipasang sebelum set nilai
-		player->setMaxHPValue(preset, false);
-		player->setHPValue(preset, false);
+		return;
 	}
 
-	player->updateHpBar();
-	gameLayer->setHPLose(player->getHpPercent());
+	auto gameLayer = getGameLayer();
+	auto player = gameLayer ? gameLayer->currentPlayer : nullptr;
+	if (!player || s_hpPreset != 0)
+		return; // sudah menyala: tetap pakai nilai HP saat pertama dinyalakan
+
+	s_hpPreset = player->getHP() > 0 ? player->getHP() : 1;
 }
 
 void HudLayer::disableAutoAI()

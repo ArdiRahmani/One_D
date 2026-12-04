@@ -135,21 +135,23 @@ public:
 	// ---- Mode Menu (tombol Img/ModeMenu.png) ----
 	// AI Mode: -1 = mati, selain itu = detik pemain tidak bermain sebelum AI mengambil alih (0 = langsung).
 	static int s_aiDelay;
-	// Hp: 0 = mati, selain itu = HP & MaxHP dikunci di nilai ini (tidak bisa berkurang; nilai awal disimpan).
+	// GodMode: 0 = Tidak (HP normal), selain itu = Ya; nilainya HP pemain saat GodMode dinyalakan,
+	// dan HP pemain tidak akan turun di bawah nilai ini.
 	static uint32_t s_hpPreset;
-	static uint32_t s_savedHP;
-	static uint32_t s_savedMaxHP;
 	// Cooldown: indeks 0-4 = skill01-05, 5-8 = item1-4. true = tanpa cooldown.
 	static bool s_noCD[9];
 
 	// Coins: setiap ditekan, coin pemain DITAMBAH sebesar amount (bukan di-set / di-reset).
 	static void addCoins(uint32_t amount);
-	static void applyHpMp(uint32_t preset);
+	static void applyGodMode(bool on);
 	static void applyAIDelay(int delay);
 	static void applyNoCD(int idx, bool on);
 
 	void onModeMenuClick(Ref *sender);
 	void closeModeMenu();
+	// Papan skor: tap angka total kill Konoha : Akatsuki -> list Konoha & Akatsuki beserta isinya.
+	void onScoreBoardClick();
+	void closeScoreBoard();
 	void updateAutoAI(float dt);
 	void onPlayerInput();
 	bool offCoin(const char *value);
@@ -180,6 +182,7 @@ private:
 
 	bool _isInitPlayerHud = false;
 	Layer *_modeMenuLayer = nullptr;
+	Layer *_scoreBoardLayer = nullptr;
 	float _idleTime = 0;
 	bool _joyHeld = false;
 	bool _atkHeld = false;
