@@ -159,7 +159,8 @@ private:
 //
 //  - Coins    : tap nilai -> coin pemain DITAMBAH sebesar nilai (teks berkedip putih sebentar, lalu kembali abu-abu).
 //  - AI Mode  : tap nilai -> aktif/nonaktif (putih = aktif, abu-abu = nonaktif).
-//  - Hp       : tap nilai -> HP & MaxHP dikunci di nilai itu (tidak bisa berkurang) selama putih.
+//  - GodMode  : pilihan Ya / Tidak (tanpa toggle, cukup pakai panah). Ya -> HP saat ini dikunci dan tidak berkurang;
+//               Tidak -> HP normal kembali.
 //  - Cooldown : tap nilai -> tombol skill/item yang dipilih jadi tanpa cooldown (putih = aktif).
 //  - Panah    : ganti nilai (loop). Kalau fitur sedang aktif, nilai baru langsung dipakai.
 // Header-only supaya tidak perlu mengubah file build.
@@ -178,7 +179,7 @@ public:
 	struct Sel
 	{
 		Group group;
-		vector<pair<string, int>> items; // coin/hp: nilai preset, ai: detik, cd: indeks tombol (0-8)
+		vector<pair<string, int>> items; // coin: nilai preset, ai: detik, godmode: 0 = Tidak / 1 = Ya, cd: indeks tombol (0-8)
 		int idx = 0;
 		vector<CCLabelTTF *> labels;		  // 8 bayangan hitam + 1 teks utama (yang terakhir)
 		CCRect leftRect, rightRect, textRect; // area sentuh (koordinat layer)
@@ -394,7 +395,7 @@ private:
 		const vector<Row> rows = {
 			{" Coins ", GCoin, kCoinHp},
 			{" AI Mode ", GAI, {{"0s", 0}, {"3s", 3}, {"5s", 5}, {"10s", 10}, {"15s", 15}, {"20s", 20}}},
-			{" Hp ", GHp, {{"5k", 5000}, {"10k", 10000}, {"15k", 15000}, {"20k", 20000}, {"25k", 25000}, {"30k", 30000}}},
+			{" GodMode ", GHp, {{"Tidak", 0}, {"Ya", 1}}},
 			{" Cooldown ", GCD, {{"Skill1", 0}, {"Skill2", 1}, {"Skill3", 2}, {"Skill4", 3}, {"Skill5", 4}, {"Item1", 5}, {"Item2", 6}, {"Item3", 7}, {"Item4", 8}}},
 		};
 
@@ -521,6 +522,8 @@ private:
 	// Nilai awal selector: ikut nilai fitur yang sedang aktif kalau ada.
 	int initialIndex(const Sel &s)
 	{
+		if (s.group == GHp)
+			return HudLayer::s_hpPreset != 0 ? 1 : 0; // "Ya" kalau GodMode sedang menyala
 		for (size_t i = 0; i < s.items.size(); ++i)
 			if (isValueActive(s.group, s.items[i].second))
 				return (int)i;
@@ -537,7 +540,7 @@ private:
 		case GAI:
 			return HudLayer::s_aiDelay == v;
 		case GHp:
-			return HudLayer::s_hpPreset == (uint32_t)v;
+			return v == 1 && HudLayer::s_hpPreset != 0; // hanya pilihan "Ya" yang putih
 		case GCD:
 			return HudLayer::s_noCD[v];
 		}
@@ -553,8 +556,6 @@ private:
 		{
 		case GAI:
 			return HudLayer::s_aiDelay >= 0;
-		case GHp:
-			return HudLayer::s_hpPreset != 0;
 		default:
 			return false; // Coins: aksi sekali tekan; Cooldown: panah hanya memilih tombol
 		}
@@ -567,17 +568,20 @@ private:
 	}
 
 	// Panah ditekan: kalau fitur sedang menyala, nilai baru langsung dipakai.
+	// GodMode: pilihan Ya/Tidak langsung diterapkan begitu panah ditekan.
 	void onChangeValue(const Sel &s)
 	{
+		if (s.group == GHp)
+		{
+			HudLayer::applyGodMode(s.value() == 1);
+			return;
+		}
 		if (!isGroupOn(s))
 			return;
 		switch (s.group)
 		{
 		case GAI:
 			HudLayer::applyAIDelay(s.value());
-			break;
-		case GHp:
-			HudLayer::applyHpMp((uint32_t)s.value());
 			break;
 		default:
 			break;
@@ -597,8 +601,7 @@ private:
 			HudLayer::applyAIDelay(active ? -1 : s.value());
 			break;
 		case GHp:
-			HudLayer::applyHpMp(active ? 0 : (uint32_t)s.value());
-			break;
+			break; // GodMode bukan toggle: diganti lewat panah kiri/kanan saja
 		case GCD:
 			HudLayer::applyNoCD(s.value(), !active);
 			break;
