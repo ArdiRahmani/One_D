@@ -5,7 +5,7 @@ on:
   push:
     branches: [ main ]
     paths:
-      - 'projects/NarutoSenki/**'
+      - 'projects/NSBOS/**'
       - 'cocos2dx/**'
       - 'CocosDenshion/**'
       - 'extensions/**'
@@ -45,7 +45,7 @@ jobs:
           sdkmanager "platforms;android-31" "build-tools;31.0.0" "platform-tools" "ndk;21.4.7075529"
 
       - name: Point Gradle at NDK r21e
-        working-directory: projects/NarutoSenki/proj.android-studio
+        working-directory: projects/NSBOS/proj.android-studio
         run: |
           echo "ndk.dir=$ANDROID_HOME/ndk/21.4.7075529" >> local.properties
           echo "sdk.dir=$ANDROID_HOME" >> local.properties
@@ -57,11 +57,11 @@ jobs:
           java-version: '8'
 
       - name: Grant execute to gradlew
-        working-directory: projects/NarutoSenki/proj.android-studio
+        working-directory: projects/NSBOS/proj.android-studio
         run: chmod +x gradlew
 
       - name: assembleDebug
-        working-directory: projects/NarutoSenki/proj.android-studio
+        working-directory: projects/NSBOS/proj.android-studio
         run: ./gradlew assembleDebug --stacktrace --info
 
       - name: Locate APK
@@ -72,7 +72,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: NarutoSenki
+          name: NSBOS
           path: '**/*.apk'
 
       - name: Upload build logs on failure
@@ -81,5 +81,5 @@ jobs:
         with:
           name: build-logs
           path: |
-            projects/NarutoSenki/**
-            projects/NarutoSenki/**/build.log
+            projects/NSBOS/**
+            projects/NSBOS/**/build.log

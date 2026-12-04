@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build LuaJIT as a static archive for the macOS NarutoSenki Xcode target.
+# Build LuaJIT as a static archive for the macOS NSBOS Xcode target.
 # Expects LuaJIT sources at scripting/lua/luajit/LuaJIT (clone from https://github.com/LuaJIT/LuaJIT)
 set -euo pipefail
 
