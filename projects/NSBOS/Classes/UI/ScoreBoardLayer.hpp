@@ -156,7 +156,7 @@ private:
 			const bool konoha = hero->isKonohaGroup();
 			const float posX = konoha ? _konohaX : _akatsukiX;
 			// baris pertama sama seperti Result: 126 di atas dasar list, tiap baris turun 25
-			const float posY = _listY + 126 - (konoha ? konohaIndex++ : akatsukiIndex++) * 25;
+			const float posY = _listY + 136 - (konoha ? konohaIndex++ : akatsukiIndex++) * 25;
 
 			auto avatar = createIconFileSprite(IconRegistry::Small, hero->getName());
 			avatar->setAnchorPoint(Vec2(0, 0));
