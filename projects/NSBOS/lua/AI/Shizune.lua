@@ -1,4 +1,3 @@
-
 --
 -- AI Shizune versi Lua (port 1:1 dari Classes/Core/Shinobi/Shizune.hpp)
 --
@@ -16,11 +15,12 @@
 --   * Efek heal Shizune (CharacterBase::healBuff) di C++ dicek per NAMA unit (Tsunade/Shizune), jadi
 --     untuk unit lain selain "Shizune" efek itu tidak ikut aktif.
 --
+
 local abs = math.abs
 
 local Shizune = {}
 
--- setara  void Shizune::perform()
+-- setara void Shizune::perform()
 function Shizune.perform(self)
     self:clearTarget()
     self:findHeroHalf()
@@ -32,6 +32,7 @@ function Shizune.perform(self)
     end
 
     local target = self:target()
+
     if target and (self.battleCondiction >= 0 or self.canOugis1 or self.canOugis2) then
         local sx, sy = self:distance()
 
@@ -63,6 +64,19 @@ function Shizune.perform(self)
                     return
                 end
 
+                self:changeSide(sx, sy)
+                self:attack('OUGIS1')
+                return
+
+            elseif self.canSkill1 and not self.isControlled and target.def < 5000
+                and self.skillChangeBuffValue == 0 then
+
+                if abs(sx) > 256 or abs(sy) > 64 then
+                    self:changeSide(sx, sy)
+                    self:attack('SKILL1')
+                    return
+                end
+
             elseif self.canSkill2 and not self.isControlled and target.def < 5000
                 and self.skillChangeBuffValue == 0 then
 
@@ -87,16 +101,6 @@ function Shizune.perform(self)
                 else
                     self:idle()
                 end
-                return
-
-            elseif self.canSkill1 and not self.isControlled and target.def < 5000
-                and self.skillChangeBuffValue == 0 then
-
-                if abs(sx) > 128 or abs(sy) > 64 then
-                    self:changeSide(sx, sy)
-                    self:attack('SKILL1')
-                    return
-                end
 
                 if abs(sx) < 128 then
                     if (abs(sx) > 64 or abs(sy) > 32)
@@ -109,7 +113,8 @@ function Shizune.perform(self)
                     end
                 end
 
-                if self.hpPercent < 0.9 and self.canSkill3 and self.skillChangeBuffValue == 0 and target.def < 5000 then
+                if self.hpPercent < 0.9 and self.canSkill3
+                    and self.skillChangeBuffValue == 0 and target.def < 5000 then
                     self:changeSide(sx, sy)
                     self:attack('SKILL3')
                 else
@@ -122,11 +127,13 @@ function Shizune.perform(self)
     end
 
     self:clearTarget()
+
     if self:notFindFlogHalf() then
         self:findTowerHalf()
     end
 
     target = self:target()
+
     if target then
         local sx, sy = self:distance()
 
@@ -139,17 +146,21 @@ function Shizune.perform(self)
             if self.canSkill3 and self.hpPercent < 0.9 then
                 self:changeSide(sx, sy)
                 self:attack('SKILL3')
+
             elseif target.isFlog and self.canSkill1 then
                 self:changeSide(sx, sy)
                 self:attack('SKILL1')
+
             elseif target.isTower and self.canSkill2 and self.skillChangeBuffValue == 0 then
                 self:changeSide(sx, sy)
                 self:attack('SKILL2')
+
             else
                 self:changeSide(sx, sy)
                 self:attack('NAttack')
             end
         end
+
         return
     end
 
