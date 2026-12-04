@@ -1,3 +1,4 @@
+
 --
 -- AI Shizune versi Lua (port 1:1 dari Classes/Core/Shinobi/Shizune.hpp)
 --
@@ -21,10 +22,10 @@ local Shizune = {}
 
 -- setara  void Shizune::perform()
 function Shizune.perform(self)
-    self:clearTarget()                    -- _mainTarget = nullptr
+    self:clearTarget()
     self:findHeroHalf()
 
-    self:tryBuyGear('Gear00', 'Gear04', 'Gear08')
+    self:tryBuyGear('Gear03', 'Gear05', 'Gear07')
 
     if self:needBackToTowerToRestoreHP() then
         return
@@ -32,12 +33,13 @@ function Shizune.perform(self)
 
     local target = self:target()
     if target and (self.battleCondiction >= 0 or self.canOugis1 or self.canOugis2) then
-        local sx, sy = self:distance()    -- getDistanceToTarget()
+        local sx, sy = self:distance()
 
         if self.isFreeState then
             if self.canOugis2 and not self.isControlled and self.isOugis2Game
                 and self.skillChangeBuffValue == 0 and target.def < 5000 and not target.isArmored
                 and target.state ~= 'KNOCKDOWN' and not target.isSticking then
+
                 if abs(sx) > 48 or abs(sy) > 16 then
                     if self.canGear00 then
                         self:useGear('Gear00')
@@ -52,6 +54,7 @@ function Shizune.perform(self)
 
             elseif self.canOugis1 and not self.isControlled and target.def < 5000
                 and self.skillChangeBuffValue == 0 then
+
                 if abs(sx) > 48 or abs(sy) > 16 then
                     if self.canGear00 then
                         self:useGear('Gear00')
@@ -60,8 +63,9 @@ function Shizune.perform(self)
                     return
                 end
 
-            elseif self.canSkill1 and not self.isControlled and target.def < 5000
+            elseif self.canSkill2 and not self.isControlled and target.def < 5000
                 and self.skillChangeBuffValue == 0 then
+
                 if abs(sx) > 48 or abs(sy) > 16 then
                     if self.canGear00 then
                         self:useGear('Gear00')
@@ -71,12 +75,13 @@ function Shizune.perform(self)
                 end
 
                 self:changeSide(sx, sy)
-                self:attack('SKILL1')
+                self:attack('SKILL2')
                 return
 
             elseif self.enemyCombatPoint > self.friendCombatPoint
                 and abs(self.enemyCombatPoint - self.friendCombatPoint) > 3000
                 and not self.isHealing and not self.isControlled then
+
                 if abs(sx) < 160 then
                     self:stepBack2()
                 else
@@ -84,22 +89,29 @@ function Shizune.perform(self)
                 end
                 return
 
-            elseif self.hpPercent < 0.9 and self.canSkill3 then
-                self:attack('SKILL3')
-                return
+            elseif self.canSkill1 and not self.isControlled and target.def < 5000
+                and self.skillChangeBuffValue == 0 then
 
-            elseif abs(sx) < 128 then
-                if (abs(sx) > 64 or abs(sy) > 32) and (not self.canSkill2 or target.def < 5000) then
-                    self:walk(sx, sy)
-                    return
-                elseif abs(sx) > 32 or abs(sy) > 32 then
-                    self:walk(sx, sy)
+                if abs(sx) > 128 or abs(sy) > 64 then
+                    self:changeSide(sx, sy)
+                    self:attack('SKILL1')
                     return
                 end
 
-                if self.canSkill2 and self.skillChangeBuffValue == 0 and target.def < 5000 then
+                if abs(sx) < 128 then
+                    if (abs(sx) > 64 or abs(sy) > 32)
+                        and (not self.canSkill2 or target.def < 5000) then
+                        self:walk(sx, sy)
+                        return
+                    elseif abs(sx) > 32 or abs(sy) > 32 then
+                        self:walk(sx, sy)
+                        return
+                    end
+                end
+
+                if self.hpPercent < 0.9 and self.canSkill3 and self.skillChangeBuffValue == 0 and target.def < 5000 then
                     self:changeSide(sx, sy)
-                    self:attack('SKILL2')
+                    self:attack('SKILL3')
                 else
                     self:changeSide(sx, sy)
                     self:attack('NAttack')
@@ -122,7 +134,6 @@ function Shizune.perform(self)
             self:walk(sx, sy)
             return
         end
-
 
         if self.isFreeState then
             if self.canSkill3 and self.hpPercent < 0.9 then

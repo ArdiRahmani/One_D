@@ -26,16 +26,16 @@ function KabutoSC.perform(self)
     self:findHeroHalf()
 
     self:tryUseGear6()
-    self:tryBuyGear('Gear06', 'Gear07', 'Gear08', 'Gear05')
+    self:tryBuyGear('Gear06', 'Gear07', 'Gear08')
 
     if self:needBackToTowerToRestoreHP() or self:needBackToDefendTower() then
         return
     end
 
     -- kugutsu apa saja yang sedang hidup (setara loop _monsterArray)
-    local isFound1 = self:hasMonster('Karasu')
-    local isFound2 = self:hasMonster('Sanshouuo')
-    local isFound3 = self:hasMonster('Saso')
+    local isFound1 = self:hasMonster('EdoTensei1')
+    local isFound2 = self:hasMonster('EdoTensei2')
+    local isFound3 = self:hasMonster('EdoTensei3')
 
     local target = self:target()
     if target and target.isNotFlog then
@@ -168,7 +168,7 @@ function KabutoSC.createClone(self, cloneTime)
     local clone
 
     -- jarak spawn dari KabutoSC (px, default 32): hanya EdoTensei1 yang 16; EdoTensei2/3 tetap 32
-    self:setCloneOffset(90)    
+    self:setCloneOffset(80)    
     if cloneTime == 0 then
         clone = self:createKugutsu('EdoTensei1')
     elseif cloneTime == 1 then

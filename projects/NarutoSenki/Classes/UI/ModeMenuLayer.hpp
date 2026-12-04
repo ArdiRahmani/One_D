@@ -390,12 +390,12 @@ private:
 			Group group;
 			vector<pair<string, int>> items;
 		};
-		const vector<pair<string, int>> kCoinHp = {{"100k", 100000}, {"200k", 200000}, {"300k", 300000}, {"400k", 400000}, {"500k", 500000}};
+		const vector<pair<string, int>> kCoinHp = {{" 1k ", 1000}, {" 2k ", 2000}, {" 3k ", 3000}, {" 4k ", 4000}, {" 5k ", 5000}};
 		const vector<Row> rows = {
-			{"Coins", GCoin, kCoinHp},
-			{"AI Mode", GAI, {{"0s", 0}, {"3s", 3}, {"5s", 5}, {"10s", 10}, {"15s", 15}, {"20s", 20}}},
-			{"Hp", GHp, kCoinHp},
-			{"Cooldown", GCD, {{"Skill1", 0}, {"Skill2", 1}, {"Skill3", 2}, {"Skill4", 3}, {"Skill5", 4}, {"Item1", 5}, {"Item2", 6}, {"Item3", 7}, {"Item4", 8}}},
+			{" Coins ", GCoin, kCoinHp},
+			{" AI Mode ", GAI, {{"0s", 0}, {"3s", 3}, {"5s", 5}, {"10s", 10}, {"15s", 15}, {"20s", 20}}},
+			{" Hp ", GHp, {{"5k", 5000}, {"10k", 10000}, {"15k", 15000}, {"20k", 20000}, {"25k", 25000}, {"30k", 30000}}},
+			{" Cooldown ", GCD, {{"Skill1", 0}, {"Skill2", 1}, {"Skill3", 2}, {"Skill4", 3}, {"Skill5", 4}, {"Item1", 5}, {"Item2", 6}, {"Item3", 7}, {"Item4", 8}}},
 		};
 
 		// Font nilai: kalau file font tidak ada, pakai font cadangan.
