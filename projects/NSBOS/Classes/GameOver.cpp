@@ -114,13 +114,13 @@ void GameOver::listResult()
 	// KONOHA LIST BG - KIRI
 	auto list_bg_konoha = Sprite::createWithSpriteFrameName("list_bg.png");
 	list_bg_konoha->setAnchorPoint(Vec2(0, 0));
-	list_bg_konoha->setPosition(Vec2(konohaX, bgBottom + 65));
+	list_bg_konoha->setPosition(Vec2(konohaX, bgBottom + 50));
 	addChild(list_bg_konoha, 5);
 
 	// AKATSUKI LIST BG - KANAN
 	auto list_bg_akatsuki = Sprite::createWithSpriteFrameName("list_bg.png");
 	list_bg_akatsuki->setAnchorPoint(Vec2(0, 0));
-	list_bg_akatsuki->setPosition(Vec2(akatsukiX, bgBottom + 65));
+	list_bg_akatsuki->setPosition(Vec2(akatsukiX, bgBottom + 50));
 	addChild(list_bg_akatsuki, 5);
 
 	int _hour = getGameLayer()->_minute / 60;
