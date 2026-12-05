@@ -158,10 +158,14 @@ private:
 //     Judul      [<]   nilai   [>]
 //
 //  - Coins    : tap nilai -> coin pemain DITAMBAH sebesar nilai (teks berkedip putih sebentar, lalu kembali abu-abu).
+//               Tap JUDUL: Coins (hanya pemain) <-> Coins2 (pemain + setiap rekan tim mendapat coin sebesar nilai).
 //  - AI Mode  : tap nilai -> aktif/nonaktif (putih = aktif, abu-abu = nonaktif).
-//  - GodMode  : pilihan Ya / Tidak (tanpa toggle, cukup pakai panah). Ya -> HP saat ini dikunci dan tidak berkurang;
-//               Tidak -> HP normal kembali.
+//               0s-15s = pemain diambil alih AI setelah diam sekian detik.
+//               Enemy1-5 / Team1-4 (rekan tanpa pemain) = tap untuk menghidupkan/mematikan AI hero ke-N di tim lawan / tim sendiri (putih = AI hidup, abu-abu = AI mati).
+//  - GodMode  : tap nilai -> aktif/nonaktif (putih = aktif). Aktif -> HP saat ini dikunci dan tidak berkurang.
+//               Tap JUDUL: GodMode (hanya pemain) <-> GodMode2 (pemain + rekan tim).
 //  - Cooldown : tap nilai -> tombol skill/item yang dipilih jadi tanpa cooldown (putih = aktif).
+//               Tap JUDUL: Cooldown (hanya pemain) <-> Cooldown2 (pemain + rekan tim; skill01-05 & item1-4).
 //  - Panah    : ganti nilai (loop). Kalau fitur sedang aktif, nilai baru langsung dipakai.
 // Header-only supaya tidak perlu mengubah file build.
 class ModeMenuLayer : public Layer
@@ -183,6 +187,8 @@ public:
 		int idx = 0;
 		vector<CCLabelTTF *> labels;		  // 8 bayangan hitam + 1 teks utama (yang terakhir)
 		CCRect leftRect, rightRect, textRect; // area sentuh (koordinat layer)
+		vector<CCLabelTTF *> titleLabels;	  // judul baris (bayangan + teks); dipakai untuk Cooldown <-> Cooldown2, GodMode <-> GodMode2
+		CCRect titleRect;					  // area sentuh judul (hanya Cooldown & GodMode)
 		int value() const { return items[idx].second; }
 	};
 
@@ -256,9 +262,24 @@ public:
 			if (step)
 			{
 				playSelectSound();
+				const int prevIdx = sel.idx;
 				sel.idx = (sel.idx + step) % n;
 				setSelText(sel);
-				onChangeValue(sel);
+				onChangeValue(sel, prevIdx);
+				refresh();
+				return;
+			}
+
+			if (isScoped(sel.group) && sel.titleRect.containsPoint(p))
+			{
+				playSelectSound();
+				if (sel.group == GCoin)
+					HudLayer::s_coinTeam = !HudLayer::s_coinTeam;
+				else if (sel.group == GCD)
+					HudLayer::setCooldownScope(!HudLayer::s_cdTeam);
+				else
+					HudLayer::setGodScope(!HudLayer::s_godTeam);
+				setTitleText(sel);
 				refresh();
 				return;
 			}
@@ -394,8 +415,8 @@ private:
 		const vector<pair<string, int>> kCoinHp = {{" 1k ", 1000}, {" 2k ", 2000}, {" 3k ", 3000}, {" 4k ", 4000}, {" 5k ", 5000}};
 		const vector<Row> rows = {
 			{" Coins ", GCoin, kCoinHp},
-			{" AI Mode ", GAI, {{"0s", 0}, {"3s", 3}, {"5s", 5}, {"10s", 10}, {"15s", 15}, {"20s", 20}}},
-			{" GodMode ", GHp, {{"Tidak", 0}, {"Ya", 1}}},
+			{" AI Mode ", GAI, {{"0s", 0}, {"3s", 3}, {"5s", 5}, {"10s", 10}, {"15s", 15}, {"Enemy1", 101}, {"Enemy2", 102}, {"Enemy3", 103}, {"Enemy4", 104}, {"Enemy5", 105}, {"Team1", 201}, {"Team2", 202}, {"Team3", 203}, {"Team4", 204}}},
+			{" GodMode ", GHp, {{"Ya", 1}}},
 			{" Cooldown ", GCD, {{"Skill1", 0}, {"Skill2", 1}, {"Skill3", 2}, {"Skill4", 3}, {"Skill5", 4}, {"Item1", 5}, {"Item2", 6}, {"Item3", 7}, {"Item4", 8}}},
 		};
 
@@ -411,7 +432,7 @@ private:
 		float headerW = 0;
 		for (auto &r : rows)
 		{
-			auto probe = CCLabelTTF::create(r.title, kHeaderFont, kHeaderSize);
+			auto probe = CCLabelTTF::create(isScoped(r.group) ? titleFor(r.group, true).c_str() : r.title, kHeaderFont, kHeaderSize);
 			headerW = std::max(headerW, probe->getContentSize().width + 4);
 		}
 
@@ -428,13 +449,25 @@ private:
 			const float y = top - step * i; // pusat vertikal baris
 
 			// judul
-			CCLabelTTF *unused = nullptr;
-			auto title = makeText(rows[i].title, kHeaderFont, kHeaderSize, kHeaderColor(), unused);
-			title->setPosition(Vec2(left, y - title->getContentSize().height / 2));
-			addChild(title, 1);
-
 			Sel sel;
 			sel.group = rows[i].group;
+			const bool scoped = isScoped(sel.group); // judul bisa ditekan: X <-> X2
+			CCLabelTTF *unused = nullptr;
+			// node dibuat dari teks terpanjang (versi "2") supaya muat; teks dirata kiri lalu diisi judul sekarang
+			auto title = makeText(scoped ? titleFor(sel.group, true).c_str() : rows[i].title, kHeaderFont, kHeaderSize, kHeaderColor(), unused, &sel.titleLabels);
+			title->setPosition(Vec2(left, y - title->getContentSize().height / 2));
+			addChild(title, 1);
+			if (scoped)
+			{
+				for (auto l : sel.titleLabels)
+				{
+					l->setPositionX(l->getPositionX() - l->getContentSize().width / 2);
+					l->setAnchorPoint(Vec2(0, 0.5f));
+				}
+				setTitleText(sel);
+				sel.titleRect = CCRect(left - 4, y - title->getContentSize().height / 2 - 4, title->getContentSize().width + 8, title->getContentSize().height + 8);
+			}
+
 			sel.items = rows[i].items;
 			sel.idx = initialIndex(sel);
 
@@ -523,9 +556,9 @@ private:
 	int initialIndex(const Sel &s)
 	{
 		if (s.group == GHp)
-			return HudLayer::s_hpPreset != 0 ? 1 : 0; // "Ya" kalau GodMode sedang menyala
+			return 0;
 		for (size_t i = 0; i < s.items.size(); ++i)
-			if (isValueActive(s.group, s.items[i].second))
+			if (!(s.group == GAI && isHeroAIValue(s.items[i].second)) && isValueActive(s.group, s.items[i].second))
 				return (int)i;
 		return 0;
 	}
@@ -538,14 +571,19 @@ private:
 		case GCoin:
 			return false;
 		case GAI:
+			if (isHeroAIValue(v))
+				return !HudLayer::isHeroAIOff(v >= 200, v % 100 - 1); // putih = AI hero itu hidup, abu-abu = dimatikan
 			return HudLayer::s_aiDelay == v;
 		case GHp:
-			return v == 1 && HudLayer::s_hpPreset != 0; // hanya pilihan "Ya" yang putih
+			return HudLayer::s_hpPreset != 0; // putih = GodMode menyala
 		case GCD:
 			return HudLayer::s_noCD[v];
 		}
 		return false;
 	}
+
+	// Nilai AI Mode >= 100: 101-105 = Enemy1-5, 201-204 = Team1-4 (matikan AI hero tersebut), sisanya = detik.
+	static bool isHeroAIValue(int v) { return v >= 100; }
 
 	bool isActive(const Sel &s) { return isValueActive(s.group, s.value()); }
 
@@ -561,6 +599,29 @@ private:
 		}
 	}
 
+	// Judul baris. team=true -> versi "2" (Cooldown2 / GodMode2 = berlaku juga untuk rekan tim).
+	// Baris yang judulnya bisa ditekan (X <-> X2): Coins, GodMode, Cooldown.
+	static bool isScoped(Group g) { return g == GCoin || g == GCD || g == GHp; }
+
+	static string titleFor(Group g, bool team)
+	{
+		if (g == GCoin)
+			return team ? " Coins2 " : " Coins ";
+		if (g == GCD)
+			return team ? " Cooldown2 " : " Cooldown ";
+		if (g == GHp)
+			return team ? " GodMode2 " : " GodMode ";
+		return "";
+	}
+
+	void setTitleText(Sel &s)
+	{
+		const bool team = s.group == GCoin ? HudLayer::s_coinTeam : s.group == GCD ? HudLayer::s_cdTeam : HudLayer::s_godTeam;
+		const string t = titleFor(s.group, team);
+		for (auto l : s.titleLabels)
+			l->setString(t.c_str());
+	}
+
 	void setSelText(Sel &s)
 	{
 		for (auto l : s.labels)
@@ -569,19 +630,15 @@ private:
 
 	// Panah ditekan: kalau fitur sedang menyala, nilai baru langsung dipakai.
 	// GodMode: pilihan Ya/Tidak langsung diterapkan begitu panah ditekan.
-	void onChangeValue(const Sel &s)
+	void onChangeValue(const Sel &s, int prevIdx)
 	{
-		if (s.group == GHp)
-		{
-			HudLayer::applyGodMode(s.value() == 1);
-			return;
-		}
-		if (!isGroupOn(s))
-			return;
 		switch (s.group)
 		{
 		case GAI:
-			HudLayer::applyAIDelay(s.value());
+			// Panah hanya memilih nilai. Kalau AI Mode (0s-15s) sedang hidup dan Anda pindah dari nilai detik itu,
+			// AI Mode dimatikan; nyalakan lagi dengan tap nilai baru. Pindah dari/ke Enemy/Team tidak mengubahnya.
+			if (isGroupOn(s) && !isHeroAIValue(s.items[prevIdx].second))
+				HudLayer::applyAIDelay(-1);
 			break;
 		default:
 			break;
@@ -598,10 +655,13 @@ private:
 			HudLayer::addCoins((uint32_t)s.value()); // tambah, bukan set
 			break;
 		case GAI:
-			HudLayer::applyAIDelay(active ? -1 : s.value());
+			if (isHeroAIValue(s.value()))
+				HudLayer::applyHeroAIOff(s.value() >= 200, s.value() % 100 - 1, active); // putih (hidup) -> dimatikan, abu-abu -> dihidupkan
+			else
+				HudLayer::applyAIDelay(active ? -1 : s.value());
 			break;
 		case GHp:
-			break; // GodMode bukan toggle: diganti lewat panah kiri/kanan saja
+			HudLayer::applyGodMode(!active); // toggle: putih = menyala, abu-abu = mati
 		case GCD:
 			HudLayer::applyNoCD(s.value(), !active);
 			break;

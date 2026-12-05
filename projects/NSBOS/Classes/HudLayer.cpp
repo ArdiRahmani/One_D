@@ -153,6 +153,10 @@ void HudLayer::onExit()
 int HudLayer::s_aiDelay = -1;
 uint32_t HudLayer::s_hpPreset = 0;
 bool HudLayer::s_noCD[9] = {false, false, false, false, false, false, false, false, false};
+bool HudLayer::s_heroAIOff[2][5] = {};
+bool HudLayer::s_cdTeam = false;
+bool HudLayer::s_godTeam = false;
+bool HudLayer::s_coinTeam = false;
 
 bool HudLayer::init()
 {
@@ -163,6 +167,12 @@ bool HudLayer::init()
 	s_hpPreset = 0;
 	for (auto &b : s_noCD)
 		b = false;
+	s_cdTeam = false;
+	s_godTeam = false;
+	s_coinTeam = false;
+	for (auto &row : s_heroAIOff)
+		for (auto &b : row)
+			b = false;
 
 	texUI = TextureCache::sharedTextureCache()->addImage("UI.png");
 	// TODO: Remove batch node when upgrading to cocos2d-x V4
@@ -1753,6 +1763,8 @@ void HudLayer::closeScoreBoard()
 	layer->runAction(CallFunc::create([layer]() { layer->removeFromParent(); }));
 }
 
+static vector<CharacterBase *> modeTeammates();
+
 void HudLayer::addCoins(uint32_t amount)
 {
 	auto gameLayer = getGameLayer();
@@ -1762,14 +1774,41 @@ void HudLayer::addCoins(uint32_t amount)
 
 	player->addCoin(amount);
 	gameLayer->getHudLayer()->coinLabel->setString(to_cstr((int)player->getCoin()));
+
+	// Coins2: setiap rekan tim juga mendapat coin sebesar amount
+	if (s_coinTeam)
+		for (auto mate : modeTeammates())
+			mate->addCoin(amount);
+}
+
+// Rekan satu tim pemain (tanpa pemain sendiri).
+static vector<CharacterBase *> modeTeammates()
+{
+	vector<CharacterBase *> out;
+	auto gameLayer = getGameLayer();
+	if (!gameLayer)
+		return out;
+	for (auto hero : gameLayer->_CharacterArray)
+		if (hero->isModeTeammate())
+			out.push_back(hero);
+	return out;
+}
+
+// GodMode2: kunci / lepas HP semua rekan tim (nilai kunci = HP mereka saat dinyalakan).
+static void applyGodTeam(bool on)
+{
+	for (auto mate : modeTeammates())
+		mate->_hpLockValue = on ? (mate->getHP() > 0 ? mate->getHP() : 1) : 0;
 }
 
 // GodMode: Ya -> HP pemain saat ini dikunci (tidak bisa berkurang); Tidak -> HP normal lagi.
+// Kalau GodMode2 (s_godTeam) aktif, rekan tim ikut dikunci.
 void HudLayer::applyGodMode(bool on)
 {
 	if (!on)
 	{
 		s_hpPreset = 0;
+		applyGodTeam(false);
 		return;
 	}
 
@@ -1779,6 +1818,68 @@ void HudLayer::applyGodMode(bool on)
 		return; // sudah menyala: tetap pakai nilai HP saat pertama dinyalakan
 
 	s_hpPreset = player->getHP() > 0 ? player->getHP() : 1;
+	if (s_godTeam)
+		applyGodTeam(true);
+}
+
+// Judul GodMode ditekan: GodMode (pemain) <-> GodMode2 (pemain + tim).
+void HudLayer::setGodScope(bool team)
+{
+	s_godTeam = team;
+	if (s_hpPreset != 0)
+		applyGodTeam(team); // sedang menyala: langsung ikut / lepas rekan tim
+}
+
+// Cooldown2: buang cooldown skill01-03 rekan tim sesuai tombol yang sedang "tanpa cooldown".
+static void applyNoCDTeam()
+{
+	for (auto mate : modeTeammates())
+	{
+		if (HudLayer::s_noCD[0])
+		{
+			mate->unschedule(schedule_selector(CharacterBase::enableSkill1));
+			mate->_isCanSkill1 = true;
+		}
+		if (HudLayer::s_noCD[1])
+		{
+			mate->unschedule(schedule_selector(CharacterBase::enableSkill2));
+			mate->_isCanSkill2 = true;
+		}
+		if (HudLayer::s_noCD[2])
+		{
+			mate->unschedule(schedule_selector(CharacterBase::enableSkill3));
+			mate->_isCanSkill3 = true;
+		}
+		// Item: hanya buang cooldown yang SEDANG berjalan (jangan memberi gear/item yang tidak dimiliki).
+		if (HudLayer::s_noCD[5] && mate->isScheduled(schedule_selector(CharacterBase::enableItem1)))
+		{
+			mate->unschedule(schedule_selector(CharacterBase::enableItem1));
+			mate->_isCanItem1 = true;
+		}
+		if (HudLayer::s_noCD[6] && mate->isScheduled(schedule_selector(CharacterBase::enableGear06)))
+		{
+			mate->unschedule(schedule_selector(CharacterBase::enableGear06));
+			mate->_isCanGear06 = true;
+		}
+		if (HudLayer::s_noCD[7] && mate->isScheduled(schedule_selector(CharacterBase::enableGear00)))
+		{
+			mate->unschedule(schedule_selector(CharacterBase::enableGear00));
+			mate->_isCanGear00 = true;
+		}
+		if (HudLayer::s_noCD[8] && mate->isScheduled(schedule_selector(CharacterBase::enableGear03)))
+		{
+			mate->unschedule(schedule_selector(CharacterBase::enableGear03));
+			mate->_isCanGear03 = true;
+		}
+	}
+}
+
+// Judul Cooldown ditekan: Cooldown (pemain) <-> Cooldown2 (pemain + tim).
+void HudLayer::setCooldownScope(bool team)
+{
+	s_cdTeam = team;
+	if (team)
+		applyNoCDTeam();
 }
 
 void HudLayer::disableAutoAI()
@@ -1801,6 +1902,48 @@ void HudLayer::applyAIDelay(int delay)
 	hud->_idleTime = 0;
 	if (delay < 0 && hud->_autoAIOn)
 		hud->disableAutoAI();
+}
+
+// Cari hero pada slot tertentu di tim pemain (enemy=false) atau tim lawan (enemy=true).
+static CharacterBase *findHeroSlot(bool enemy, int slot)
+{
+	auto gameLayer = getGameLayer();
+	if (!gameLayer || slot < 0)
+		return nullptr;
+
+	const Group playerGroup = gameLayer->playerGroup;
+	const Group target = enemy ? (playerGroup == Group::Konoha ? Group::Akatsuki : Group::Konoha) : playerGroup;
+	int n = 0;
+	for (auto hero : gameLayer->_CharacterArray)
+	{
+		if (!hero->isPlayerOrCom() || hero->isGuardian() || hero->getGroup() != target)
+			continue;
+		if (!enemy && hero->isPlayer())
+			continue; // Team1-4 = rekan satu tim, pemain sendiri tidak dihitung
+		if (n++ == slot)
+			return hero;
+	}
+	return nullptr;
+}
+
+bool HudLayer::isHeroAIOff(bool enemy, int slot)
+{
+	return slot >= 0 && slot < 5 && s_heroAIOff[enemy ? 1 : 0][slot];
+}
+
+void HudLayer::applyHeroAIOff(bool enemy, int slot, bool off)
+{
+	if (slot < 0 || slot >= 5)
+		return;
+
+	auto hero = findHeroSlot(enemy, slot);
+	if (!hero || hero->isPlayer())
+		return; // slot kosong atau pemain sendiri: tidak ada AI yang dimatikan
+
+	s_heroAIOff[enemy ? 1 : 0][slot] = off;
+	hero->_aiDisabled = off;
+	if (off && hero->getState() == State::WALK)
+		hero->idle(); // berhenti jalan, tidak menunggu AI berikutnya
 }
 
 // Dipanggil setiap ada input pemain (joystick / tombol).
@@ -1847,6 +1990,8 @@ void HudLayer::applyNoCD(int idx, bool on)
 	s_noCD[idx] = on;
 	if (!on)
 		return;
+	if (s_cdTeam)
+		applyNoCDTeam();
 
 	auto gameLayer = getGameLayer();
 	auto player = gameLayer->currentPlayer;
