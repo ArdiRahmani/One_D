@@ -662,6 +662,7 @@ private:
 			break;
 		case GHp:
 			HudLayer::applyGodMode(!active); // toggle: putih = menyala, abu-abu = mati
+			break;
 		case GCD:
 			HudLayer::applyNoCD(s.value(), !active);
 			break;
