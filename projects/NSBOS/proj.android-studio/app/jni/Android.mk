@@ -10,6 +10,7 @@ COCOS_ROOT := $(LOCAL_PATH)/../../../../../
 
 LOCAL_SRC_FILES := nsbos/main.cpp \
 	    ../../../Classes/AppDelegate.cpp \
+		../../../Classes/ArchiveLoader.cpp \
 		../../../Classes/ActionButton.cpp \
 		../../../Classes/CharacterBase.cpp \
 		../../../Classes/BGLayer.cpp \

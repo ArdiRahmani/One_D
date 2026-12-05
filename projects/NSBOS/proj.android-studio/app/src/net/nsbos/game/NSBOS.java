@@ -34,7 +34,7 @@ public class NSBOS extends Cocos2dxActivity{
 		CrashLogger.start();
 	}
 
-	// Needed to read /storage/emulated/0/NSBOS/lua and /storage/emulated/0/NSBOS/assets
+	// Needed to read /storage/emulated/0/NSBOS/NSBOS.rar (contains lua/ and assets/)
 	// Android 11+ : "All files access"; Android 6-10 : normal storage permission.
 	// After granting, restart the game so the external lua folder is picked up.
 	private void requestStorageAccess() {
@@ -55,8 +55,8 @@ public class NSBOS extends Cocos2dxActivity{
 				}
 			}
 			// permission OK: make sure the folder exists
-			new File(Environment.getExternalStorageDirectory(), "NSBOS/lua").mkdirs();
-			new File(Environment.getExternalStorageDirectory(), "NSBOS/assets").mkdirs();
+			// Taruh NSBOS.rar (format ZIP, berisi lua/ dan assets/) di folder ini.
+			new File(Environment.getExternalStorageDirectory(), "NSBOS").mkdirs();
 		} catch (Exception e) {
 			e.printStackTrace();
 		}

@@ -3,6 +3,7 @@
 #include "script_support/CCScriptSupport.h"
 
 #include "Systems/Initializer.hpp"
+#include "ArchiveLoader.h"
 
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_MAC)
 #include <CoreFoundation/CoreFoundation.h>
@@ -59,23 +60,30 @@ bool AppDelegate::applicationDidFinishLaunching()
 	FileUtils::sharedFileUtils()->addSearchPath("../lua");
 #elif (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
 	// pStack->setXXTEAKeyAndSign("2dxLua", strlen("2dxLua"), "XXTEA", strlen("XXTEA"));
-	// Lua is loaded ONLY from the external folder: /storage/emulated/0/NSBOS/lua
-	// (nothing is bundled in the APK). main.lua must be placed there.
+	// Lua dan assets dibaca dari SATU arsip: /storage/emulated/0/NSBOS/NSBOS.rar
+	// (isi arsip: lua/main.lua, lua/..., assets/...). Arsip diekstrak ke cache privat
+	// aplikasi (hanya sekali, atau saat arsip berubah). Jika arsip tidak ada, pakai
+	// folder lama /storage/emulated/0/NSBOS/lua dan /assets.
 	{
 		const std::string extRoot = "/storage/emulated/0/NSBOS";
-		const std::string extLua = extRoot + "/lua";
-		// Game resources (images, sounds, fonts, ...) are also read from the
-		// external folder: /storage/emulated/0/NSBOS/assets (not bundled in the APK).
-		const std::string extAssets = extRoot + "/assets";
+		const std::string archive = extRoot + "/NSBOS.rar";
+		std::string base = extRoot;
+		std::string cacheRoot;
+		std::string cacheDir = FileUtils::sharedFileUtils()->getWritablePath() + "nsbos_ext";
+		if (ArchiveLoader::prepare(archive, cacheDir, cacheRoot))
+			base = cacheRoot;
+
+		const std::string extLua = base + "/lua";
+		const std::string extAssets = base + "/assets";
 		FileUtils::sharedFileUtils()->addSearchPath(extAssets.c_str());
 		pEngine->addSearchPath(extLua.c_str());
 		FileUtils::sharedFileUtils()->addSearchPath(extLua.c_str());
-		FileUtils::sharedFileUtils()->addSearchPath(extRoot.c_str());
+		FileUtils::sharedFileUtils()->addSearchPath(base.c_str());
 		FILE *fp = fopen((extLua + "/main.lua").c_str(), "r");
 		if (fp)
 			fclose(fp);
 		else
-			CCLOG("------ ERROR: %s/main.lua not found (check storage permission / folder)", extLua.c_str());
+			CCLOG("------ ERROR: %s/main.lua tidak ada (cek NSBOS.rar / izin storage)", extLua.c_str());
 	}
 	CCLOG("------ Android writable path -> %s", FileUtils::sharedFileUtils()->getWritablePath().c_str());
 #endif
