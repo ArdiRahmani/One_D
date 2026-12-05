@@ -1,4 +1,3 @@
-#include <stdlib.h>
 #include "CharacterBase.h"
 #include "Core/Provider.hpp"
 #include "HudLayer.h"
@@ -1055,13 +1054,6 @@ FiniteTimeAction *CharacterBase::createAnimation(CCArray *ationArray, uint8_t fp
 			if (key == "f")
 			{
 				auto frame = getSpriteFrame(keyValue);
-				if (frame == nullptr)
-				{
-					// Sengaja crash, tapi tulis dulu hero + frame apa yang hilang ke log.
-					CCLOG("[MISSING ASSET] Hero '%s': frame animasi '%s' TIDAK ADA di plist (cek assets/Unit/Ninja/%s/)",
-						  getName().c_str(), keyValue.c_str(), getName().c_str());
-					abort();
-				}
 				spriteFrames.pushBack(frame);
 			}
 			else

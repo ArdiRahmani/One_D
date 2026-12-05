@@ -125,8 +125,10 @@ task cleanAssets(type: Delete) {
 }
 
 // Lua AND Resources are NOT bundled in the APK:
-//   /storage/emulated/0/NSBOS/lua     -> *.lua (main.lua here)
-//   /storage/emulated/0/NSBOS/assets  -> contents of Resources (png, ogg, ttf, ...)
+//   /storage/emulated/0/NSBOS/NSBOS.rar (ZIP format) containing:
+//       lua/     -> *.lua (main.lua here)
+//       assets/  -> contents of Resources (png, ogg, ttf, ...)
+//   (falls back to loose NSBOS/lua and NSBOS/assets folders if the archive is absent)
 // So there is no copyAssets task anymore.
 
 clean.dependsOn cleanAssets

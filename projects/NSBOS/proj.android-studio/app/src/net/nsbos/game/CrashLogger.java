@@ -14,7 +14,7 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * Menulis logcat game ini ke /storage/emulated/0/crash/logcat.txt
+ * Menulis logcat game ini ke /storage/emulated/0/NSBOS/crash/logcat.txt
  * (log sebelumnya dipindah ke logcat_prev.txt). Java exception yang tidak
  * tertangkap juga ditulis ke sana.
  * Panggil CrashLogger.start() dari onCreate dan onResume (aman dipanggil berulang).
@@ -29,7 +29,7 @@ public final class CrashLogger {
 	public static synchronized void start() {
 		if (sStarted) return;
 		try {
-			File dir = new File(Environment.getExternalStorageDirectory(), "crash");
+			File dir = new File(Environment.getExternalStorageDirectory(), "NSBOS/crash");
 			if (!dir.exists() && !dir.mkdirs()) return; // izin storage belum ada -> coba lagi nanti
 			File log = new File(dir, "logcat.txt");
 			File prev = new File(dir, "logcat_prev.txt");
