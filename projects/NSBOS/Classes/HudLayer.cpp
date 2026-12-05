@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include "Core/Hero.hpp"
 #include "GameLayer.h"
 #include "HudLayer.h"
@@ -1188,7 +1189,16 @@ Sprite *HudLayer::createReport(const string &slayer, const string &dead, float &
 	// Lebar tampil sprite ikon (ikut skala dari Lua; bawaan 1.0 = sama dengan getContentSize)
 	auto iconWidth = [](Sprite *icon) { return icon->getContentSize().width * icon->getScaleX(); };
 
-	Sprite *slain_p = createIconSprite(IconRegistry::Rp, slayer);
+	// Gambar yang tidak ada: sengaja crash, tapi tulis dulu hero/gambar apa yang hilang ke log.
+	auto orEmpty = [](Sprite *sp, const string &what) -> Sprite * {
+		if (sp)
+			return sp;
+		CCLOG("[MISSING ASSET] Laporan kill: gambar '%s' TIDAK ADA (ikon rp hero / frame HUD)", what.c_str());
+		abort();
+		return nullptr;
+	};
+
+	Sprite *slain_p = orEmpty(createIconSprite(IconRegistry::Rp, slayer), "rp:" + slayer);
 	slain_p->setAnchorPoint(Vec2(0, 0.5f));
 	slain_p->setPosition(Vec2(0, 0));
 	reportSprite->addChild(slain_p);
@@ -1201,12 +1211,12 @@ Sprite *HudLayer::createReport(const string &slayer, const string &dead, float &
 	Sprite *slain;
 	if (dead != kRoleTower)
 	{
-		slain = Sprite::createWithSpriteFrameName("slain.png");
+		slain = orEmpty(Sprite::createWithSpriteFrameName("slain.png"), "slain.png");
 		reportSprite->addChild(slain);
 	}
 	else
 	{
-		slain = Sprite::createWithSpriteFrameName("destroy.png");
+		slain = orEmpty(Sprite::createWithSpriteFrameName("destroy.png"), "destroy.png");
 		reportSprite->addChild(slain);
 	}
 	slain->setAnchorPoint(Vec2(0, 0.5f));
@@ -1219,7 +1229,7 @@ Sprite *HudLayer::createReport(const string &slayer, const string &dead, float &
 	Sprite *death_p;
 	if (dead != kRoleTower)
 	{
-		death_p = createIconSprite(IconRegistry::Rp, dead);
+		death_p = orEmpty(createIconSprite(IconRegistry::Rp, dead), "rp:" + dead);
 		death_p->setAnchorPoint(Vec2(0, 0.5f));
 		death_p->setPosition(Vec2(death_pf->getPositionX() + iconWidth(death_pf), 0));
 		reportSprite->addChild(death_p);

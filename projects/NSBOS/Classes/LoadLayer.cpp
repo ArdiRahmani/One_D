@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include "LoadLayer.h"
 #include "GameMode/GameModeImpl.h"
 #include "Data/UnitDefines.h"
@@ -371,6 +372,13 @@ void LoadLayer::unloadAllCharsIMG(const vector<Hero *> &players)
 void LoadLayer::setLoadingAnimation(const char *player, int index)
 {
 	auto loadingAvator = Sprite::createWithSpriteFrameName(format("{}_Walk_01", player).c_str());
+	if (!loadingAvator)
+	{
+		// Sengaja crash, tapi tulis dulu hero apa yang asetnya hilang ke log.
+		CCLOG("[MISSING ASSET] Hero '%s': frame loading '%s_Walk_01' TIDAK ADA (cek assets/Unit/Ninja/%s/%s.plist)",
+			  player, player, player, player);
+		abort();
+	}
 	loadingAvator->setFlipX(true);
 	loadingAvator->setPosition(Vec2(winSize.width - 200 + index * 24, 30));
 	loadingAvator->setAnchorPoint(Vec2(0, 0));
