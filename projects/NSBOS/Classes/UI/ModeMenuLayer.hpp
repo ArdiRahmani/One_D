@@ -159,6 +159,8 @@ private:
 //
 //  - Coins    : tap nilai -> coin pemain DITAMBAH sebesar nilai (teks berkedip putih sebentar, lalu kembali abu-abu).
 //  - AI Mode  : tap nilai -> aktif/nonaktif (putih = aktif, abu-abu = nonaktif).
+//               0s-15s = pemain diambil alih AI setelah diam sekian detik.
+//               Enemy1-5 / Team1-4 (rekan tanpa pemain) = tap untuk menghidupkan/mematikan AI hero ke-N di tim lawan / tim sendiri (putih = AI hidup, abu-abu = AI mati).
 //  - GodMode  : pilihan Ya / Tidak (tanpa toggle, cukup pakai panah). Ya -> HP saat ini dikunci dan tidak berkurang;
 //               Tidak -> HP normal kembali.
 //  - Cooldown : tap nilai -> tombol skill/item yang dipilih jadi tanpa cooldown (putih = aktif).
@@ -256,9 +258,10 @@ public:
 			if (step)
 			{
 				playSelectSound();
+				const int prevIdx = sel.idx;
 				sel.idx = (sel.idx + step) % n;
 				setSelText(sel);
-				onChangeValue(sel);
+				onChangeValue(sel, prevIdx);
 				refresh();
 				return;
 			}
@@ -394,7 +397,7 @@ private:
 		const vector<pair<string, int>> kCoinHp = {{" 1k ", 1000}, {" 2k ", 2000}, {" 3k ", 3000}, {" 4k ", 4000}, {" 5k ", 5000}};
 		const vector<Row> rows = {
 			{" Coins ", GCoin, kCoinHp},
-			{" AI Mode ", GAI, {{"0s", 0}, {"3s", 3}, {"5s", 5}, {"10s", 10}, {"15s", 15}, {"20s", 20}}},
+			{" AI Mode ", GAI, {{"0s", 0}, {"3s", 3}, {"5s", 5}, {"10s", 10}, {"15s", 15}, {"Enemy1", 101}, {"Enemy2", 102}, {"Enemy3", 103}, {"Enemy4", 104}, {"Enemy5", 105}, {"Team1", 201}, {"Team2", 202}, {"Team3", 203}, {"Team4", 204}}},
 			{" GodMode ", GHp, {{"Tidak", 0}, {"Ya", 1}}},
 			{" Cooldown ", GCD, {{"Skill1", 0}, {"Skill2", 1}, {"Skill3", 2}, {"Skill4", 3}, {"Skill5", 4}, {"Item1", 5}, {"Item2", 6}, {"Item3", 7}, {"Item4", 8}}},
 		};
@@ -525,7 +528,7 @@ private:
 		if (s.group == GHp)
 			return HudLayer::s_hpPreset != 0 ? 1 : 0; // "Ya" kalau GodMode sedang menyala
 		for (size_t i = 0; i < s.items.size(); ++i)
-			if (isValueActive(s.group, s.items[i].second))
+			if (!(s.group == GAI && isHeroAIValue(s.items[i].second)) && isValueActive(s.group, s.items[i].second))
 				return (int)i;
 		return 0;
 	}
@@ -538,6 +541,8 @@ private:
 		case GCoin:
 			return false;
 		case GAI:
+			if (isHeroAIValue(v))
+				return !HudLayer::isHeroAIOff(v >= 200, v % 100 - 1); // putih = AI hero itu hidup, abu-abu = dimatikan
 			return HudLayer::s_aiDelay == v;
 		case GHp:
 			return v == 1 && HudLayer::s_hpPreset != 0; // hanya pilihan "Ya" yang putih
@@ -546,6 +551,9 @@ private:
 		}
 		return false;
 	}
+
+	// Nilai AI Mode >= 100: 101-105 = Enemy1-5, 201-204 = Team1-4 (matikan AI hero tersebut), sisanya = detik.
+	static bool isHeroAIValue(int v) { return v >= 100; }
 
 	bool isActive(const Sel &s) { return isValueActive(s.group, s.value()); }
 
@@ -569,19 +577,20 @@ private:
 
 	// Panah ditekan: kalau fitur sedang menyala, nilai baru langsung dipakai.
 	// GodMode: pilihan Ya/Tidak langsung diterapkan begitu panah ditekan.
-	void onChangeValue(const Sel &s)
+	void onChangeValue(const Sel &s, int prevIdx)
 	{
 		if (s.group == GHp)
 		{
 			HudLayer::applyGodMode(s.value() == 1);
 			return;
 		}
-		if (!isGroupOn(s))
-			return;
 		switch (s.group)
 		{
 		case GAI:
-			HudLayer::applyAIDelay(s.value());
+			// Panah hanya memilih nilai. Kalau AI Mode (0s-15s) sedang hidup dan Anda pindah dari nilai detik itu,
+			// AI Mode dimatikan; nyalakan lagi dengan tap nilai baru. Pindah dari/ke Enemy/Team tidak mengubahnya.
+			if (isGroupOn(s) && !isHeroAIValue(s.items[prevIdx].second))
+				HudLayer::applyAIDelay(-1);
 			break;
 		default:
 			break;
@@ -598,7 +607,10 @@ private:
 			HudLayer::addCoins((uint32_t)s.value()); // tambah, bukan set
 			break;
 		case GAI:
-			HudLayer::applyAIDelay(active ? -1 : s.value());
+			if (isHeroAIValue(s.value()))
+				HudLayer::applyHeroAIOff(s.value() >= 200, s.value() % 100 - 1, active); // putih (hidup) -> dimatikan, abu-abu -> dihidupkan
+			else
+				HudLayer::applyAIDelay(active ? -1 : s.value());
 			break;
 		case GHp:
 			break; // GodMode bukan toggle: diganti lewat panah kiri/kanan saja

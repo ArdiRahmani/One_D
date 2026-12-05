@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include "Core/Hero.hpp"
 #include "GameLayer.h"
 #include "HudLayer.h"
@@ -152,6 +153,7 @@ void HudLayer::onExit()
 int HudLayer::s_aiDelay = -1;
 uint32_t HudLayer::s_hpPreset = 0;
 bool HudLayer::s_noCD[9] = {false, false, false, false, false, false, false, false, false};
+bool HudLayer::s_heroAIOff[2][5] = {};
 
 bool HudLayer::init()
 {
@@ -162,6 +164,9 @@ bool HudLayer::init()
 	s_hpPreset = 0;
 	for (auto &b : s_noCD)
 		b = false;
+	for (auto &row : s_heroAIOff)
+		for (auto &b : row)
+			b = false;
 
 	texUI = TextureCache::sharedTextureCache()->addImage("UI.png");
 	// TODO: Remove batch node when upgrading to cocos2d-x V4
@@ -1188,7 +1193,16 @@ Sprite *HudLayer::createReport(const string &slayer, const string &dead, float &
 	// Lebar tampil sprite ikon (ikut skala dari Lua; bawaan 1.0 = sama dengan getContentSize)
 	auto iconWidth = [](Sprite *icon) { return icon->getContentSize().width * icon->getScaleX(); };
 
-	Sprite *slain_p = createIconSprite(IconRegistry::Rp, slayer);
+	// Gambar yang tidak ada: sengaja crash, tapi tulis dulu hero/gambar apa yang hilang ke log.
+	auto orEmpty = [](Sprite *sp, const string &what) -> Sprite * {
+		if (sp)
+			return sp;
+		CCLOG("[MISSING ASSET] Laporan kill: gambar '%s' TIDAK ADA (ikon rp hero / frame HUD)", what.c_str());
+		abort();
+		return nullptr;
+	};
+
+	Sprite *slain_p = orEmpty(createIconSprite(IconRegistry::Rp, slayer), "rp:" + slayer);
 	slain_p->setAnchorPoint(Vec2(0, 0.5f));
 	slain_p->setPosition(Vec2(0, 0));
 	reportSprite->addChild(slain_p);
@@ -1201,12 +1215,12 @@ Sprite *HudLayer::createReport(const string &slayer, const string &dead, float &
 	Sprite *slain;
 	if (dead != kRoleTower)
 	{
-		slain = Sprite::createWithSpriteFrameName("slain.png");
+		slain = orEmpty(Sprite::createWithSpriteFrameName("slain.png"), "slain.png");
 		reportSprite->addChild(slain);
 	}
 	else
 	{
-		slain = Sprite::createWithSpriteFrameName("destroy.png");
+		slain = orEmpty(Sprite::createWithSpriteFrameName("destroy.png"), "destroy.png");
 		reportSprite->addChild(slain);
 	}
 	slain->setAnchorPoint(Vec2(0, 0.5f));
@@ -1219,7 +1233,7 @@ Sprite *HudLayer::createReport(const string &slayer, const string &dead, float &
 	Sprite *death_p;
 	if (dead != kRoleTower)
 	{
-		death_p = createIconSprite(IconRegistry::Rp, dead);
+		death_p = orEmpty(createIconSprite(IconRegistry::Rp, dead), "rp:" + dead);
 		death_p->setAnchorPoint(Vec2(0, 0.5f));
 		death_p->setPosition(Vec2(death_pf->getPositionX() + iconWidth(death_pf), 0));
 		reportSprite->addChild(death_p);
@@ -1791,6 +1805,48 @@ void HudLayer::applyAIDelay(int delay)
 	hud->_idleTime = 0;
 	if (delay < 0 && hud->_autoAIOn)
 		hud->disableAutoAI();
+}
+
+// Cari hero pada slot tertentu di tim pemain (enemy=false) atau tim lawan (enemy=true).
+static CharacterBase *findHeroSlot(bool enemy, int slot)
+{
+	auto gameLayer = getGameLayer();
+	if (!gameLayer || slot < 0)
+		return nullptr;
+
+	const Group playerGroup = gameLayer->playerGroup;
+	const Group target = enemy ? (playerGroup == Group::Konoha ? Group::Akatsuki : Group::Konoha) : playerGroup;
+	int n = 0;
+	for (auto hero : gameLayer->_CharacterArray)
+	{
+		if (!hero->isPlayerOrCom() || hero->isGuardian() || hero->getGroup() != target)
+			continue;
+		if (!enemy && hero->isPlayer())
+			continue; // Team1-4 = rekan satu tim, pemain sendiri tidak dihitung
+		if (n++ == slot)
+			return hero;
+	}
+	return nullptr;
+}
+
+bool HudLayer::isHeroAIOff(bool enemy, int slot)
+{
+	return slot >= 0 && slot < 5 && s_heroAIOff[enemy ? 1 : 0][slot];
+}
+
+void HudLayer::applyHeroAIOff(bool enemy, int slot, bool off)
+{
+	if (slot < 0 || slot >= 5)
+		return;
+
+	auto hero = findHeroSlot(enemy, slot);
+	if (!hero || hero->isPlayer())
+		return; // slot kosong atau pemain sendiri: tidak ada AI yang dimatikan
+
+	s_heroAIOff[enemy ? 1 : 0][slot] = off;
+	hero->_aiDisabled = off;
+	if (off && hero->getState() == State::WALK)
+		hero->idle(); // berhenti jalan, tidak menunggu AI berikutnya
 }
 
 // Dipanggil setiap ada input pemain (joystick / tombol).

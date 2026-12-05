@@ -145,6 +145,11 @@ public:
 	static void addCoins(uint32_t amount);
 	static void applyGodMode(bool on);
 	static void applyAIDelay(int delay);
+	// Matikan / nyalakan AI satu hero. enemy=false -> Team (tim pemain), true -> Enemy (tim lawan);
+	// slot 0-4 = urutan hero di tim tersebut (Team1/Enemy1 = slot 0). Team tidak menghitung pemain sendiri (Team1-4).
+	static void applyHeroAIOff(bool enemy, int slot, bool off);
+	static bool isHeroAIOff(bool enemy, int slot);
+	static bool s_heroAIOff[2][5]; // [0] Team, [1] Enemy
 	static void applyNoCD(int idx, bool on);
 
 	void onModeMenuClick(Ref *sender);

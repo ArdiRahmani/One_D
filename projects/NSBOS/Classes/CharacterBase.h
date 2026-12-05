@@ -158,6 +158,7 @@ public:
 	Vec2				_startPoint; // NOTE: Only for Minano
 
 	bool				_isAI;
+	bool				_aiDisabled = false; // Mode Menu: AI hero ini dimatikan (berdiri diam), lihat HudLayer::applyHeroAIOff
 	bool				_isControlled;
 	// true kalau _isControlled berasal dari possession (skill Shintenshin / aliasnya, mis. Shinteshin2).
 	// Ditentukan oleh SKILL-nya, bukan nama hero pemakainya; stun-lock Kabuto TIDAK menyalakannya.
