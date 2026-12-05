@@ -158,7 +158,6 @@ private:
 //     Judul      [<]   nilai   [>]
 //
 //  - Coins    : tap nilai -> coin pemain DITAMBAH sebesar nilai (teks berkedip putih sebentar, lalu kembali abu-abu).
-//               Tap JUDUL: Coins (hanya pemain) <-> Coins2 (pemain + setiap rekan tim mendapat coin sebesar nilai).
 //  - AI Mode  : tap nilai -> aktif/nonaktif (putih = aktif, abu-abu = nonaktif).
 //               0s-15s = pemain diambil alih AI setelah diam sekian detik.
 //               Enemy1-5 / Team1-4 (rekan tanpa pemain) = tap untuk menghidupkan/mematikan AI hero ke-N di tim lawan / tim sendiri (putih = AI hidup, abu-abu = AI mati).
@@ -270,12 +269,10 @@ public:
 				return;
 			}
 
-			if (isScoped(sel.group) && sel.titleRect.containsPoint(p))
+			if ((sel.group == GCD || sel.group == GHp) && sel.titleRect.containsPoint(p))
 			{
 				playSelectSound();
-				if (sel.group == GCoin)
-					HudLayer::s_coinTeam = !HudLayer::s_coinTeam;
-				else if (sel.group == GCD)
+				if (sel.group == GCD)
 					HudLayer::setCooldownScope(!HudLayer::s_cdTeam);
 				else
 					HudLayer::setGodScope(!HudLayer::s_godTeam);
@@ -432,7 +429,7 @@ private:
 		float headerW = 0;
 		for (auto &r : rows)
 		{
-			auto probe = CCLabelTTF::create(isScoped(r.group) ? titleFor(r.group, true).c_str() : r.title, kHeaderFont, kHeaderSize);
+			auto probe = CCLabelTTF::create((r.group == GCD || r.group == GHp) ? titleFor(r.group, true).c_str() : r.title, kHeaderFont, kHeaderSize);
 			headerW = std::max(headerW, probe->getContentSize().width + 4);
 		}
 
@@ -451,7 +448,7 @@ private:
 			// judul
 			Sel sel;
 			sel.group = rows[i].group;
-			const bool scoped = isScoped(sel.group); // judul bisa ditekan: X <-> X2
+			const bool scoped = sel.group == GCD || sel.group == GHp; // judul bisa ditekan: X <-> X2
 			CCLabelTTF *unused = nullptr;
 			// node dibuat dari teks terpanjang (versi "2") supaya muat; teks dirata kiri lalu diisi judul sekarang
 			auto title = makeText(scoped ? titleFor(sel.group, true).c_str() : rows[i].title, kHeaderFont, kHeaderSize, kHeaderColor(), unused, &sel.titleLabels);
@@ -600,13 +597,8 @@ private:
 	}
 
 	// Judul baris. team=true -> versi "2" (Cooldown2 / GodMode2 = berlaku juga untuk rekan tim).
-	// Baris yang judulnya bisa ditekan (X <-> X2): Coins, GodMode, Cooldown.
-	static bool isScoped(Group g) { return g == GCoin || g == GCD || g == GHp; }
-
 	static string titleFor(Group g, bool team)
 	{
-		if (g == GCoin)
-			return team ? " Coins2 " : " Coins ";
 		if (g == GCD)
 			return team ? " Cooldown2 " : " Cooldown ";
 		if (g == GHp)
@@ -616,7 +608,7 @@ private:
 
 	void setTitleText(Sel &s)
 	{
-		const bool team = s.group == GCoin ? HudLayer::s_coinTeam : s.group == GCD ? HudLayer::s_cdTeam : HudLayer::s_godTeam;
+		const bool team = s.group == GCD ? HudLayer::s_cdTeam : HudLayer::s_godTeam;
 		const string t = titleFor(s.group, team);
 		for (auto l : s.titleLabels)
 			l->setString(t.c_str());

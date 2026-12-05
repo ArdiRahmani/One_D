@@ -153,7 +153,6 @@ public:
 	// Cooldown2 / GodMode2: true = fitur berlaku juga untuk rekan satu tim (bukan hanya pemain).
 	static bool s_cdTeam;
 	static bool s_godTeam;
-	static bool s_coinTeam; // Coins2: coin yang ditambah juga diberikan ke setiap rekan tim
 	static void setCooldownScope(bool team);
 	static void setGodScope(bool team);
 	static void applyNoCD(int idx, bool on);

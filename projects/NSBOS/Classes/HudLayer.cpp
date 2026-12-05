@@ -156,7 +156,6 @@ bool HudLayer::s_noCD[9] = {false, false, false, false, false, false, false, fal
 bool HudLayer::s_heroAIOff[2][5] = {};
 bool HudLayer::s_cdTeam = false;
 bool HudLayer::s_godTeam = false;
-bool HudLayer::s_coinTeam = false;
 
 bool HudLayer::init()
 {
@@ -169,7 +168,6 @@ bool HudLayer::init()
 		b = false;
 	s_cdTeam = false;
 	s_godTeam = false;
-	s_coinTeam = false;
 	for (auto &row : s_heroAIOff)
 		for (auto &b : row)
 			b = false;
@@ -1763,8 +1761,6 @@ void HudLayer::closeScoreBoard()
 	layer->runAction(CallFunc::create([layer]() { layer->removeFromParent(); }));
 }
 
-static vector<CharacterBase *> modeTeammates();
-
 void HudLayer::addCoins(uint32_t amount)
 {
 	auto gameLayer = getGameLayer();
@@ -1774,11 +1770,6 @@ void HudLayer::addCoins(uint32_t amount)
 
 	player->addCoin(amount);
 	gameLayer->getHudLayer()->coinLabel->setString(to_cstr((int)player->getCoin()));
-
-	// Coins2: setiap rekan tim juga mendapat coin sebesar amount
-	if (s_coinTeam)
-		for (auto mate : modeTeammates())
-			mate->addCoin(amount);
 }
 
 // Rekan satu tim pemain (tanpa pemain sendiri).
