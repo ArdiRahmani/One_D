@@ -81,7 +81,22 @@ bool CCFileUtilsAndroid::isFileExist(const std::string& strFilePath)
         if (s_pZipFile->fileExists(strPath))
         {
             bFound = true;
-        } 
+        }
+        else if (strFilePath.find(m_strDefaultResRootPath) != 0)
+        {
+            // Not inside the APK: look it up through the search paths so files in
+            // the external folder (/storage/emulated/0/NSBOS/assets) are found too.
+            std::string fullPath = fullPathForFilename(strFilePath.c_str());
+            if (!fullPath.empty() && fullPath[0] == '/')
+            {
+                FILE *fp = fopen(fullPath.c_str(), "r");
+                if (fp)
+                {
+                    bFound = true;
+                    fclose(fp);
+                }
+            }
+        }
     }
     else
     {

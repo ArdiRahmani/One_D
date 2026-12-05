@@ -31,6 +31,7 @@ public class NSBOS extends Cocos2dxActivity{
 
 		hideSystemUI();
 		requestStorageAccess();
+		CrashLogger.start();
 	}
 
 	// Needed to read /storage/emulated/0/NSBOS/lua and /storage/emulated/0/NSBOS/assets
@@ -78,6 +79,7 @@ public class NSBOS extends Cocos2dxActivity{
 	protected void onResume() {
 		super.onResume();
 		hideSystemUI();
+		CrashLogger.start();
 	}
 
 	@Override

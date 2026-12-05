@@ -125,7 +125,7 @@ task cleanAssets(type: Delete) {
 }
 
 // Lua AND Resources are NOT bundled in the APK:
-//   /storage/emulated/0/NSBOS/lua     -> *.lua
+//   /storage/emulated/0/NSBOS/lua     -> *.lua (main.lua here)
 //   /storage/emulated/0/NSBOS/assets  -> contents of Resources (png, ogg, ttf, ...)
 // So there is no copyAssets task anymore.
 

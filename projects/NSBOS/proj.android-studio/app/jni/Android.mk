@@ -14,6 +14,7 @@ LOCAL_SRC_FILES := nsbos/main.cpp \
 		../../../Classes/CharacterBase.cpp \
 		../../../Classes/BGLayer.cpp \
 		../../../Classes/CreditsLayer.cpp \
+		../../../Classes/CrashHandler.cpp \
 		../../../Classes/Effect.cpp \
 		../../../Classes/Element.cpp \
 		../../../Classes/GameLayer.cpp \
