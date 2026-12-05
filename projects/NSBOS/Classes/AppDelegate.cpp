@@ -191,8 +191,15 @@ bool AppDelegate::applicationDidFinishLaunching()
 	Internal::initAllSystems();
 
 	// 3. execute main lua script
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
+	// Android: executeScriptFile() memakai require, dan loader mengubah "." di path
+	// menjadi "/". Path cache (net.nsbos.game) mengandung titik, jadi muat lewat
+	// nama modul + search path, bukan path absolut.
+	pEngine->executeScriptFile("main");
+#else
 	string path = FileUtils::sharedFileUtils()->fullPathForFilename("main.lua");
 	pEngine->executeScriptFile(path.c_str());
+#endif
 
 	return true;
 }

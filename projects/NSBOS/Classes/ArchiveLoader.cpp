@@ -35,7 +35,7 @@ namespace
 	string makeStamp(const struct stat &st)
 	{
 		char buf[96];
-		snprintf(buf, sizeof(buf), "%lld:%lld", (long long)st.st_size, (long long)st.st_mtime);
+		snprintf(buf, sizeof(buf), "v2:%lld:%lld", (long long)st.st_size, (long long)st.st_mtime);
 		return buf;
 	}
 
@@ -142,6 +142,39 @@ namespace ArchiveLoader
 			return false;
 		}
 
+		// Pass 1: cari "lua/main.lua" untuk menentukan awalan folder di dalam arsip
+		// (mis. "NSBOS/", "external/", atau kosong). Backslash Windows dinormalisasi.
+		string prefix;
+		bool foundMain = false;
+		{
+			int e = unzGoToFirstFile(zf);
+			while (e == UNZ_OK)
+			{
+				char nm[512];
+				unz_file_info inf;
+				if (unzGetCurrentFileInfo(zf, &inf, nm, sizeof(nm) - 1, NULL, 0, NULL, 0) != UNZ_OK)
+					break;
+				string n = nm;
+				for (size_t i = 0; i < n.size(); ++i)
+					if (n[i] == '\\') n[i] = '/';
+				const string key = "lua/main.lua";
+				if (n.size() >= key.size() && n.compare(n.size() - key.size(), key.size(), key) == 0)
+				{
+					string pre = n.substr(0, n.size() - key.size());
+					if (!foundMain || pre.size() < prefix.size())
+					{
+						prefix = pre;
+						foundMain = true;
+					}
+				}
+				e = unzGoToNextFile(zf);
+			}
+		}
+		if (!foundMain)
+			CCLOG("------ ERROR: lua/main.lua tidak ada di dalam %s", archivePath.c_str());
+		else
+			CCLOG("------ ArchiveLoader: awalan folder arsip = '%s'", prefix.c_str());
+
 		int count = 0;
 		bool ok = true;
 		vector<char> buf(64 * 1024);
@@ -156,9 +189,15 @@ namespace ArchiveLoader
 				break;
 			}
 			string n = name;
-			// toleransi arsip yang dibuat dari folder "NSBOS/" -> buang awalan itu
-			if (n.compare(0, 6, "NSBOS/") == 0)
-				n = n.substr(6);
+			for (size_t i = 0; i < n.size(); ++i)
+				if (n[i] == '\\') n[i] = '/';
+			if (!prefix.empty())
+			{
+				if (n.compare(0, prefix.size(), prefix) == 0)
+					n = n.substr(prefix.size());
+				else
+					n.clear(); // di luar folder game: lewati
+			}
 
 			if (!n.empty() && !unsafeName(n))
 			{
@@ -208,6 +247,11 @@ namespace ArchiveLoader
 			return false;
 		}
 
+		if (!foundMain)
+		{
+			removeTree(root);
+			return false;
+		}
 		FILE *sp = fopen(stampFile.c_str(), "wb");
 		if (sp)
 		{

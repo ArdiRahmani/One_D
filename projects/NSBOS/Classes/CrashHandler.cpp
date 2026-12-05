@@ -1,6 +1,6 @@
 // Native crash handler (Android): menulis signal + backtrace ke
-//   - logcat (tag NSBOS_CRASH) -> ikut tertangkap CrashLogger ke crash/logcat.txt
-//   - /storage/emulated/0/crash/native_crash.txt
+//   - logcat (tag NSBOS_CRASH) -> ikut tertangkap CrashLogger ke NSBOS/crash/logcat.txt
+//   - /storage/emulated/0/NSBOS/crash/native_crash.txt
 // Terpasang otomatis saat libNSBOS dimuat (constructor), tidak perlu dipanggil dari mana pun.
 #include <android/log.h>
 #include <dlfcn.h>
@@ -65,8 +65,9 @@ namespace
 			_exit(128 + sig);
 		gInHandler = 1;
 
-		mkdir("/storage/emulated/0/crash", 0777);
-		int fd = open("/storage/emulated/0/crash/native_crash.txt", O_WRONLY | O_CREAT | O_TRUNC, 0666);
+		mkdir("/storage/emulated/0/NSBOS", 0777);
+		mkdir("/storage/emulated/0/NSBOS/crash", 0777);
+		int fd = open("/storage/emulated/0/NSBOS/crash/native_crash.txt", O_WRONLY | O_CREAT | O_TRUNC, 0666);
 
 		emit(fd, "==== NATIVE CRASH ====");
 		emit(fd, "signal %d (%s), code %d, fault addr %p, tid %d", sig, strsignal(sig), si ? si->si_code : 0,
