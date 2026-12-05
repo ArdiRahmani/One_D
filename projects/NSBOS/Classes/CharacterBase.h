@@ -158,8 +158,6 @@ public:
 	Vec2				_startPoint; // NOTE: Only for Minano
 
 	bool				_isAI;
-	uint32_t			_hpLockValue = 0; // GodMode2: HP rekan tim tidak boleh turun di bawah nilai ini (0 = mati)
-	bool				_aiDisabled = false; // Mode Menu: AI hero ini dimatikan (berdiri diam), lihat HudLayer::applyHeroAIOff
 	bool				_isControlled;
 	// true kalau _isControlled berasal dari possession (skill Shintenshin / aliasnya, mis. Shinteshin2).
 	// Ditentukan oleh SKILL-nya, bukan nama hero pemakainya; stun-lock Kabuto TIDAK menyalakannya.
@@ -613,11 +611,6 @@ public:
 	// character extensions
 	// Mode Menu "Hp": selama aktif, HP pemain tidak boleh turun di bawah nilai preset (lihat CharacterBase.cpp).
 	uint32_t applyHpLock(uint32_t var);
-	// Rekan satu tim pemain (bukan pemain sendiri): sasaran Cooldown2 / GodMode2 di Mode Menu.
-	// Mode Menu Cooldown: true bila tombol idx (5 = Item1, 6-8 = Item2-4) tanpa cooldown untuk karakter ini
-	// (pemain, atau rekan tim bila Cooldown2 aktif).
-	bool isNoCDFor(int idx) { return HudLayer::s_noCD[idx] && (isPlayer() || (HudLayer::s_cdTeam && isModeTeammate())); }
-	bool isModeTeammate() { return isCom() && isNotGuardian() && _group == getGameLayer()->playerGroup; }
 	void setHPValue(uint32_t var, bool isUpdateHpBar = true) {
 		setHP(applyHpLock(var));
 		if (isUpdateHpBar)
