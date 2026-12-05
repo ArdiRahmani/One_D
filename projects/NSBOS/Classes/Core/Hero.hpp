@@ -587,6 +587,9 @@ public:
 	/** Perform default AI logic (Hero::perform) */
 	virtual void setAI(float dt)
 	{
+		// AI Mode (Mode Menu): AI Enemy/Team ini dimatikan -> tidak melakukan apa-apa
+		if (isAIPaused())
+			return;
 		// Not check nullable reference
 		aiHandler();
 		// proxy->perform(this);

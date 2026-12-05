@@ -158,7 +158,8 @@ private:
 //     Judul      [<]   nilai   [>]
 //
 //  - Coins    : tap nilai -> coin pemain DITAMBAH sebesar nilai (teks berkedip putih sebentar, lalu kembali abu-abu).
-//  - AI Mode  : tap nilai -> aktif/nonaktif (putih = aktif, abu-abu = nonaktif).
+//  - AI Mode  : 0s-15s: tap nilai -> pemain diambil alih AI setelah diam sekian detik (putih = aktif).
+//               Enemy1-5 / Team1-4: tap nilai -> AI hero itu dimatikan (putih = AI hidup / default, abu-abu = AI mati).
 //  - GodMode  : pilihan Ya / Tidak (tanpa toggle, cukup pakai panah). Ya -> HP saat ini dikunci dan tidak berkurang;
 //               Tidak -> HP normal kembali.
 //  - Cooldown : tap nilai -> tombol skill/item yang dipilih jadi tanpa cooldown (putih = aktif).
@@ -294,6 +295,9 @@ private:
 	static constexpr float kColumnGap = 8.0f;	 // jarak kolom judul -> kolom selector
 	static constexpr float kFlashTime = 0.25f;	 // lama teks Coins putih setelah ditekan
 	static constexpr int kFlashTag = 0x4D4D;
+	// Nilai pilihan AI Mode: 0-15 = detik, 100+n = AI Enemy n dimatikan, 200+n = AI Team n dimatikan.
+	static constexpr int kAIEnemy = 100;
+	static constexpr int kAITeam = 200;
 
 	const char *kHeaderFont = "Fonts/BarberChop.ttf";
 	const char *kOptionFont = "Fonts/ReggaeOne.ttf";
@@ -394,7 +398,9 @@ private:
 		const vector<pair<string, int>> kCoinHp = {{" 1k ", 1000}, {" 2k ", 2000}, {" 3k ", 3000}, {" 4k ", 4000}, {" 5k ", 5000}};
 		const vector<Row> rows = {
 			{" Coins ", GCoin, kCoinHp},
-			{" AI Mode ", GAI, {{"0s", 0}, {"3s", 3}, {"5s", 5}, {"10s", 10}, {"15s", 15}, {"20s", 20}}},
+			{" AI Mode ", GAI, {{"0s", 0}, {"3s", 3}, {"5s", 5}, {"10s", 10}, {"15s", 15},
+							{"Enemy1", kAIEnemy + 1}, {"Enemy2", kAIEnemy + 2}, {"Enemy3", kAIEnemy + 3}, {"Enemy4", kAIEnemy + 4}, {"Enemy5", kAIEnemy + 5},
+							{"Team1", kAITeam + 1}, {"Team2", kAITeam + 2}, {"Team3", kAITeam + 3}, {"Team4", kAITeam + 4}}},
 			{" GodMode ", GHp, {{"Tidak", 0}, {"Ya", 1}}},
 			{" Cooldown ", GCD, {{"Skill1", 0}, {"Skill2", 1}, {"Skill3", 2}, {"Skill4", 3}, {"Skill5", 4}, {"Item1", 5}, {"Item2", 6}, {"Item3", 7}, {"Item4", 8}}},
 		};
@@ -525,7 +531,7 @@ private:
 		if (s.group == GHp)
 			return HudLayer::s_hpPreset != 0 ? 1 : 0; // "Ya" kalau GodMode sedang menyala
 		for (size_t i = 0; i < s.items.size(); ++i)
-			if (isValueActive(s.group, s.items[i].second))
+			if (!(s.group == GAI && s.items[i].second >= kAIEnemy) && isValueActive(s.group, s.items[i].second))
 				return (int)i;
 		return 0;
 	}
@@ -538,6 +544,10 @@ private:
 		case GCoin:
 			return false;
 		case GAI:
+			if (v > kAITeam)
+				return !HudLayer::s_aiOffTeam[v - kAITeam - 1]; // putih = AI Team n hidup
+			if (v > kAIEnemy)
+				return !HudLayer::s_aiOffEnemy[v - kAIEnemy - 1]; // putih = AI Enemy n hidup
 			return HudLayer::s_aiDelay == v;
 		case GHp:
 			return v == 1 && HudLayer::s_hpPreset != 0; // hanya pilihan "Ya" yang putih
@@ -555,7 +565,7 @@ private:
 		switch (s.group)
 		{
 		case GAI:
-			return HudLayer::s_aiDelay >= 0;
+			return s.value() < kAIEnemy && HudLayer::s_aiDelay >= 0; // Enemy/Team: panah hanya memilih
 		default:
 			return false; // Coins: aksi sekali tekan; Cooldown: panah hanya memilih tombol
 		}
@@ -598,7 +608,12 @@ private:
 			HudLayer::addCoins((uint32_t)s.value()); // tambah, bukan set
 			break;
 		case GAI:
-			HudLayer::applyAIDelay(active ? -1 : s.value());
+			if (s.value() > kAITeam)
+				HudLayer::applyHeroAI(false, s.value() - kAITeam - 1, active); // active = hidup -> tap = matikan
+			else if (s.value() > kAIEnemy)
+				HudLayer::applyHeroAI(true, s.value() - kAIEnemy - 1, active);
+			else
+				HudLayer::applyAIDelay(active ? -1 : s.value());
 			break;
 		case GHp:
 			break; // GodMode bukan toggle: diganti lewat panah kiri/kanan saja

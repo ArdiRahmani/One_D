@@ -5171,6 +5171,49 @@ void CharacterBase::doAI()
 	schedule(schedule_selector(CharacterBase::setAI), 0.1f);
 }
 
+// AI Mode (Mode Menu): AI Enemy1-5 / Team1-4 bisa dimatikan satu per satu. Default semuanya hidup.
+// Slot dihitung sekali (urutan hero Com di _CharacterArray relatif ke grup pemain) lalu disimpan,
+// jadi tetap sama walaupun grup berubah sementara (mis. Shintenshin).
+bool CharacterBase::isAIPaused()
+{
+	if (!isCom())
+		return false;
+
+	if (_aiSlot == 0)
+	{
+		_aiSlot = -1;
+		auto gameLayer = getGameLayer();
+		auto player = gameLayer ? gameLayer->currentPlayer : nullptr;
+		if (!player)
+		{
+			_aiSlot = 0; // belum bisa ditentukan, coba lagi nanti
+			return false;
+		}
+		int enemyNo = 0, teamNo = 0;
+		for (auto hero : gameLayer->_CharacterArray)
+		{
+			if (!hero->isCom())
+				continue;
+			const bool same = hero->getGroup() == player->getGroup();
+			const int no = same ? ++teamNo : ++enemyNo;
+			if (hero == this)
+			{
+				if (same && no <= HudLayer::kAITeamCount)
+					_aiSlot = 10 + no;
+				else if (!same && no <= HudLayer::kAIEnemyCount)
+					_aiSlot = no;
+				break;
+			}
+		}
+	}
+
+	if (_aiSlot >= 11)
+		return HudLayer::s_aiOffTeam[_aiSlot - 11];
+	if (_aiSlot >= 1)
+		return HudLayer::s_aiOffEnemy[_aiSlot - 1];
+	return false;
+}
+
 bool CharacterBase::findEnemy(Role role, int searchRange, bool masterRange)
 {
 	if (role == Role::Hero)

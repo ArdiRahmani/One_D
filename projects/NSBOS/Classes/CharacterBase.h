@@ -158,6 +158,10 @@ public:
 	Vec2				_startPoint; // NOTE: Only for Minano
 
 	bool				_isAI;
+	// Slot AI Mode (Mode Menu): 0 = belum dihitung, -1 = bukan Enemy/Team, 1..5 = Enemy1-5, 11..14 = Team1-4.
+	int					_aiSlot = 0;
+	// true kalau AI hero ini dimatikan lewat Mode Menu (AI Mode -> Enemy1-5 / Team1-4).
+	bool				isAIPaused();
 	bool				_isControlled;
 	// true kalau _isControlled berasal dari possession (skill Shintenshin / aliasnya, mis. Shinteshin2).
 	// Ditentukan oleh SKILL-nya, bukan nama hero pemakainya; stun-lock Kabuto TIDAK menyalakannya.

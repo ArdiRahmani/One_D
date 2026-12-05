@@ -140,6 +140,12 @@ public:
 	static uint32_t s_hpPreset;
 	// Cooldown: indeks 0-4 = skill01-05, 5-8 = item1-4. true = tanpa cooldown.
 	static bool s_noCD[9];
+	// AI Mode: true = AI hero itu dimatikan. Enemy1-5 / Team1-4 (Team tidak termasuk pemain). Default semua hidup.
+	static constexpr int kAIEnemyCount = 5;
+	static constexpr int kAITeamCount = 4;
+	static bool s_aiOffEnemy[5];
+	static bool s_aiOffTeam[4];
+	static void applyHeroAI(bool isEnemy, int idx, bool off);
 
 	// Coins: setiap ditekan, coin pemain DITAMBAH sebesar amount (bukan di-set / di-reset).
 	static void addCoins(uint32_t amount);

@@ -152,6 +152,8 @@ void HudLayer::onExit()
 int HudLayer::s_aiDelay = -1;
 uint32_t HudLayer::s_hpPreset = 0;
 bool HudLayer::s_noCD[9] = {false, false, false, false, false, false, false, false, false};
+bool HudLayer::s_aiOffEnemy[5] = {false, false, false, false, false};
+bool HudLayer::s_aiOffTeam[4] = {false, false, false, false};
 
 bool HudLayer::init()
 {
@@ -161,6 +163,10 @@ bool HudLayer::init()
 	s_aiDelay = -1;
 	s_hpPreset = 0;
 	for (auto &b : s_noCD)
+		b = false;
+	for (auto &b : s_aiOffEnemy)
+		b = false;
+	for (auto &b : s_aiOffTeam)
 		b = false;
 
 	texUI = TextureCache::sharedTextureCache()->addImage("UI.png");
@@ -1827,6 +1833,27 @@ void HudLayer::updateAutoAI(float dt)
 		player->doAI();
 		_isAllButtonLocked = false;
 		_autoAIOn = true;
+	}
+}
+
+// AI Mode: matikan / hidupkan AI Enemy (idx 0-4 = Enemy1-5) atau Team (idx 0-3 = Team1-4).
+void HudLayer::applyHeroAI(bool isEnemy, int idx, bool off)
+{
+	if (idx < 0 || idx >= (isEnemy ? kAIEnemyCount : kAITeamCount))
+		return;
+	(isEnemy ? s_aiOffEnemy : s_aiOffTeam)[idx] = off;
+
+	if (!off)
+		return;
+
+	// hero yang sedang berjalan langsung berhenti (AI tidak lagi mengatur geraknya)
+	auto gameLayer = getGameLayer();
+	if (!gameLayer)
+		return;
+	for (auto hero : gameLayer->_CharacterArray)
+	{
+		if (hero->isAIPaused() && hero->getState() == State::WALK)
+			hero->idle();
 	}
 }
 
