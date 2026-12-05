@@ -159,8 +159,9 @@ void GameOver::listResult()
 	// Hasil SELALU ditampilkan. Kalau data tidak valid, hanya penyimpanan koin/rekor yang dilewati.
 	bool recordValid = true;
 
+	// Selisih waktu hanya dicatat ke log; tidak lagi memblokir penyimpanan koin / menang / kalah.
 	if (_totalSecond != getGameLayer()->getTotalTime())
-		recordValid = false;
+		CCLOG("[GameOver] waktu tidak sinkron (%u != %u), tetap disimpan", _totalSecond, getGameLayer()->getTotalTime());
 
 	if (getGameLayer()->_isHardCoreGame)
 	{
@@ -178,8 +179,13 @@ void GameOver::listResult()
 	}
 
 	// Menang terlalu cepat (< 65 detik): tetap tampil, tapi tidak disimpan
-	if (_totalSecond < 1 * 60 + 5 && _isWin)
+	// Batas minimal durasi menang agar dihitung. 0 = nonaktif. Ubah ke 65 untuk mengaktifkan lagi.
+	static constexpr uint32_t kMinWinSeconds = 0;
+	if (_isWin && _totalSecond < kMinWinSeconds)
+	{
+		CCLOG("[GameOver] record dilewati: menang terlalu cepat (%u detik < %u)", _totalSecond, kMinWinSeconds);
 		recordValid = false;
+	}
 
 	int konohaIndex = 0;
 	int akatsukiIndex = 0;
@@ -320,8 +326,10 @@ void GameOver::listResult()
 	if (Cheats < kMaxCheats)
 	{
 		// Verify that the game total kills is valid
+		// Checksum kill hanya dicatat ke log. Dulu selisih kecil (kill dari summon/clone/puppet
+		// yang sudah dealloc) membuat recordValid=false sehingga koin & menang tidak tersimpan.
 		if ((akatsukiKill + konohaKill) != getGameLayer()->getTotalKills())
-			recordValid = false;
+			CCLOG("[GameOver] checksum kill beda (%u != %u), tetap disimpan", akatsukiKill + konohaKill, getGameLayer()->getTotalKills());
 
 		uint32_t realKillNum = currPlayer->getKillNum();
 
@@ -366,6 +374,8 @@ void GameOver::listResult()
 
 		if (recordValid)
 			KTools::saveToSQLite("GameRecord", "coin", std::to_string(tempCoin).c_str(), false);
+		else
+			CCLOG("[GameOver] koin tidak disimpan (recordValid=false)");
 
 		auto extraLabel = CCLabelBMFont::create(extraCoin, Fonts::Yellow);
 		extraLabel->setScale(0.5f);
@@ -442,6 +452,8 @@ void GameOver::listResult()
 
 			// detailRecord = format("{:02d}:{:02d},{},{},{}", _minute, getGameLayer()->_second, currPlayer->getKillNum(), currPlayer->_deadNum, currPlayer->_flogNum);
 		}
+		if (!(Cheats < kMaxCheats && recordValid))
+			CCLOG("[GameOver] W/L tidak disimpan (Cheats=%d recordValid=%d)", Cheats, (int)recordValid);
 		if (Cheats < kMaxCheats && recordValid)
 		{
 			// Nama catatan (mis. SageNaruto -> Naruto) diatur dari Lua: GameOver.record
@@ -459,6 +471,7 @@ void GameOver::listResult()
 
 				auto realWin = std::to_string(winNum);
 				KTools::saveSQLite("CharRecord", "name", resultChar.c_str(), "column1", realWin, false);
+				CCLOG("[GameOver] win %s -> %s (baca ulang: %d)", resultChar.c_str(), realWin.c_str(), KTools::readWinNumFromSQL(resultChar.c_str()));
 
 				if (getGameLayer()->_isRandomChar && resultScore >= 120)
 				{
@@ -529,6 +542,13 @@ void GameOver::listResult()
 						KTools::saveSQLite("CharRecord", "name", resultChar.c_str(), "column3", tempTime, false);
 					}
 				}
+			}
+			else
+			{
+				// Kalah: tambah jumlah kalah (column2) di baris catatan yang sama
+				int loseNum = KTools::readLoseNumFromSQL(resultChar.c_str()) + 1;
+				KTools::saveSQLite("CharRecord", "name", resultChar.c_str(), "column2", std::to_string(loseNum), false);
+				CCLOG("[GameOver] lose %s -> %d (baca ulang: %d)", resultChar.c_str(), loseNum, KTools::readLoseNumFromSQL(resultChar.c_str()));
 			}
 		}
 	}

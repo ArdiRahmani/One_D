@@ -102,6 +102,9 @@ void KTools::encode(string &str, int radomKey)
 
 void KTools::decode(string &str)
 {
+	if (str.empty())
+		return;
+
 	size_t num = str.length() - 1;
 	int key = str[num];
 	str = str.substr(0, num);
@@ -323,13 +326,15 @@ bool KTools::saveToSQLite(const char *table /* ="GameRecord"*/, const char *colu
 		string sql = format("update {} set {}='{}'", table, column, coin);
 		sqlite3_exec(pDB, sql.c_str(), nullptr, nullptr, &errorMsg);
 
+		// Koneksi harus SELALU ditutup (dulu bocor di jalur sukses) supaya tulisan koin pasti ter-commit
+		bool ok = (errorMsg == nullptr);
 		if (errorMsg != nullptr)
 		{
-			sqlite3_close(pDB);
-			return false;
+			CCLOG("saveToSQLite gagal: %s", errorMsg);
+			sqlite3_free(errorMsg);
 		}
-
-		return true;
+		sqlite3_close(pDB);
+		return ok;
 	}
 
 	sqlite3_close(pDB);
