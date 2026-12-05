@@ -19,7 +19,7 @@ if (getName() == HeroEnum::Zetsu)
 }
 	void perform() override
 	{
-	if (getName() != HeroEnum::Zetsu)
+	if (getName() == HeroEnum::Zetsu2)
     {
         perform_Zetsu2();
         return;
