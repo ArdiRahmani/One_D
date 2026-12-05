@@ -587,8 +587,6 @@ public:
 	/** Perform default AI logic (Hero::perform) */
 	virtual void setAI(float dt)
 	{
-		if (_aiDisabled)
-			return; // Mode Menu: AI hero ini dimatikan
 		// Not check nullable reference
 		aiHandler();
 		// proxy->perform(this);
