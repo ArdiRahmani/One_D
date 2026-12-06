@@ -164,6 +164,8 @@ private:
 //               Tidak -> HP normal kembali.
 //  - Cooldown : tap nilai -> tombol skill/item yang dipilih jadi tanpa cooldown (putih = aktif).
 //  - Panah    : ganti nilai (loop). Kalau fitur sedang aktif, nilai baru langsung dipakai.
+//  - Judul    : tap judul Coins / GodMode / Cooldown -> berganti jadi Coins2 / GodMode2 / Cooldown2, tap lagi -> kembali.
+//               Versi biasa = hanya pemain; versi "2" = pemain + semua Team. Saat berganti, isi fitur direset.
 // Header-only supaya tidak perlu mengubah file build.
 class ModeMenuLayer : public Layer
 {
@@ -184,6 +186,12 @@ public:
 		int idx = 0;
 		vector<CCLabelTTF *> labels;		  // 8 bayangan hitam + 1 teks utama (yang terakhir)
 		CCRect leftRect, rightRect, textRect; // area sentuh (koordinat layer)
+		// Varian "2" (hanya Coins / GodMode / Cooldown): tap judul untuk berganti.
+		bool hasVariant = false;
+		bool variant = false;				// true = judul varian "2" sedang dipakai
+		string title, title2;				// judul biasa / judul varian
+		vector<CCLabelTTF *> titleLabels;	// 8 bayangan + teks judul (yang terakhir)
+		CCRect titleRect;
 		int value() const { return items[idx].second; }
 	};
 
@@ -260,6 +268,16 @@ public:
 				sel.idx = (sel.idx + step) % n;
 				setSelText(sel);
 				onChangeValue(sel);
+				refresh();
+				return;
+			}
+
+			if (sel.hasVariant && sel.titleRect.containsPoint(p))
+			{
+				playSelectSound();
+				onSwitchVariant(sel);
+				setTitleText(sel);
+				setSelText(sel);
 				refresh();
 				return;
 			}
@@ -392,17 +410,18 @@ private:
 		struct Row
 		{
 			const char *title;
+			const char *title2; // judul varian "2" (nullptr = tidak ada varian)
 			Group group;
 			vector<pair<string, int>> items;
 		};
 		const vector<pair<string, int>> kCoinHp = {{" 1k ", 1000}, {" 2k ", 2000}, {" 3k ", 3000}, {" 4k ", 4000}, {" 5k ", 5000}};
 		const vector<Row> rows = {
-			{" Coins ", GCoin, kCoinHp},
-			{" AI Mode ", GAI, {{"0s", 0}, {"3s", 3}, {"5s", 5}, {"10s", 10}, {"15s", 15},
+			{" Coins ", " Coins2 ", GCoin, kCoinHp},
+			{" AI Mode ", nullptr, GAI, {{"0s", 0}, {"3s", 3}, {"5s", 5}, {"10s", 10}, {"15s", 15},
 							{"Enemy1", kAIEnemy + 1}, {"Enemy2", kAIEnemy + 2}, {"Enemy3", kAIEnemy + 3}, {"Enemy4", kAIEnemy + 4}, {"Enemy5", kAIEnemy + 5},
 							{"Team1", kAITeam + 1}, {"Team2", kAITeam + 2}, {"Team3", kAITeam + 3}, {"Team4", kAITeam + 4}}},
-			{" GodMode ", GHp, {{"Tidak", 0}, {"Ya", 1}}},
-			{" Cooldown ", GCD, {{"Skill1", 0}, {"Skill2", 1}, {"Skill3", 2}, {"Skill4", 3}, {"Skill5", 4}, {"Item1", 5}, {"Item2", 6}, {"Item3", 7}, {"Item4", 8}}},
+			{" GodMode ", " GodMode2 ", GHp, {{"Tidak", 0}, {"Ya", 1}}},
+			{" Cooldown ", " Cooldown2 ", GCD, {{"Skill1", 0}, {"Skill2", 1}, {"Skill3", 2}, {"Skill4", 3}, {"Skill5", 4}, {"Item1", 5}, {"Item2", 6}, {"Item3", 7}, {"Item4", 8}}},
 		};
 
 		// Font nilai: kalau file font tidak ada, pakai font cadangan.
@@ -419,6 +438,11 @@ private:
 		{
 			auto probe = CCLabelTTF::create(r.title, kHeaderFont, kHeaderSize);
 			headerW = std::max(headerW, probe->getContentSize().width + 4);
+			if (r.title2)
+			{
+				auto probe2 = CCLabelTTF::create(r.title2, kHeaderFont, kHeaderSize);
+				headerW = std::max(headerW, probe2->getContentSize().width + 4);
+			}
 		}
 
 		// kolom kiri = judul (rata kiri), kolom kanan = selector (di tengah sisa lebar)
@@ -434,14 +458,23 @@ private:
 			const float y = top - step * i; // pusat vertikal baris
 
 			// judul
-			CCLabelTTF *unused = nullptr;
-			auto title = makeText(rows[i].title, kHeaderFont, kHeaderSize, kHeaderColor(), unused);
-			title->setPosition(Vec2(left, y - title->getContentSize().height / 2));
-			addChild(title, 1);
-
 			Sel sel;
 			sel.group = rows[i].group;
 			sel.items = rows[i].items;
+			sel.title = rows[i].title;
+			sel.title2 = rows[i].title2 ? rows[i].title2 : "";
+			sel.hasVariant = rows[i].title2 != nullptr;
+			sel.variant = sel.hasVariant && isVariantOn(sel.group);
+
+			// judul (node dibuat dari teks terpanjang supaya cukup lebar untuk kedua versi)
+			CCLabelTTF *unused = nullptr;
+			auto title = makeText(sel.hasVariant && sel.title2.size() > sel.title.size() ? sel.title2.c_str() : sel.title.c_str(),
+								  kHeaderFont, kHeaderSize, kHeaderColor(), unused, &sel.titleLabels);
+			title->setPosition(Vec2(left, y - title->getContentSize().height / 2));
+			addChild(title, 1);
+			setTitleText(sel);
+			sel.titleRect = CCRect(left - 4, y - title->getContentSize().height / 2 - 4, headerW + 8, title->getContentSize().height + 8);
+
 			sel.idx = initialIndex(sel);
 
 			// ukuran node nilai mengikuti teks terpanjang supaya selalu rata tengah
@@ -525,6 +558,46 @@ private:
 	}
 
 	// ---------------------------------------------------------------- status & aksi ----
+	// Apakah varian "2" (pemain + Team) sedang dipakai untuk grup ini.
+	bool isVariantOn(Group g)
+	{
+		switch (g)
+		{
+		case GCoin: return HudLayer::s_coinAll;
+		case GHp: return HudLayer::s_godAll;
+		case GCD: return HudLayer::s_cdAll;
+		default: return false;
+		}
+	}
+
+	// Tulis judul sesuai varian dan ratakan kiri (teks varian lebih lebar dari node-nya).
+	void setTitleText(Sel &s)
+	{
+		static const int kDx[8] = {1, -1, 0, 0, 1, -1, 1, -1}; // sama dengan offset outline di makeText
+		const char *text = (s.variant ? s.title2 : s.title).c_str();
+		for (size_t i = 0; i < s.titleLabels.size(); ++i)
+		{
+			auto l = s.titleLabels[i];
+			l->setString(text);
+			const float dx = i < 8 ? (float)kDx[i] : 0.0f;
+			l->setPositionX(2 + l->getContentSize().width / 2 + dx);
+		}
+	}
+
+	// Tap judul: ganti varian. Fitur di dalamnya direset (nilai pilihan kembali ke yang pertama).
+	void onSwitchVariant(Sel &s)
+	{
+		s.variant = !s.variant;
+		switch (s.group)
+		{
+		case GCoin: HudLayer::switchCoinMode(s.variant); break;
+		case GHp: HudLayer::switchGodMode(s.variant); break;
+		case GCD: HudLayer::switchCdMode(s.variant); break;
+		default: break;
+		}
+		s.idx = 0;
+	}
+
 	// Nilai awal selector: ikut nilai fitur yang sedang aktif kalau ada.
 	int initialIndex(const Sel &s)
 	{

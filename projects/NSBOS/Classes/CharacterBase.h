@@ -160,6 +160,15 @@ public:
 	bool				_isAI;
 	// Slot AI Mode (Mode Menu): 0 = belum dihitung, -1 = bukan Enemy/Team, 1..5 = Enemy1-5, 11..14 = Team1-4.
 	int					_aiSlot = 0;
+	// GodMode2 (Mode Menu): HP minimum untuk anggota Team (bukan pemain). 0 = tidak dikunci.
+	// Pemain tetap memakai HudLayer::s_hpPreset.
+	uint32_t			_godHp = 0;
+	// true kalau hero ini Team pemain (Com, satu grup dengan pemain). Dipakai GodMode2 / Coins2 / Cooldown2.
+	bool				isPlayerTeam();
+	// Cooldown2: true kalau hero ini Team pemain dan tombol idx (HudLayer::s_noCD) sedang tanpa cooldown.
+	bool				teamNoCD(int idx);
+	// Tanpa cooldown untuk hero ini: pemain (Cooldown) atau Team (Cooldown2).
+	bool				noCDFor(int idx);
 	// true kalau AI hero ini dimatikan lewat Mode Menu (AI Mode -> Enemy1-5 / Team1-4).
 	bool				isAIPaused();
 	bool				_isControlled;

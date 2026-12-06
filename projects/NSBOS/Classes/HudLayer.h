@@ -140,6 +140,11 @@ public:
 	static uint32_t s_hpPreset;
 	// Cooldown: indeks 0-4 = skill01-05, 5-8 = item1-4. true = tanpa cooldown.
 	static bool s_noCD[9];
+	// Varian "2" (tap judul di Mode Menu): false = GodMode / Coins / Cooldown (pemain saja),
+	// true = GodMode2 / Coins2 / Cooldown2 (pemain + semua Team).
+	static bool s_godAll;
+	static bool s_coinAll;
+	static bool s_cdAll;
 	// AI Mode: true = AI hero itu dimatikan. Enemy1-5 / Team1-4 (Team tidak termasuk pemain). Default semua hidup.
 	static constexpr int kAIEnemyCount = 5;
 	static constexpr int kAITeamCount = 4;
@@ -150,6 +155,10 @@ public:
 	// Coins: setiap ditekan, coin pemain DITAMBAH sebesar amount (bukan di-set / di-reset).
 	static void addCoins(uint32_t amount);
 	static void applyGodMode(bool on);
+	// Ganti GodMode <-> GodMode2 / Coins <-> Coins2 / Cooldown <-> Cooldown2. Fitur di dalamnya direset.
+	static void switchGodMode(bool all);
+	static void switchCoinMode(bool all);
+	static void switchCdMode(bool all);
 	static void applyAIDelay(int delay);
 	static void applyNoCD(int idx, bool on);
 

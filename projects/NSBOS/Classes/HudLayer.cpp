@@ -152,6 +152,9 @@ void HudLayer::onExit()
 int HudLayer::s_aiDelay = -1;
 uint32_t HudLayer::s_hpPreset = 0;
 bool HudLayer::s_noCD[9] = {false, false, false, false, false, false, false, false, false};
+bool HudLayer::s_godAll = false;
+bool HudLayer::s_coinAll = false;
+bool HudLayer::s_cdAll = false;
 bool HudLayer::s_aiOffEnemy[5] = {false, false, false, false, false};
 bool HudLayer::s_aiOffTeam[4] = {false, false, false, false};
 
@@ -162,6 +165,9 @@ bool HudLayer::init()
 	// Semua fitur Mode Menu selalu mati di awal game
 	s_aiDelay = -1;
 	s_hpPreset = 0;
+	s_godAll = false;
+	s_coinAll = false;
+	s_cdAll = false;
 	for (auto &b : s_noCD)
 		b = false;
 	for (auto &b : s_aiOffEnemy)
@@ -1758,23 +1764,65 @@ void HudLayer::addCoins(uint32_t amount)
 
 	player->addCoin(amount);
 	gameLayer->getHudLayer()->coinLabel->setString(to_cstr((int)player->getCoin()));
+
+	// Coins2: semua Team ikut ditambah
+	if (s_coinAll)
+	{
+		for (auto hero : gameLayer->_CharacterArray)
+			if (hero != player && hero->isPlayerTeam())
+				hero->addCoin(amount);
+	}
 }
 
 // GodMode: Ya -> HP pemain saat ini dikunci (tidak bisa berkurang); Tidak -> HP normal lagi.
+// GodMode2: sama, tapi semua Team juga dikunci di HP-nya masing-masing saat dinyalakan.
 void HudLayer::applyGodMode(bool on)
 {
+	auto gameLayer = getGameLayer();
+
 	if (!on)
 	{
 		s_hpPreset = 0;
+		if (gameLayer)
+			for (auto hero : gameLayer->_CharacterArray)
+				hero->_godHp = 0;
 		return;
 	}
 
-	auto gameLayer = getGameLayer();
 	auto player = gameLayer ? gameLayer->currentPlayer : nullptr;
-	if (!player || s_hpPreset != 0)
-		return; // sudah menyala: tetap pakai nilai HP saat pertama dinyalakan
+	if (!player)
+		return;
 
-	s_hpPreset = player->getHP() > 0 ? player->getHP() : 1;
+	if (s_hpPreset == 0) // sudah menyala: tetap pakai nilai HP saat pertama dinyalakan
+		s_hpPreset = player->getHP() > 0 ? player->getHP() : 1;
+
+	if (s_godAll)
+	{
+		for (auto hero : gameLayer->_CharacterArray)
+			if (hero != player && hero->isPlayerTeam() && hero->_godHp == 0)
+				hero->_godHp = hero->getHP() > 0 ? hero->getHP() : 1;
+	}
+}
+
+// Tap judul GodMode <-> GodMode2: kunci HP lama dilepas semua, pilihan kembali ke "Tidak".
+void HudLayer::switchGodMode(bool all)
+{
+	applyGodMode(false);
+	s_godAll = all;
+}
+
+// Tap judul Coins <-> Coins2. Coins tidak punya status aktif, jadi cukup ganti mode.
+void HudLayer::switchCoinMode(bool all)
+{
+	s_coinAll = all;
+}
+
+// Tap judul Cooldown <-> Cooldown2: semua tombol tanpa-cooldown dimatikan lagi.
+void HudLayer::switchCdMode(bool all)
+{
+	for (int i = 0; i < 9; ++i)
+		s_noCD[i] = false;
+	s_cdAll = all;
 }
 
 void HudLayer::disableAutoAI()
@@ -1908,4 +1956,68 @@ void HudLayer::applyNoCD(int idx, bool on)
 	// buang cooldown yang sedang berjalan (skill01-03 & item)
 	if (idx != 3 && idx != 4 && buttons[idx])
 		buttons[idx]->reset();
+
+	// Cooldown2: Team juga (skill01-03, ougis, dan item)
+	if (s_cdAll && gameLayer)
+	{
+		for (auto hero : gameLayer->_CharacterArray)
+		{
+			if (hero == player || !hero->isPlayerTeam())
+				continue;
+
+			auto owns = [hero](GearType g) {
+				for (auto owned : hero->getGearArray())
+					if (owned == g)
+						return true;
+				return false;
+			};
+
+			switch (idx)
+			{
+			case 0:
+				hero->unschedule(schedule_selector(CharacterBase::enableSkill1));
+				hero->_isCanSkill1 = true;
+				break;
+			case 1:
+				hero->unschedule(schedule_selector(CharacterBase::enableSkill2));
+				hero->_isCanSkill2 = true;
+				break;
+			case 2:
+				hero->unschedule(schedule_selector(CharacterBase::enableSkill3));
+				hero->_isCanSkill3 = true;
+				break;
+			case 3:
+				hero->_isCanOugis1 = true; // ougis siap walau CKR / level belum cukup
+				break;
+			case 4:
+				hero->_isCanOugis2 = true;
+				break;
+			case 5:
+				hero->unschedule(schedule_selector(CharacterBase::enableItem1));
+				hero->_isCanItem1 = true;
+				break;
+			case 6: // Item2 = Gear06
+				if (owns(GearType::Gear06))
+				{
+					hero->unschedule(schedule_selector(CharacterBase::enableGear06));
+					hero->_isCanGear06 = true;
+				}
+				break;
+			case 7: // Item3 = Gear00
+				if (owns(GearType::Gear00))
+				{
+					hero->unschedule(schedule_selector(CharacterBase::enableGear00));
+					hero->_isCanGear00 = true;
+				}
+				break;
+			case 8: // Item4 = Gear03
+				if (owns(GearType::Gear03))
+				{
+					hero->unschedule(schedule_selector(CharacterBase::enableGear03));
+					hero->_isCanGear03 = true;
+				}
+				break;
+			}
+		}
+	}
 }

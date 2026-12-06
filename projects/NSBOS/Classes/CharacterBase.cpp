@@ -1913,7 +1913,7 @@ void CharacterBase::setItem(ABType type)
 	{
 		minusCoin(50);
 	}
-	scheduleOnce(schedule_selector(Hero::enableItem1), 5.0f);
+	scheduleOnce(schedule_selector(Hero::enableItem1), teamNoCD(5) ? 0.0f : 5.0f);
 
 	if (_hpBar)
 	{
@@ -2030,7 +2030,7 @@ void CharacterBase::useGear(GearType type)
 				_speedItemEffect = Effect::create("speedUp", this);
 				addChild(_speedItemEffect);
 
-				scheduleOnce(schedule_selector(CharacterBase::enableGear00), 15.0f);
+				scheduleOnce(schedule_selector(CharacterBase::enableGear00), teamNoCD(7) ? 0.0f : 15.0f);
 				if (isPlayer() || getGroup() == getGameLayer()->currentPlayer->getGroup())
 					setOpacity(150);
 				else
@@ -2052,12 +2052,12 @@ void CharacterBase::useGear(GearType type)
 	{
 		_isCanGear03 = false;
 		setMon("Traps");
-		scheduleOnce(schedule_selector(CharacterBase::enableGear03), 15.0f);
+		scheduleOnce(schedule_selector(CharacterBase::enableGear03), teamNoCD(8) ? 0.0f : 15.0f);
 	}
 	else if (type == GearType::Gear06)
 	{
 		_isCanGear06 = false;
-		scheduleOnce(schedule_selector(CharacterBase::enableGear06), 15.0f);
+		scheduleOnce(schedule_selector(CharacterBase::enableGear06), teamNoCD(6) ? 0.0f : 15.0f);
 
 		if (!_isInvincible && !_isArmored)
 		{
@@ -4177,7 +4177,7 @@ void CharacterBase::attack(ABType type)
 		sAttack(SKILL3);
 		break;
 	case OUGIS1:
-		if (isNotPlayer() || _isAI)
+		if ((isNotPlayer() || _isAI) && !noCDFor(3)) // Cooldown / Cooldown2: ougis tidak memotong CKR
 		{
 			uint32_t ckr = getCKR();
 			if (ckr >= 15000)
@@ -4202,7 +4202,7 @@ void CharacterBase::attack(ABType type)
 		oAttack(OUGIS1);
 		break;
 	case OUGIS2:
-		if (isNotPlayer() || _isAI)
+		if ((isNotPlayer() || _isAI) && !noCDFor(4))
 		{
 			uint32_t ckr2 = getCKR2();
 			if (ckr2 >= 25000)
@@ -5810,9 +5810,32 @@ void CharacterBase::enableItem1(float dt)
 	_isCanItem1 = true;
 }
 
+// idx = indeks HudLayer::s_noCD: 0-4 = skill01-05, 5-8 = item1-4 (item2 = Gear06, item3 = Gear00, item4 = Gear03).
+bool CharacterBase::teamNoCD(int idx)
+{
+	return idx >= 0 && idx < 9 && HudLayer::s_cdAll && HudLayer::s_noCD[idx] && isPlayerTeam();
+}
+
+bool CharacterBase::noCDFor(int idx)
+{
+	if (idx < 0 || idx >= 9 || !HudLayer::s_noCD[idx])
+		return false;
+	return isPlayer() || teamNoCD(idx);
+}
+
 uint32_t CharacterBase::skillCDValue(uint32_t cd, int skillIdx)
 {
-	return (isPlayer() && HudLayer::s_noCD[skillIdx - 1]) ? 0 : cd;
+	// Cooldown: pemain saja. Cooldown2: pemain + semua Team.
+	return noCDFor(skillIdx - 1) ? 0 : cd;
+}
+
+bool CharacterBase::isPlayerTeam()
+{
+	if (!isCom())
+		return false;
+	auto gameLayer = getGameLayer();
+	auto player = gameLayer ? gameLayer->currentPlayer : nullptr;
+	return player && getGroup() == player->getGroup();
 }
 
 void CharacterBase::enableSkill1(float dt)
@@ -5868,8 +5891,9 @@ void CharacterBase::increaseHpAndUpdateUI(uint32_t value)
 
 uint32_t CharacterBase::applyHpLock(uint32_t var)
 {
-	const uint32_t locked = HudLayer::s_hpPreset;
-	if (locked != 0 && isPlayer() && var < locked)
+	// GodMode: hanya pemain (s_hpPreset). GodMode2: Team juga (_godHp, diisi saat GodMode2 dinyalakan).
+	const uint32_t locked = isPlayer() ? HudLayer::s_hpPreset : _godHp;
+	if (locked != 0 && var < locked)
 		return locked;
 	return var;
 }
