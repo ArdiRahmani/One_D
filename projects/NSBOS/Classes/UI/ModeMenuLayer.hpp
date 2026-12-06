@@ -153,7 +153,7 @@ private:
 	}
 };
 
-// Popup "Mode Menu": ModeMenu_bg.png (scale 0.60) berisi empat fitur, masing-masing satu baris:
+// Popup "Mode Menu": ModeMenu_bg.png (scale 0.60) berisi lima fitur, masing-masing satu baris:
 //
 //     Judul      [<]   nilai   [>]
 //
@@ -163,6 +163,8 @@ private:
 //  - GodMode  : pilihan Ya / Tidak (tanpa toggle, cukup pakai panah). Ya -> HP saat ini dikunci dan tidak berkurang;
 //               Tidak -> HP normal kembali.
 //  - Cooldown : tap nilai -> tombol skill/item yang dipilih jadi tanpa cooldown (putih = aktif).
+//  - True Damage : nAttack / Skill1-5. Tap nilai -> Attack Value serangan itu bertambah 10.000 (putih = aktif).
+//               Hanya pemain. Tiap pilihan punya status sendiri, jadi beberapa bisa aktif sekaligus.
 //  - Panah    : ganti nilai (loop). Kalau fitur sedang aktif, nilai baru langsung dipakai.
 //  - Judul    : tap judul Coins / GodMode / Cooldown -> berganti jadi Coins2 / GodMode2 / Cooldown2, tap lagi -> kembali.
 //               Versi biasa = hanya pemain; versi "2" = pemain + semua Team. Saat berganti, isi fitur direset.
@@ -175,14 +177,15 @@ public:
 		GCoin = 0,
 		GAI,
 		GHp,
-		GCD
+		GCD,
+		GTD
 	};
 
 	// Satu baris selector:  [left_btn]  teks nilai  [right_btn]
 	struct Sel
 	{
 		Group group;
-		vector<pair<string, int>> items; // coin: nilai preset, ai: detik, godmode: 0 = Tidak / 1 = Ya, cd: indeks tombol (0-8)
+		vector<pair<string, int>> items; // coin: nilai preset, ai: detik, godmode: 0 = Tidak / 1 = Ya, cd: indeks tombol (0-8), true damage: 0 = nAttack / 1-5 = Skill1-5
 		int idx = 0;
 		vector<CCLabelTTF *> labels;		  // 8 bayangan hitam + 1 teks utama (yang terakhir)
 		CCRect leftRect, rightRect, textRect; // area sentuh (koordinat layer)
@@ -303,10 +306,10 @@ private:
 	static constexpr float kPanelScale = 0.60f;
 	static constexpr float kPaperLeft = 0.16f;	 // batas kiri isi (menghindari hiasan ombak di kiri-bawah)
 	static constexpr float kPaperRight = 0.86f;	 // batas kanan isi
-	// Pusat baris pertama / terakhir, dari tepi atas panel. Dipilih supaya keempat baris
+	// Pusat baris pertama / terakhir, dari tepi atas panel. Dipilih supaya kelima baris
 	// berjarak sama dan tidak menempel ke garis emas atas/bawah kertas.
-	static constexpr float kRowsTop = 0.225f;
-	static constexpr float kRowsBottom = 0.753f;
+	static constexpr float kRowsTop = 0.205f;
+	static constexpr float kRowsBottom = 0.773f;
 	static constexpr float kHeaderSize = 13.0f;	 // font judul (Coins, AI Mode, ...)
 	static constexpr float kOptionSize = 10.0f;	 // font nilai (100k, 10s, Skill1, ...)
 	static constexpr float kArrowSpread = 0.20f; // jarak panah dari pusat nilai, pecahan lebar kolom kanan
@@ -422,6 +425,7 @@ private:
 							{"Team1", kAITeam + 1}, {"Team2", kAITeam + 2}, {"Team3", kAITeam + 3}, {"Team4", kAITeam + 4}}},
 			{" GodMode ", " GodMode2 ", GHp, {{"Tidak", 0}, {"Ya", 1}}},
 			{" Cooldown ", " Cooldown2 ", GCD, {{"Skill1", 0}, {"Skill2", 1}, {"Skill3", 2}, {"Skill4", 3}, {"Skill5", 4}, {"Item1", 5}, {"Item2", 6}, {"Item3", 7}, {"Item4", 8}}},
+			{" True Damage ", nullptr, GTD, {{"nAttack", 0}, {"Skill1", 1}, {"Skill2", 2}, {"Skill3", 3}, {"Skill4", 4}, {"Skill5", 5}}},
 		};
 
 		// Font nilai: kalau file font tidak ada, pakai font cadangan.
@@ -626,6 +630,8 @@ private:
 			return v == 1 && HudLayer::s_hpPreset != 0; // hanya pilihan "Ya" yang putih
 		case GCD:
 			return HudLayer::s_noCD[v];
+		case GTD:
+			return HudLayer::s_trueDmg[v];
 		}
 		return false;
 	}
@@ -640,7 +646,7 @@ private:
 		case GAI:
 			return s.value() < kAIEnemy && HudLayer::s_aiDelay >= 0; // Enemy/Team: panah hanya memilih
 		default:
-			return false; // Coins: aksi sekali tekan; Cooldown: panah hanya memilih tombol
+			return false; // Coins: aksi sekali tekan; Cooldown / True Damage: panah hanya memilih tombol
 		}
 	}
 
@@ -692,6 +698,9 @@ private:
 			break; // GodMode bukan toggle: diganti lewat panah kiri/kanan saja
 		case GCD:
 			HudLayer::applyNoCD(s.value(), !active);
+			break;
+		case GTD:
+			HudLayer::applyTrueDamage(s.value(), !active);
 			break;
 		}
 	}

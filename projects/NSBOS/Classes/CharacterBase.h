@@ -169,6 +169,9 @@ public:
 	bool				teamNoCD(int idx);
 	// Tanpa cooldown untuk hero ini: pemain (Cooldown) atau Team (Cooldown2).
 	bool				noCDFor(int idx);
+	// True Damage (Mode Menu): Attack Value + HudLayer::kTrueDamageBonus kalau slot idx
+	// (0 = nAttack, 1-5 = Skill1-5) sedang aktif. Hanya berlaku untuk pemain.
+	uint32_t			withTrueDamage(uint32_t value, int idx);
 	// true kalau AI hero ini dimatikan lewat Mode Menu (AI Mode -> Enemy1-5 / Team1-4).
 	bool				isAIPaused();
 	bool				_isControlled;

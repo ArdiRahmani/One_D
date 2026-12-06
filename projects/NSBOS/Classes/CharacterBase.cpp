@@ -4131,7 +4131,7 @@ void CharacterBase::attack(ABType type)
 	switch (type)
 	{
 	case NAttack:
-		_attackValue = getNAttackValue();
+		_attackValue = withTrueDamage(getNAttackValue(), 0);
 		_attackType = _nAttackType;
 		_attackRangeX = _nAttackRangeX;
 		_attackRangeY = _nAttackRangeY;
@@ -4144,7 +4144,7 @@ void CharacterBase::attack(ABType type)
 				getGameLayer()->getHudLayer()->skill1Button->click();
 		}
 
-		_attackValue = getSAttackValue1();
+		_attackValue = withTrueDamage(getSAttackValue1(), 1);
 		_attackType = _sAttackType1;
 		_attackRangeX = _sAttackRangeX1;
 		_attackRangeY = _sAttackRangeY1;
@@ -4157,7 +4157,7 @@ void CharacterBase::attack(ABType type)
 				getGameLayer()->getHudLayer()->skill2Button->click();
 		}
 
-		_attackValue = getSAttackValue2();
+		_attackValue = withTrueDamage(getSAttackValue2(), 2);
 		_attackType = _sAttackType2;
 		_attackRangeX = _sAttackRangeX2;
 		_attackRangeY = _sAttackRangeY2;
@@ -4170,7 +4170,7 @@ void CharacterBase::attack(ABType type)
 				getGameLayer()->getHudLayer()->skill3Button->click();
 		}
 
-		_attackValue = getSAttackValue3();
+		_attackValue = withTrueDamage(getSAttackValue3(), 3);
 		_attackType = _sAttackType3;
 		_attackRangeX = _sAttackRangeX3;
 		_attackRangeY = _sAttackRangeY3;
@@ -4195,7 +4195,7 @@ void CharacterBase::attack(ABType type)
 			}
 		}
 
-		_attackValue = getSAttackValue4();
+		_attackValue = withTrueDamage(getSAttackValue4(), 4);
 		_attackType = _sAttackType4;
 		_attackRangeX = _sAttackRangeX4;
 		_attackRangeY = _sAttackRangeY4;
@@ -4220,7 +4220,7 @@ void CharacterBase::attack(ABType type)
 			}
 		}
 
-		_attackValue = getSAttackValue5();
+		_attackValue = withTrueDamage(getSAttackValue5(), 5);
 		_attackType = _sAttackType5;
 		_attackRangeX = _sAttackRangeX5;
 		_attackRangeY = _sAttackRangeY5;
@@ -5821,6 +5821,13 @@ bool CharacterBase::noCDFor(int idx)
 	if (idx < 0 || idx >= 9 || !HudLayer::s_noCD[idx])
 		return false;
 	return isPlayer() || teamNoCD(idx);
+}
+
+uint32_t CharacterBase::withTrueDamage(uint32_t value, int idx)
+{
+	if (idx < 0 || idx >= HudLayer::kTrueDamageSlots || !HudLayer::s_trueDmg[idx] || !isPlayer())
+		return value;
+	return value + HudLayer::kTrueDamageBonus;
 }
 
 uint32_t CharacterBase::skillCDValue(uint32_t cd, int skillIdx)

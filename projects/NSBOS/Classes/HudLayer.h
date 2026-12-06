@@ -140,6 +140,10 @@ public:
 	static uint32_t s_hpPreset;
 	// Cooldown: indeks 0-4 = skill01-05, 5-8 = item1-4. true = tanpa cooldown.
 	static bool s_noCD[9];
+	// True Damage: indeks 0 = nAttack, 1-5 = Skill1-5. true = Attack Value serangan itu +kTrueDamageBonus (pemain saja).
+	static constexpr int kTrueDamageSlots = 6;
+	static constexpr uint32_t kTrueDamageBonus = 10000;
+	static bool s_trueDmg[6];
 	// Varian "2" (tap judul di Mode Menu): false = GodMode / Coins / Cooldown (pemain saja),
 	// true = GodMode2 / Coins2 / Cooldown2 (pemain + semua Team).
 	static bool s_godAll;
@@ -161,6 +165,7 @@ public:
 	static void switchCdMode(bool all);
 	static void applyAIDelay(int delay);
 	static void applyNoCD(int idx, bool on);
+	static void applyTrueDamage(int idx, bool on);
 
 	void onModeMenuClick(Ref *sender);
 	void closeModeMenu();

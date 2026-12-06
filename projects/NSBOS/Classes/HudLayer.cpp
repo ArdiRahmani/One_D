@@ -152,6 +152,7 @@ void HudLayer::onExit()
 int HudLayer::s_aiDelay = -1;
 uint32_t HudLayer::s_hpPreset = 0;
 bool HudLayer::s_noCD[9] = {false, false, false, false, false, false, false, false, false};
+bool HudLayer::s_trueDmg[6] = {false, false, false, false, false, false};
 bool HudLayer::s_godAll = false;
 bool HudLayer::s_coinAll = false;
 bool HudLayer::s_cdAll = false;
@@ -169,6 +170,8 @@ bool HudLayer::init()
 	s_coinAll = false;
 	s_cdAll = false;
 	for (auto &b : s_noCD)
+		b = false;
+	for (auto &b : s_trueDmg)
 		b = false;
 	for (auto &b : s_aiOffEnemy)
 		b = false;
@@ -1903,6 +1906,15 @@ void HudLayer::applyHeroAI(bool isEnemy, int idx, bool off)
 		if (hero->isAIPaused() && hero->getState() == State::WALK)
 			hero->idle();
 	}
+}
+
+// True Damage: nyalakan / matikan bonus Attack Value untuk nAttack (0) atau Skill1-5 (1-5).
+// Bonus dibaca CharacterBase::attack() setiap serangan baru, jadi tidak ada yang perlu direset di sini.
+void HudLayer::applyTrueDamage(int idx, bool on)
+{
+	if (idx < 0 || idx >= kTrueDamageSlots)
+		return;
+	s_trueDmg[idx] = on;
 }
 
 void HudLayer::applyNoCD(int idx, bool on)
