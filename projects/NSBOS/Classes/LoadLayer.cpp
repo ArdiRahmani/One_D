@@ -1,6 +1,10 @@
 #include "LoadLayer.h"
 #include "GameMode/GameModeImpl.h"
 #include "Data/UnitDefines.h"
+#include "CrashHandler.h"
+#ifdef __ANDROID__
+#include <android/log.h>
+#endif
 
 LoadLayer::LoadLayer()
 {
@@ -370,6 +374,12 @@ void LoadLayer::unloadAllCharsIMG(const vector<Hero *> &players)
 
 void LoadLayer::setLoadingAnimation(const char *player, int index)
 {
+	// Catat hero yang sedang diproses: kalau frame {Hero}_Walk_01 tidak ada, createWithSpriteFrameName
+	// mengembalikan null dan setFlipX di bawah crash. Nama hero + frame-nya ikut tertulis di log crash
+	// (baris "context:" di NSBOS/crash/native_crash.txt dan logcat tag NSBOS_CRASH).
+	CrashContextScope crashScope;
+	setCrashContext("LoadLayer::setLoadingAnimation hero='%s' slot=%d frame='%s_Walk_01'", player, index, player);
+
 	auto loadingAvator = Sprite::createWithSpriteFrameName(format("{}_Walk_01", player).c_str());
 	loadingAvator->setFlipX(true);
 	loadingAvator->setPosition(Vec2(winSize.width - 200 + index * 24, 30));
@@ -397,7 +407,13 @@ void LoadLayer::setLoadingAnimation(const char *player, int index)
 		if (frame)
 			animeFrames.pushBack(frame);
 		else
+		{
+#ifdef __ANDROID__
+			__android_log_print(ANDROID_LOG_WARN, "NSBOS_LOAD", "frame '%s_Walk_%02d' tidak ada, dilewati", player, i);
+#else
 			CCLOG("[LoadingWalk] frame %s_Walk_%02d tidak ditemukan, dilewati", player, i);
+#endif
+		}
 	}
 	if (animeFrames.size() < 2)
 		return;

@@ -2,6 +2,7 @@
 //   - logcat (tag NSBOS_CRASH) -> ikut tertangkap CrashLogger ke NSBOS/crash/logcat.txt
 //   - /storage/emulated/0/NSBOS/crash/native_crash.txt
 // Terpasang otomatis saat libNSBOS dimuat (constructor), tidak perlu dipanggil dari mana pun.
+#include "CrashHandler.h"
 #include <android/log.h>
 #include <dlfcn.h>
 #include <fcntl.h>
@@ -15,6 +16,27 @@
 #include <time.h>
 #include <unistd.h>
 #include <unwind.h>
+
+namespace
+{
+	// Konteks crash (diisi lewat setCrashContext). Dibaca dari signal handler, jadi hanya buffer statis biasa.
+	char gCrashContext[320] = {0};
+}
+
+void setCrashContext(const char *fmt, ...)
+{
+	if (!fmt)
+	{
+		gCrashContext[0] = 0;
+		return;
+	}
+	char tmp[sizeof(gCrashContext)];
+	va_list ap;
+	va_start(ap, fmt);
+	vsnprintf(tmp, sizeof(tmp), fmt, ap);
+	va_end(ap);
+	memcpy(gCrashContext, tmp, sizeof(tmp));
+}
 
 namespace
 {
@@ -72,6 +94,9 @@ namespace
 		emit(fd, "==== NATIVE CRASH ====");
 		emit(fd, "signal %d (%s), code %d, fault addr %p, tid %d", sig, strsignal(sig), si ? si->si_code : 0,
 			 si ? si->si_addr : 0, (int)syscall(__NR_gettid));
+
+		if (gCrashContext[0])
+			emit(fd, "context: %s", gCrashContext);
 
 		Trace t;
 		t.n = 0;
