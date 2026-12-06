@@ -272,21 +272,21 @@ void HPBar::loseHP(float percent)
 		}
 		else if (_delegate->isPlayerOrCom())
 		{
-			// Kabuto OUGIS1 "Dead Soul Jutsu": _delegate ini mayat yang lagi dikendalikan Kabuto
+			// Mimosa OUGIS1 "Dead Soul Jutsu": _delegate ini mayat yang lagi dikendalikan Mimosa
 			// sebagai rekan sementara. Kalau HP-nya jatuh ke 0 di sini artinya dia dihabisi lawan
 			// SAAT masih dikontrol -- bukan eliminasi sungguhan (cuma mayat), jadi SELURUH kredit
-			// kill di bawah (kill count, report popup, EXP, coin -- baik ke Kabuto MAUPUN ke
+			// kill di bawah (kill count, report popup, EXP, coin -- baik ke Mimosa MAUPUN ke
 			// attacker yang mukul) dilewati total. Revert balik jadi mayat biasa (grup asal,
 			// _isSuicide=true supaya dead() kasih reborn 3 detik & tidak nambah _deadNum),
-			// beri tahu Kabuto lewat onPuppetReverted() (drop _kbControlledPuppet + unschedule
+			// beri tahu Mimosa lewat onPuppetReverted() (drop _kbControlledPuppet + unschedule
 			// timeout/leash tick-nya) baru panggil dead() langsung -- skip semua logic di bawah.
-			if (_delegate->_isKabutoPuppet)
+			if (_delegate->_isMimosaPuppet)
 			{
 				auto puppetMaster = _delegate->_kbPuppetMaster;
 
 				if (_delegate->_kbPuppetGroupSwapped)
 					_delegate->changeGroup(); // cuma balik grup kalau tadi memang di-swap (mayat musuh)
-				_delegate->_isKabutoPuppet = false;
+				_delegate->_isMimosaPuppet = false;
 				_delegate->_kbPuppetGroupSwapped = false;
 				_delegate->_kbPuppetMaster = nullptr;
 				_delegate->_isSuicide = true;
@@ -363,7 +363,7 @@ void HPBar::loseHP(float percent)
 
 			// GUARD (sama pola dgn fix di Ino.hpp / GameOver.cpp): _isControlled/_controller
 			// dipakai BERSAMA oleh Shintenshin (possession asli Ino, revive 3s + kredit kill
-			// memang harus ke Ino) DAN stun-lock kosmetik Kabuto (kb_ult_hit skill05,
+			// memang harus ke Ino) DAN stun-lock kosmetik Mimosa (kb_ult_hit skill05,
 			// kb_feather_hit) yang TIDAK boleh dianggap possession-death. Hanya masuk cabang
 			// revive+redirect-kredit kalau controller-nya benar Ino.
 			if (_delegate->_isControlled && _delegate->_isPossessed && _delegate->getController())
@@ -397,12 +397,12 @@ void HPBar::loseHP(float percent)
 					currentSlayer = _slayer;
 			}
 
-			// Kabuto "Dead Soul Jutsu": kill ini dilakukan OLEH mayat yang sedang dikendalikan
-			// Kabuto (_isKabutoPuppet), bukan atas nama mayat itu sendiri -- redirect SELURUH
+			// Mimosa "Dead Soul Jutsu": kill ini dilakukan OLEH mayat yang sedang dikendalikan
+			// Mimosa (_isMimosaPuppet), bukan atas nama mayat itu sendiri -- redirect SELURUH
 			// kredit (killNum, report popup, EXP, coin di bawah) ke _kbPuppetMaster selama window
-			// kontrol masih aktif. Guard null-check _kbPuppetMaster karena _isKabutoPuppet bisa
+			// kontrol masih aktif. Guard null-check _kbPuppetMaster karena _isMimosaPuppet bisa
 			// saja masih true sesaat sebelum jalur revert lain sempat null-kan pointer ini.
-			if (currentSlayer->_isKabutoPuppet && currentSlayer->_kbPuppetMaster)
+			if (currentSlayer->_isMimosaPuppet && currentSlayer->_kbPuppetMaster)
 				currentSlayer = currentSlayer->_kbPuppetMaster;
 
 			if (currentSlayer->getName() == HeroEnum::Kakuzu)

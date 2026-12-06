@@ -26,7 +26,7 @@ extern "C"
  *   'healGroup' / 'healChakra' / 'healSelf' / 'healFlog'  perilaku healBuff (GroupBuff/GroupHeal/hBuff)
  *   'noCkrOnSkillUp'  serangan tidak memberi CKR saat buff skill-up aktif (seperti Hinata)
  *   'shareItem' setItem diteruskan ke semua unit di _monsterArray (seperti Kankuro/Chiyo/Kiba/Zetsu/Kakuzu)
- *   'keepClone' clone/kugutsu tidak dihapus timer cloneTime (seperti Kabuto/Kankuro)
+ *   'keepClone' clone/kugutsu tidak dihapus timer cloneTime (seperti Mimosa/Kankuro)
  *
  * Dipanggil sekali dari Internal::initAllSystems(), sebelum main.lua dijalankan.
  */

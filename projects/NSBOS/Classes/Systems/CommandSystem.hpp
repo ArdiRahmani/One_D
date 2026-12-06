@@ -17,7 +17,7 @@ namespace Command
 	mk_const(reTransport);
 	mk_const(setDead);
 	mk_const(findTarget);
-	mk_const(findTargetWide); // REBALANCE (Kabuto skill03): findTarget varian jangkauan lebih
+	mk_const(findTargetWide); // REBALANCE (Mimosa skill03): findTarget varian jangkauan lebih
 	                          // luas -- terpisah dari findTarget generik supaya hero lain yang
 	                          // masih pakai findTarget standar (searchRange 0) tidak ikut berubah.
 	mk_const(setRevive);
@@ -151,7 +151,7 @@ private:
 		   });
 		on(Command::findTargetWide, [](CharacterBase *thiz)
 		   {
-			   // REBALANCE (Kabuto skill03 "Dead Soul Vault" teleport-strike): sama persis
+			   // REBALANCE (Mimosa skill03 "Dead Soul Vault" teleport-strike): sama persis
 			   // logikanya dengan Command::findTarget di atas, cuma searchRange dinaikkan dari
 			   // 0 -> 150 supaya area deteksi lawan skill03 lebih luas (target lock-on radius
 			   // untuk setTransport). Dibuat command terpisah, bukan ubah findTarget generik,

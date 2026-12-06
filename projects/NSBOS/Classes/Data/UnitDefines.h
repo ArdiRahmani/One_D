@@ -848,7 +848,7 @@ namespace UnitFlagRegistry
 		// Seperti Kankuro / Chiyo / Kiba / Zetsu / Kakuzu: CharacterBase::setItem meneruskan item
 		// (mo->setItem(Item1)) ke semua unit di _monsterArray (kecuali "Traps").
 		ShareItem = 1u << 7,
-		// Seperti Kabuto / Kankuro: clone/kugutsu hasil createClone() TIDAK dihapus otomatis oleh
+		// Seperti Mimosa / Kankuro: clone/kugutsu hasil createClone() TIDAK dihapus otomatis oleh
 		// timer cloneTime (Hero::removeClone); hidup sampai mati / dealloc.
 		KeepClone = 1u << 8
 	};

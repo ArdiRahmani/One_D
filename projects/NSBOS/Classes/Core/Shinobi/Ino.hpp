@@ -178,10 +178,10 @@ class Ino : public Hero
 		for (auto hero : getGameLayer()->_CharacterArray)
 		{
 			// GUARD (sama seperti fix di CharacterBase::dead() / GameOver.cpp): _isControlled
-			// dipakai BERSAMA oleh Shintenshin (possession asli Ino) DAN stun-lock Kabuto
+			// dipakai BERSAMA oleh Shintenshin (possession asli Ino) DAN stun-lock Mimosa
 			// (kb_ult_hit/kb_feather_hit -- cuma freeze, BUKAN possession). Tanpa guard ini,
 			// loop di sini ikut menyapu SIAPA SAJA yang _isControlled==true, termasuk korban
-			// stun Kabuto -- changeGroup() di bawah menukar tim korban Kabuto secara PERMANEN
+			// stun Mimosa -- changeGroup() di bawah menukar tim korban Mimosa secara PERMANEN
 			// (bug laporan #1: "musuh berubah jadi teman"), dan setController(nullptr) di sini
 			// jalan lebih dulu daripada guard di listResult()/dead(), jadi guard di sana jadi
 			// no-op karena kerusakannya sudah terjadi duluan di sini (root cause force close
@@ -228,7 +228,7 @@ class Ino : public Hero
 		for (auto hero : getGameLayer()->_CharacterArray)
 		{
 			// GUARD -- lihat penjelasan lengkap di Ino::resumeAction() di atas: jangan sentuh
-			// hero yang _isControlled-nya berasal dari stun-lock Kabuto, bukan possession Ino.
+			// hero yang _isControlled-nya berasal dari stun-lock Mimosa, bukan possession Ino.
 			if (!hero->_isControlled || !hero->_isPossessed || hero->getController() != this)
 				continue;
 

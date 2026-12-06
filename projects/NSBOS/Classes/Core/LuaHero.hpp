@@ -1076,7 +1076,7 @@ struct LuaHeroBinding
 
 	// releaseControlledHeroes([idleAfter=false]): lepas semua hero yang sedang DIKENDALIKAN self
 	// (possession Shintenshin Ino): _isControlled=false, tukar grup balik, lepas controller, buka kunci HUD.
-	// GUARD sama seperti Ino.hpp: hanya hero yang terkena possession skill Shintenshin/aliasnya (_isPossessed), siapa pun pemakainya; bukan stun-lock Kabuto.
+	// GUARD sama seperti Ino.hpp: hanya hero yang terkena possession skill Shintenshin/aliasnya (_isPossessed), siapa pun pemakainya; bukan stun-lock Mimosa.
 	// idleAfter=true  -> urutan Ino::resumeAction  (self idle() dulu kalau belum DEAD, sebelum changeGroup)
 	// idleAfter=false -> urutan Ino::setActionResume
 	static int m_releaseControlledHeroes(lua_State *L)
@@ -1389,7 +1389,7 @@ struct LuaHeroBinding
 	static int m_unlockSkillButton(lua_State *L) { return setSkillButtonLock(L, false); }
 
 	// setCloneOffset(px): jarak spawn clone/kugutsu di depan hero (default 32). Dipakai finalizeClone() setelah
-	//   createClone(); tidak berlaku untuk Kabuto asli (Dead Soul Army punya aturan posisi sendiri).
+	//   createClone(); tidak berlaku untuk Mimosa asli (Dead Soul Army punya aturan posisi sendiri).
 	static int m_setCloneOffset(lua_State *L)
 	{
 		selfOrError(L)->_cloneSpawnOffsetX = (float)luaL_checknumber(L, 2);

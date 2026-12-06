@@ -386,11 +386,11 @@ void LoadLayer::setLoadingAnimation(const char *player, int index)
 	loadingAvator->setAnchorPoint(Vec2(0, 0));
 
 	// Jumlah frame jalan (Walk_01..Walk_N) dari Lua (lua/Hook/Loading.lua, tabel `LoadingWalk`).
-	// Fallback kalau hero tidak terdaftar: Konan 1, Kabuto 4, lainnya LoadingRegistry::defaultFrames() (7).
+	// Fallback kalau hero tidak terdaftar: Konan 1, Mimosa 4, lainnya LoadingRegistry::defaultFrames() (7).
 	// Konstanta lama (1/4/7) = jumlah frame sebenarnya, tapi loop lama `i < konstanta` melewatkan frame
 	// terakhir (off-by-one). Sekarang loop sampai `i <= frameCount`; frame yang tidak ada dilewati + log.
 	int fallbackFrames = is_same(player, HeroEnum::Konan) ? 1
-		: is_same(player, HeroEnum::Kabuto) ? 4
+		: is_same(player, HeroEnum::Mimosa) ? 4
 		: LoadingRegistry::defaultFrames();
 	const int frameCount = LoadingRegistry::get(player, fallbackFrames);
 

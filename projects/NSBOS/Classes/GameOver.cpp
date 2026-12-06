@@ -476,7 +476,7 @@ void GameOver::listResult()
 				if (getGameLayer()->_isRandomChar && resultScore >= 120)
 				{
 					// FIX: sama seperti guard di listResult() -- _isControlled dipakai bareng oleh
-					// stun-lock Kabuto, jadi changeGroup() cuma boleh jalan kalau memang possession Ino asli.
+					// stun-lock Mimosa, jadi changeGroup() cuma boleh jalan kalau memang possession Ino asli.
 					if (currPlayer->_isControlled)
 					{
 						currPlayer->_isControlled = false;

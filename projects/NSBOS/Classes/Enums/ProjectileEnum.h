@@ -11,5 +11,5 @@ namespace ProjectileEnum
 
 	mk_const(Shintenshin);
 
-	mk_const(KabutoFeather);
+	mk_const(MimosaFeather);
 } // namespace ProjectileEnum
