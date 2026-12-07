@@ -1089,6 +1089,9 @@ namespace IconRegistry
 		std::string pathTemplate;						// templat path FILE (kosong = hanya plist), "{}" = hero sumber
 		float defaultScale = 1.0f;
 		std::unordered_map<std::string, float> scale;	// unit -> skala
+		// Anchor sprite (hanya Avator): titik pivot gambar, 0..1. Default 0.5,0.5; per unit lewat Lua.
+		float defaultAnchorX = 0.5f, defaultAnchorY = 0.5f;
+		std::unordered_map<std::string, std::pair<float, float>> anchor; // unit -> {x, y}
 	};
 
 	// Gaya TEKS nama hero di laporan kill (khusus jenis Rpf). Diisi dari Lua: Icons.rpf.text / Icons.setText.
@@ -1134,6 +1137,8 @@ namespace IconRegistry
 			return "Img/Report/{}_rp.png";
 		if (k == Skill)
 			return "Img/UI/{}_skill{n}.png";
+		if (k == Avator)
+			return "Img/Avator/{}_avator.png";
 		return "";
 	}
 
@@ -1173,6 +1178,8 @@ namespace IconRegistry
 		c.pathTemplate = defaultPathTemplate(k);
 		c.defaultScale = 1.0f;
 		c.scale.clear();
+		c.anchor.clear();
+		c.defaultAnchorX = c.defaultAnchorY = 0.5f;
 		if (k == Rpf)
 			textStyle() = TextStyle();
 	}
@@ -1189,7 +1196,7 @@ namespace IconRegistry
 		for (int i = 0; i < KindCount; i++)
 		{
 			Config &c = config((Kind)i);
-			n += c.bind.count() + c.file.size() + c.scale.size();
+			n += c.bind.count() + c.file.size() + c.scale.size() + c.anchor.size();
 			if (c.frameTemplate != defaultTemplate((Kind)i))
 				n++;
 			if (c.pathTemplate != defaultPathTemplate((Kind)i))
@@ -1273,6 +1280,43 @@ namespace IconRegistry
 	}
 
 	inline bool removeScale(Kind k, const std::string &unit) { return config(k).scale.erase(unit) > 0; }
+
+	// Anchor gambar (0..1). Dipakai Avator; unit non-hero selalu memakai default 0.5,0.5.
+	inline bool setDefaultAnchor(Kind k, float x, float y)
+	{
+		if (x < 0 || x > 1 || y < 0 || y > 1)
+			return false;
+		config(k).defaultAnchorX = x;
+		config(k).defaultAnchorY = y;
+		return true;
+	}
+
+	inline bool setAnchor(Kind k, const std::string &unit, float x, float y)
+	{
+		if (!isHeroUnit(unit) || x < 0 || x > 1 || y < 0 || y > 1)
+			return false;
+		config(k).anchor[unit] = std::make_pair(x, y);
+		return true;
+	}
+
+	inline bool removeAnchor(Kind k, const std::string &unit) { return config(k).anchor.erase(unit) > 0; }
+
+	// Anchor yang dipakai `unit`: entri unit sendiri, lalu entri hero sumber bind, lalu defaultAnchor.
+	inline std::pair<float, float> anchorOf(Kind k, const std::string &unit)
+	{
+		Config &c = config(k);
+		if (isHeroUnit(unit))
+		{
+			auto it = c.anchor.find(unit);
+			if (it != c.anchor.end())
+				return it->second;
+			// Unit yang meminjam gambar hero lain (bind) ikut anchor hero sumbernya
+			it = c.anchor.find(std::string(c.bind.resolve(unit)));
+			if (it != c.anchor.end())
+				return it->second;
+		}
+		return std::make_pair(c.defaultAnchorX, c.defaultAnchorY);
+	}
 
 	// Ada binding / file untuk unit ini?
 	inline bool has(Kind k, const std::string &unit)

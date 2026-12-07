@@ -45,6 +45,10 @@ extern "C"
  * kind (tidak peka huruf besar/kecil): rp, rpf, CutIn, Avator, small, skill
  * cfg  = { rp = {frame=, file={}, bind={}, defaultScale=, scale={}}, rpf = {..., text={...}}, CutIn = {...}, ... }
  *
+ *   Icons.setAnchor(kind, unit, x, y)   -> boolean  (anchor gambar per unit, khusus Avator; x nil = hapus)
+ *   Icons.setDefaultAnchor(kind, x, y) -> boolean  (anchor umum, bawaan 0.5,0.5)
+ *   Icons.getAnchor(kind, unit)        -> x, y
+ *
  * Khusus hero: nama banner kill-streak (DoubleKill, KillingSpree, ..., MonsterKill) dan Tower
  * ditolak (setBind / setFile / setScale mengembalikan false).
  *
@@ -90,6 +94,24 @@ namespace IconSystem
 		out.g = (unsigned char)v[1];
 		out.b = (unsigned char)v[2];
 		return true;
+	}
+
+	// {x, y} di indeks `idx` -> (x, y). Return false kalau bukan tabel dua angka.
+	static bool readPair(lua_State *L, int idx, float &x, float &y)
+	{
+		if (!lua_istable(L, idx))
+			return false;
+		idx = absIndex(L, idx);
+		lua_rawgeti(L, idx, 1);
+		lua_rawgeti(L, idx, 2);
+		const bool ok = lua_type(L, -2) == LUA_TNUMBER && lua_type(L, -1) == LUA_TNUMBER;
+		if (ok)
+		{
+			x = (float)lua_tonumber(L, -2);
+			y = (float)lua_tonumber(L, -1);
+		}
+		lua_pop(L, 2);
+		return ok;
 	}
 
 	// Daftar string (array) di indeks `idx` -> out (menggantikan isi out).
@@ -242,6 +264,32 @@ namespace IconSystem
 		}
 		lua_pop(L, 1);
 
+		// defaultAnchor = {x, y}
+		lua_getfield(L, idx, "defaultAnchor");
+		if (lua_istable(L, -1))
+		{
+			float ax, ay;
+			if (readPair(L, -1, ax, ay) && IconRegistry::setDefaultAnchor(kind, ax, ay))
+				added++;
+		}
+		lua_pop(L, 1);
+
+		// anchor = { Naruto = {0.59, 0.5}, ... }
+		lua_getfield(L, idx, "anchor");
+		if (lua_istable(L, -1))
+		{
+			const int t = lua_gettop(L);
+			lua_pushnil(L);
+			while (lua_next(L, t) != 0)
+			{
+				float ax, ay;
+				if (isStr(L, -2) && readPair(L, -1, ax, ay) && IconRegistry::setAnchor(kind, lua_tostring(L, -2), ax, ay))
+					added++;
+				lua_pop(L, 1);
+			}
+		}
+		lua_pop(L, 1);
+
 		lua_getfield(L, idx, "scale");
 		if (lua_istable(L, -1))
 		{
@@ -385,6 +433,49 @@ namespace IconSystem
 		const char *unit = luaL_checkstring(L, 2);
 		lua_pushnumber(L, readKind(L, 1, kind) ? IconRegistry::scaleOf(kind, unit) : 1.0);
 		return 1;
+	}
+
+	// Icons.setAnchor('Avator', 'Naruto', 0.59, 0.5)  (y opsional, bawaan 0.5; x nil = hapus)
+	static int icSetAnchor(lua_State *L)
+	{
+		IconRegistry::Kind kind;
+		const char *unit = luaL_checkstring(L, 2);
+		if (!readKind(L, 1, kind))
+		{
+			lua_pushboolean(L, 0);
+			return 1;
+		}
+		if (lua_isnoneornil(L, 3))
+		{
+			IconRegistry::removeAnchor(kind, unit);
+			lua_pushboolean(L, 1);
+			return 1;
+		}
+		lua_pushboolean(L, IconRegistry::setAnchor(kind, unit, (float)luaL_checknumber(L, 3), (float)luaL_optnumber(L, 4, 0.5)) ? 1 : 0);
+		return 1;
+	}
+
+	// Icons.setDefaultAnchor('Avator', 0.5, 0.5)
+	static int icSetDefaultAnchor(lua_State *L)
+	{
+		IconRegistry::Kind kind;
+		const lua_Number x = luaL_checknumber(L, 2);
+		const lua_Number y = luaL_optnumber(L, 3, 0.5);
+		lua_pushboolean(L, readKind(L, 1, kind) && IconRegistry::setDefaultAnchor(kind, (float)x, (float)y) ? 1 : 0);
+		return 1;
+	}
+
+	// Icons.getAnchor('Avator', 'Naruto') -> 0.59, 0.5
+	static int icGetAnchor(lua_State *L)
+	{
+		IconRegistry::Kind kind;
+		const char *unit = luaL_checkstring(L, 2);
+		std::pair<float, float> a(0.5f, 0.5f);
+		if (readKind(L, 1, kind))
+			a = IconRegistry::anchorOf(kind, unit);
+		lua_pushnumber(L, a.first);
+		lua_pushnumber(L, a.second);
+		return 2;
 	}
 
 	static int icResolve(lua_State *L)
@@ -550,6 +641,9 @@ namespace IconSystem
 			{"getDefaultScale", icGetDefaultScale},
 			{"setScale", icSetScale},
 			{"getScale", icGetScale},
+			{"setAnchor", icSetAnchor},
+			{"setDefaultAnchor", icSetDefaultAnchor},
+			{"getAnchor", icGetAnchor},
 			{"resolve", icResolve},
 			{"frame", icFrame},
 			{"half", icHalf},

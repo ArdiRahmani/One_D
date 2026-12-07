@@ -206,12 +206,14 @@ void HudLayer::JoyStickUpdate(Vec2 direction)
 
 void HudLayer::initGearButton(const string &charName)
 {
-	gearMenuSprite = MenuItemSprite::create(Sprite::createWithSpriteFrameName(iconFrameName(IconRegistry::Avator, charName).c_str()), nullptr, nullptr, this, menu_selector(HudLayer::gearButtonClick));
+	// Avatar dimuat dari file Img/Avator/<Hero>_avator.png (bind > unit sendiri), fallback frame plist
+	gearMenuSprite = MenuItemSprite::create(createIconFileSprite(IconRegistry::Avator, charName), nullptr, nullptr, this, menu_selector(HudLayer::gearButtonClick));
 	if (gearMenuSprite == nullptr)
 	{
 		CCLOGERROR("Not found %s avator sprite", charName.c_str());
 		return;
 	}
+	applyIconAnchor(gearMenuSprite->getNormalImage(), IconRegistry::Avator, charName);
 
 	if (gearMenu)
 		gearMenu->removeFromParent();
@@ -1649,9 +1651,12 @@ void HudLayer::updateSkillButtons()
 		return;
 
 	// update avator
-	auto avator = Sprite::createWithSpriteFrameName((charName + "_avator.png").c_str());
-	if (avator)
+	auto avator = createIconFileSprite(IconRegistry::Avator, charName);
+	if (avator && gearMenuSprite)
+	{
 		gearMenuSprite->setNormalImage(avator);
+		applyIconAnchor(avator, IconRegistry::Avator, charName);
+	}
 
 #define updateButtonInfo(index)                                    \
 	if (skill##index##Button)                                      \
