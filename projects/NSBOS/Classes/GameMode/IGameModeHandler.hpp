@@ -207,8 +207,8 @@ protected:
 
 		playerCount = playerCount > kMaxCharCount ? kMaxCharCount : playerCount;
 		enemyCount = enemyCount > kMaxCharCount ? kMaxCharCount : enemyCount;
-		setRand();
-		int team = random(2);
+		// 0 = player & rekan di Konoha, 1 = di Akatsuki (pilihan tim dari MapLayer; Random = acak)
+		int team = pickPlayerTeam();
 		// TODO: Support custom player group
 		// playerGroup = playerGroup == nullptr ? (team > 0 ? Group::Konoha : Group::Akatsuki) : playerGroup;
 		playerGroup = team > 0 ? Group::Akatsuki : Group::Konoha;
@@ -428,6 +428,20 @@ protected:
 		return selectLayer->_playerSelect ? selectLayer->_playerSelect : getRandomHeroExceptAll(excepts, defaultChar);
 	}
 
+	// Pilihan tim dari MapLayer.lua (UserDefault "selectedTeam"):
+	// 1 = Konoha, 2 = Random, 3 = Akatsuki (0 / tidak ada = Random).
+	// Hasil: 0 = tim player Konoha (musuh Akatsuki), 1 = tim player Akatsuki (musuh Konoha).
+	static inline int pickPlayerTeam()
+	{
+		int choice = UserDefault::sharedUserDefault()->getIntegerForKey("selectedTeam", 2);
+		if (choice == 1)
+			return 0;
+		if (choice == 3)
+			return 1;
+		setRand();
+		return random(2);
+	}
+
 	static inline Group getRandomGroup()
 	{
 		setRand();
@@ -474,8 +488,8 @@ protected:
 
 	static inline void getRandomGroups(Group &groupA, Group &groupB)
 	{
-		setRand();
-		int team = random(2) == 0;
+		// groupA = tim player; mengikuti pilihan tim di MapLayer (Konoha / Random / Akatsuki)
+		int team = pickPlayerTeam();
 		groupA = team == 0 ? Group::Konoha : Group::Akatsuki;
 		groupB = team == 0 ? Group::Akatsuki : Group::Konoha;
 	}
