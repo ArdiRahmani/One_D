@@ -76,7 +76,7 @@
  *        bernama sama dengan self + SKILL1 spc milik self. Return langsung dari hook createClone.
  *        Binding 'Clone::<self>' di LuaAI.lua harus dimatikan, kalau tidak klon jadi LuaHero)
  *    revealEnemies([range=kAttackRange])   (musuh invisible dalam jarak jadi terlihat; dipakai Kakashi)
- *    setSkillButtonFrame(1|2, 'frame.png')  (ikon tombol HUD, hanya jika self Player)
+ *    setSkillButtonFrame(1..5, 'frame.png')  (ikon tombol HUD, hanya jika self Player)
  *    unit:setPosition(x, y)  unit:setAnchorPoint(x, y)   (unit mana pun, mis. hasil createSummon)
  *    addMonster(unit)  lockSkill4Button() unlockSkill4Button() lockSkill5Button() unlockSkill5Button()
  *  Master / kugutsu (Kankuro, Karasu, Sanshouuo, Saso):
@@ -1281,7 +1281,7 @@ struct LuaHeroBinding
 		return 0;
 	}
 
-	// setSkillButtonFrame(slot 1|2, 'Kakashi_skill1_1.png'): ganti ikon tombol HUD (hanya jika self Player)
+	// setSkillButtonFrame(slot 1..5, 'Kakashi_skill1_1.png'): ganti ikon tombol HUD (hanya jika self Player)
 	static int m_setSkillButtonFrame(lua_State *L)
 	{
 		LuaHero *h = selfOrError(L);
@@ -1290,9 +1290,18 @@ struct LuaHeroBinding
 		if (!h->isPlayer())
 			return 0;
 		auto hud = getGameLayer()->getHudLayer();
-		ActionButton *btn = slot == 1 ? hud->skill1Button : (slot == 2 ? hud->skill2Button : nullptr);
+		ActionButton *btn = nullptr;
+		switch (slot)
+		{
+		case 1: btn = hud->skill1Button; break;
+		case 2: btn = hud->skill2Button; break;
+		case 3: btn = hud->skill3Button; break;
+		case 4: btn = hud->skill4Button; break;
+		case 5: btn = hud->skill5Button; break;
+		default: break;
+		}
 		if (!btn)
-			return luaL_error(L, "slot tombol harus 1 atau 2");
+			return luaL_error(L, "slot tombol harus 1..5");
 		// File Img/UI/<frameName> (+ binding Icons.skill) lebih dulu, lalu frame plist.
 		if (!hud->setSkillIconByFrame(btn, string(frameName)))
 			return luaL_error(L, "SpriteFrame '%s' tidak ditemukan", frameName);
