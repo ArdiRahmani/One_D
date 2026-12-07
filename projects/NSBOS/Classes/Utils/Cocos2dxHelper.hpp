@@ -210,6 +210,7 @@ static inline Sprite *createIconFileSprite(IconRegistry::Kind kind, const string
  * Terapkan anchor Avator dari Lua (Icons.lua: Avator.anchor / defaultAnchor) ke `node`.
  * Titik pivot gambar diletakkan di tengah ukurannya, jadi anchor 0.5,0.5 = posisi bawaan
  * (sama persis dengan penempatan kiri-bawah), dan nilai lain menggeser gambar.
+ * Offset (piksel, Avator.offset di Icons.lua) ditambahkan ke posisi itu.
  * Panggil SETELAH node dipasang ke MenuItemSprite (setNormalImage mengatur ulang anchor).
  */
 static inline void applyIconAnchor(Node *node, IconRegistry::Kind kind, const string &unit)
@@ -219,7 +220,8 @@ static inline void applyIconAnchor(Node *node, IconRegistry::Kind kind, const st
 	const auto a = IconRegistry::anchorOf(kind, unit);
 	const Size size = node->getContentSize();
 	node->setAnchorPoint(Vec2(a.first, a.second));
-	node->setPosition(Vec2(size.width * 0.5f, size.height * 0.5f));
+	const auto o = IconRegistry::offsetOf(kind, unit);
+	node->setPosition(Vec2(size.width * 0.5f + o.first, size.height * 0.5f + o.second));
 }
 
 /**

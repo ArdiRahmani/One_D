@@ -48,6 +48,8 @@ extern "C"
  *   Icons.setAnchor(kind, unit, x, y)   -> boolean  (anchor gambar per unit, khusus Avator; x nil = hapus)
  *   Icons.setDefaultAnchor(kind, x, y) -> boolean  (anchor umum, bawaan 0.5,0.5)
  *   Icons.getAnchor(kind, unit)        -> x, y
+ *   Icons.setOffset(kind, unit, x, y)  -> boolean  (geser gambar dalam piksel, khusus Avator; x nil = hapus)
+ *   Icons.getOffset(kind, unit)        -> x, y
  *
  * Khusus hero: nama banner kill-streak (DoubleKill, KillingSpree, ..., MonsterKill) dan Tower
  * ditolak (setBind / setFile / setScale mengembalikan false).
@@ -290,6 +292,22 @@ namespace IconSystem
 		}
 		lua_pop(L, 1);
 
+		// offset = { Chiyo = {-1, 0}, ... }  (piksel)
+		lua_getfield(L, idx, "offset");
+		if (lua_istable(L, -1))
+		{
+			const int t = lua_gettop(L);
+			lua_pushnil(L);
+			while (lua_next(L, t) != 0)
+			{
+				float ox, oy;
+				if (isStr(L, -2) && readPair(L, -1, ox, oy) && IconRegistry::setOffset(kind, lua_tostring(L, -2), ox, oy))
+					added++;
+				lua_pop(L, 1);
+			}
+		}
+		lua_pop(L, 1);
+
 		lua_getfield(L, idx, "scale");
 		if (lua_istable(L, -1))
 		{
@@ -478,6 +496,39 @@ namespace IconSystem
 		return 2;
 	}
 
+	// Icons.setOffset('Avator', 'Chiyo', -1, 0)  (x nil = hapus)
+	static int icSetOffset(lua_State *L)
+	{
+		IconRegistry::Kind kind;
+		const char *unit = luaL_checkstring(L, 2);
+		if (!readKind(L, 1, kind))
+		{
+			lua_pushboolean(L, 0);
+			return 1;
+		}
+		if (lua_isnoneornil(L, 3))
+		{
+			IconRegistry::removeOffset(kind, unit);
+			lua_pushboolean(L, 1);
+			return 1;
+		}
+		lua_pushboolean(L, IconRegistry::setOffset(kind, unit, (float)luaL_checknumber(L, 3), (float)luaL_optnumber(L, 4, 0)) ? 1 : 0);
+		return 1;
+	}
+
+	// Icons.getOffset('Avator', 'Chiyo') -> -1, 0
+	static int icGetOffset(lua_State *L)
+	{
+		IconRegistry::Kind kind;
+		const char *unit = luaL_checkstring(L, 2);
+		std::pair<float, float> o(0.0f, 0.0f);
+		if (readKind(L, 1, kind))
+			o = IconRegistry::offsetOf(kind, unit);
+		lua_pushnumber(L, o.first);
+		lua_pushnumber(L, o.second);
+		return 2;
+	}
+
 	static int icResolve(lua_State *L)
 	{
 		IconRegistry::Kind kind;
@@ -644,6 +695,8 @@ namespace IconSystem
 			{"setAnchor", icSetAnchor},
 			{"setDefaultAnchor", icSetDefaultAnchor},
 			{"getAnchor", icGetAnchor},
+			{"setOffset", icSetOffset},
+			{"getOffset", icGetOffset},
 			{"resolve", icResolve},
 			{"frame", icFrame},
 			{"half", icHalf},

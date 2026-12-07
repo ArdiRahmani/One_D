@@ -1092,6 +1092,8 @@ namespace IconRegistry
 		// Anchor sprite (hanya Avator): titik pivot gambar, 0..1. Default 0.5,0.5; per unit lewat Lua.
 		float defaultAnchorX = 0.5f, defaultAnchorY = 0.5f;
 		std::unordered_map<std::string, std::pair<float, float>> anchor; // unit -> {x, y}
+		// Offset sprite (hanya Avator): geser gambar dalam piksel (spriteOffset dari plist). Default 0,0.
+		std::unordered_map<std::string, std::pair<float, float>> offset; // unit -> {x, y}
 	};
 
 	// Gaya TEKS nama hero di laporan kill (khusus jenis Rpf). Diisi dari Lua: Icons.rpf.text / Icons.setText.
@@ -1179,6 +1181,7 @@ namespace IconRegistry
 		c.defaultScale = 1.0f;
 		c.scale.clear();
 		c.anchor.clear();
+		c.offset.clear();
 		c.defaultAnchorX = c.defaultAnchorY = 0.5f;
 		if (k == Rpf)
 			textStyle() = TextStyle();
@@ -1196,7 +1199,7 @@ namespace IconRegistry
 		for (int i = 0; i < KindCount; i++)
 		{
 			Config &c = config((Kind)i);
-			n += c.bind.count() + c.file.size() + c.scale.size() + c.anchor.size();
+			n += c.bind.count() + c.file.size() + c.scale.size() + c.anchor.size() + c.offset.size();
 			if (c.frameTemplate != defaultTemplate((Kind)i))
 				n++;
 			if (c.pathTemplate != defaultPathTemplate((Kind)i))
@@ -1300,6 +1303,32 @@ namespace IconRegistry
 	}
 
 	inline bool removeAnchor(Kind k, const std::string &unit) { return config(k).anchor.erase(unit) > 0; }
+
+	// Offset gambar (piksel). Unit sendiri, lalu hero sumber bind, lalu 0,0.
+	inline bool setOffset(Kind k, const std::string &unit, float x, float y)
+	{
+		if (!isHeroUnit(unit))
+			return false;
+		config(k).offset[unit] = std::make_pair(x, y);
+		return true;
+	}
+
+	inline bool removeOffset(Kind k, const std::string &unit) { return config(k).offset.erase(unit) > 0; }
+
+	inline std::pair<float, float> offsetOf(Kind k, const std::string &unit)
+	{
+		Config &c = config(k);
+		if (isHeroUnit(unit))
+		{
+			auto it = c.offset.find(unit);
+			if (it != c.offset.end())
+				return it->second;
+			it = c.offset.find(std::string(c.bind.resolve(unit)));
+			if (it != c.offset.end())
+				return it->second;
+		}
+		return std::make_pair(0.0f, 0.0f);
+	}
 
 	// Anchor yang dipakai `unit`: entri unit sendiri, lalu entri hero sumber bind, lalu defaultAnchor.
 	inline std::pair<float, float> anchorOf(Kind k, const std::string &unit)
