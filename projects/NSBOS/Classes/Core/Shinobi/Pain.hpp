@@ -175,7 +175,7 @@ class Pain : public Hero
 							hero->getState() == State::DEAD)
 						{
 							Vec2 sp = hero->getPosition() - getPosition();
-							if if ((abs(sp.x) > 5000 || abs(sp.y) > 320))
+							if ((abs(sp.x) > 5000 || abs(sp.y) > 320))
 							{
 								countNum++;
 							}
