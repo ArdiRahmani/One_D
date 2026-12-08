@@ -24,6 +24,11 @@ extern "C"
  *                            (efek visual buff sendiri: animasi frame "<prefix>01..NN" di plist yang termuat)
  *   Buffs.effect(name, nil)  -> boolean  (hapus efek)
  *   Buffs.effects(tbl)       -> integer  ({h2Buff = {prefix='h2Buff_Effect_', frames=6}, ...})
+ *   Buffs.define(name, {skillUp=, reveal=, armorNeji=, effectY=}) -> boolean
+ *                            (buff BARU, bukan alias: skillUp = naikkan damage skill 1-3, reveal = bongkar musuh
+ *                             yang sembunyi di dekat, armorNeji = Neji armored, effectY = geser Y efek visual)
+ *   Buffs.define(name, nil)  -> boolean  (hapus buff baru)
+ *   Buffs.defineAll(tbl)     -> integer  ({ChojuroBuff = {skillUp=true, reveal=true}, ...})
  *   Buffs.count()            -> integer
  *
  * Contoh di Lua:
@@ -173,6 +178,60 @@ namespace BuffSystem
 		return 1;
 	}
 
+	static bool boolField(lua_State *L, int idx, const char *key)
+	{
+		lua_getfield(L, idx, key);
+		bool v = lua_toboolean(L, -1) != 0;
+		lua_pop(L, 1);
+		return v;
+	}
+
+	static bool readDef(lua_State *L, int idx, BuffRegistry::BuffDef &def)
+	{
+		if (lua_type(L, idx) != LUA_TTABLE)
+			return false;
+		def.skillUp = boolField(L, idx, "skillUp");
+		def.reveal = boolField(L, idx, "reveal");
+		def.armorNeji = boolField(L, idx, "armorNeji");
+		def.effectY = numField(L, idx, "effectY", 0.0f);
+		return true;
+	}
+
+	static int bfDefine(lua_State *L)
+	{
+		const char *name = luaL_checkstring(L, 1);
+		if (lua_isnoneornil(L, 2))
+		{
+			BuffRegistry::undefine(name);
+			lua_pushboolean(L, 1);
+			return 1;
+		}
+		BuffRegistry::BuffDef def;
+		if (!readDef(L, 2, def))
+			return luaL_error(L, "Buffs.define: butuh tabel {skillUp=, reveal=, armorNeji=, effectY=}");
+		lua_pushboolean(L, BuffRegistry::define(name, def) ? 1 : 0);
+		return 1;
+	}
+
+	static int bfDefineAll(lua_State *L)
+	{
+		luaL_checktype(L, 1, LUA_TTABLE);
+		int added = 0;
+		lua_pushnil(L);
+		while (lua_next(L, 1) != 0)
+		{
+			BuffRegistry::BuffDef def;
+			if (lua_type(L, -2) == LUA_TSTRING && readDef(L, lua_gettop(L), def))
+			{
+				if (BuffRegistry::define(lua_tostring(L, -2), def))
+					added++;
+			}
+			lua_pop(L, 1);
+		}
+		lua_pushinteger(L, (lua_Integer)added);
+		return 1;
+	}
+
 	static int bfCount(lua_State *L)
 	{
 		lua_pushinteger(L, (lua_Integer)BuffRegistry::count());
@@ -202,6 +261,8 @@ namespace BuffSystem
 			{"has", bfHas},
 			{"effect", bfEffect},
 			{"effects", bfEffects},
+			{"define", bfDefine},
+			{"defineAll", bfDefineAll},
 			{"count", bfCount},
 		};
 

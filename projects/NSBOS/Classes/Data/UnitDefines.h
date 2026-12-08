@@ -730,6 +730,9 @@ namespace TransformRegistry
  * hBuff, sBuff, hsBuff, tBuff, t2Buff, dcBuff, jdBuff, bmBuff, dhBuff).
  * Tipe yang ditulis di data aksi (attackType skill) dan tidak terdaftar dipakai apa adanya.
  *
+ * Selain alias, buff BARU bisa dibuat penuh dari Lua (Buffs.define): perilakunya disusun dari flag
+ * (skillUp / reveal / armorNeji) tanpa meniru tipe bawaan mana pun. Lihat BuffDef.
+ *
  * Diisi dari Lua lewat tabel global `Buffs` (Systems/BuffSystem.hpp, lua/Hook/Buffs.lua).
  */
 namespace BuffRegistry
@@ -778,10 +781,47 @@ namespace BuffRegistry
 		return map;
 	}
 
+	// Buff BARU buatan Lua (Buffs.define): bukan alias, punya perilaku sendiri yang disusun dari flag.
+	//   skillUp   naikkan damage skill 1-3 selama _attackRangeY detik (lalu dikembalikan disableBuff)
+	//   reveal    bongkar musuh yang sedang bersembunyi di dekat pemakai
+	//   armorNeji Neji jadi _isArmored selama buff aktif (hanya berlaku bila reveal = true)
+	//   effectY   geser posisi Y efek visual yang menempel di unit
+	struct BuffDef
+	{
+		bool skillUp = false;
+		bool reveal = false;
+		bool armorNeji = false;
+		float effectY = 0.0f;
+	};
+
+	inline std::unordered_map<std::string, BuffDef> &defs()
+	{
+		static std::unordered_map<std::string, BuffDef> map;
+		return map;
+	}
+
+	inline bool define(const std::string &name, const BuffDef &def)
+	{
+		if (name.empty())
+			return false;
+		store().erase(name); // buff baru menggantikan alias dengan nama yang sama
+		defs()[name] = def;
+		return true;
+	}
+
+	inline bool undefine(const std::string &name) { return defs().erase(name) > 0; }
+
+	inline const BuffDef *defOf(const std::string &name)
+	{
+		auto it = defs().find(name);
+		return it != defs().end() ? &it->second : nullptr;
+	}
+
 	inline void clear()
 	{
 		store().clear();
 		effects().clear();
+		defs().clear();
 	}
 
 	inline bool setEffect(const std::string &name, const EffectDef &def)

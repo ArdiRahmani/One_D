@@ -2458,6 +2458,8 @@ void CharacterBase::setBuff(int buffValue)
 	float buffStayTime = _attackRangeY;
 	// alias tipe buff dari Lua (Buffs.set('h2Buff','hBuff')) -> tipe bawaan
 	const string buffType = BuffRegistry::resolve(_attackType);
+	// buff baru buatan Lua (Buffs.define), bukan alias
+	const BuffRegistry::BuffDef *custom = BuffRegistry::defOf(_attackType);
 
 	if (buffType == "hBuff")
 	{
@@ -2469,7 +2471,8 @@ void CharacterBase::setBuff(int buffValue)
 			 buffType == "rsBuff" ||
 			 buffType == "hsBuff" ||
 			 buffType == "CopyBuff" ||
-			 buffType == "dcBuff")
+			 buffType == "dcBuff" ||
+			 (custom && custom->skillUp))
 	{
 		_skillUPBuffValue = buffValue;
 		scheduleOnce(schedule_selector(CharacterBase::disableBuff), buffStayTime);
@@ -2479,7 +2482,7 @@ void CharacterBase::setBuff(int buffValue)
 		setSAttackValue2(getSAttackValue2() + _skillUPBuffValue);
 		setSAttackValue3(getSAttackValue3() + _skillUPBuffValue);
 
-		if (buffType == "hsBuff" || buffType == "CopyBuff")
+		if (buffType == "hsBuff" || buffType == "CopyBuff" || (custom && custom->reveal))
 		{
 			for (auto hero : getGameLayer()->_CharacterArray)
 			{
@@ -2508,7 +2511,7 @@ void CharacterBase::setBuff(int buffValue)
 					}
 				}
 			}
-			if (getName() == HeroEnum::Neji)
+			if (getName() == HeroEnum::Neji && (!custom || custom->armorNeji))
 			{
 				_isArmored = true;
 			}
@@ -2653,7 +2656,17 @@ void CharacterBase::setBuffEffect(const string &typeIn)
 		_healBuffEffect = nullptr;
 	}
 
-	if (type == "hBuff")
+	if (const auto *custom = BuffRegistry::defOf(typeIn))
+	{
+		// buff baru buatan Lua: efeknya dari Buffs.effect dengan nama yang sama
+		_skillBuffEffect = Effect::create(effectName, this);
+		if (_skillBuffEffect)
+		{
+			_skillBuffEffect->setPositionY(_skillBuffEffect->getPositionY() + custom->effectY);
+			addChild(_skillBuffEffect);
+		}
+	}
+	else if (type == "hBuff")
 	{
 		_healBuffEffect = Effect::create(effectName, this);
 		addChild(_healBuffEffect);
