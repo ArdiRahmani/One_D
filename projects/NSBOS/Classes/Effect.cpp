@@ -82,6 +82,7 @@ bool Effect::init(const string &nameIn, CharacterBase *attacker)
 		{"hBuff", [&]() { runAnim("hBuff_Effect_", 3, 5, true); setAnchorPoint(Vec2(0.5f, 0)); }},
 		{"sBuff", [&]() { runAnim("sBuff_Effect_", 10, 10, true); setAnchorPoint(Vec2(0.5f, 0)); }},
 		{"hsBuff", [&]() { runAnim("hsBuff_Effect_", 12, 10, true); setAnchorPoint(Vec2(0.5f, 0)); }},
+		{"CopyBuff", [&]() { runAnim("CopyBuff_Effect_", 12, 10, true); setAnchorPoint(Vec2(0.5f, 0)); }},
 		{"tBuff", [&]() { runAnim("tBuff_Effect_", 12, 10, true); setAnchorPoint(Vec2(0.5f, 0)); }},
 		{"t2Buff", [&]() { runAnim("t2Buff_Effect_", 12, 10, true); setAnchorPoint(Vec2(0.5f, 0)); }},
 		{"dcBuff", [&]() { runAnim("dcBuff_Effect_", 10, 10, true); setAnchorPoint(Vec2(0.5f, 0)); }},

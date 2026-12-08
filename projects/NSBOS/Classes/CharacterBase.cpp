@@ -2468,6 +2468,7 @@ void CharacterBase::setBuff(int buffValue)
 	else if (buffType == "sBuff" ||
 			 buffType == "rsBuff" ||
 			 buffType == "hsBuff" ||
+			 buffType == "CopyBuff" ||
 			 buffType == "dcBuff")
 	{
 		_skillUPBuffValue = buffValue;
@@ -2478,7 +2479,7 @@ void CharacterBase::setBuff(int buffValue)
 		setSAttackValue2(getSAttackValue2() + _skillUPBuffValue);
 		setSAttackValue3(getSAttackValue3() + _skillUPBuffValue);
 
-		if (buffType == "hsBuff")
+		if (buffType == "hsBuff" || buffType == "CopyBuff")
 		{
 			for (auto hero : getGameLayer()->_CharacterArray)
 			{
@@ -2657,7 +2658,7 @@ void CharacterBase::setBuffEffect(const string &typeIn)
 		_healBuffEffect = Effect::create(effectName, this);
 		addChild(_healBuffEffect);
 	}
-	else if (type == "hsBuff")
+	else if (type == "hsBuff" || type == "CopyBuff" )
 	{
 		_skillBuffEffect = Effect::create(effectName, this);
 		_skillBuffEffect->setPositionY(14);
