@@ -457,8 +457,34 @@ protected:
 	{
 		if (name.empty())
 			return name;
+		auto ud = UserDefault::sharedUserDefault();
 		string key = "heroPage_" + name;
-		string variant = UserDefault::sharedUserDefault()->getStringForKey(key.c_str());
+		string variant = ud->getStringForKey(key.c_str());
+
+		// Page Random: pilih acak di antara hero asli dan semua variannya
+		// (mis. Ino -> {Ino, InoWar}; Naruto -> {Naruto, SageNaruto, RikudoNaruto}).
+		// Daftar kandidat ditulis SkillLayer.lua di "heroPageList_<Hero>" (dipisah koma).
+		if (variant == "@random")
+		{
+			string listKey = "heroPageList_" + name;
+			string list = ud->getStringForKey(listKey.c_str());
+			vector<string> candidates;
+			size_t start = 0;
+			while (start <= list.size())
+			{
+				size_t pos = list.find(',', start);
+				if (pos == string::npos)
+					pos = list.size();
+				if (pos > start)
+					candidates.push_back(list.substr(start, pos - start));
+				start = pos + 1;
+			}
+			if (candidates.empty())
+				return name;
+			setRand();
+			return candidates[random((int)candidates.size())];
+		}
+
 		return variant.empty() ? name : variant;
 	}
 
