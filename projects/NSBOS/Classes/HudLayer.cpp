@@ -1443,6 +1443,9 @@ void HudLayer::setOugis(const string &name, Group group)
 		if (getSpriteFrame(iconFrameName(IconRegistry::CutIn, name)) != nullptr)
 		{
 			CutIn = createIconSprite(IconRegistry::CutIn, name);
+			// {}_CutIn.png asli selalu skala 1.0 (skala Portrait hanya untuk half pengganti)
+			if (CutIn != nullptr)
+				CutIn->setScale(1.0f);
 		}
 		else
 		{
