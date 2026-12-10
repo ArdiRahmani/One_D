@@ -1437,17 +1437,25 @@ void HudLayer::setOugis(const string &name, Group group)
 
 		ougisLayer->addChild(CutLineUP);
 
-		// {}_CutIn.png dari plist (ikut binding Icons.lua). Kalau tidak ada -> pakai
-		// Img/Half/{}_half.png (ikut GameOver.lua: half / file / path), skala = skala CutIn.
+		// Urutan CutIn: file Img/CutIn/{}.png (ikut binding Icons.lua: bind / path) ->
+		// frame plist {}_CutIn.png -> Img/Half/{}.png (ikut Portrait.lua: half / file / path,
+		// skala = skala CutIn).
 		Sprite *CutIn = nullptr;
-		if (getSpriteFrame(iconFrameName(IconRegistry::CutIn, name)) != nullptr)
+		const string cutInFile = iconExistingFilePath(IconRegistry::CutIn, name);
+		if (!cutInFile.empty())
 		{
-			CutIn = createIconSprite(IconRegistry::CutIn, name);
-			// {}_CutIn.png asli selalu skala 1.0 (skala Portrait hanya untuk half pengganti)
+			CutIn = Sprite::create(cutInFile.c_str());
+			// CutIn asli selalu skala 1.0 (skala Portrait hanya untuk half pengganti)
 			if (CutIn != nullptr)
 				CutIn->setScale(1.0f);
 		}
-		else
+		if (CutIn == nullptr && getSpriteFrame(iconFrameName(IconRegistry::CutIn, name)) != nullptr)
+		{
+			CutIn = Sprite::createWithSpriteFrameName(iconFrameName(IconRegistry::CutIn, name).c_str());
+			if (CutIn != nullptr)
+				CutIn->setScale(1.0f);
+		}
+		if (CutIn == nullptr)
 		{
 			auto fileUtils = FileUtils::sharedFileUtils();
 			string halfPath = GameOverRegistry::halfPath(name);
@@ -1455,13 +1463,13 @@ void HudLayer::setOugis(const string &name, Group group)
 				halfPath = GameOverRegistry::ownHalfPath(name);
 			if (fileUtils->isFileExist(halfPath.c_str()))
 			{
-				CCLOG("[HudLayer] %s_CutIn.png tidak ada, pakai %s", name.c_str(), halfPath.c_str());
+				CCLOG("[HudLayer] Img/CutIn/%s.png dan frame %s_CutIn.png tidak ada, pakai %s", name.c_str(), name.c_str(), halfPath.c_str());
 				CutIn = Sprite::create(halfPath.c_str());
 				if (CutIn != nullptr)
 					CutIn->setScale(iconScale(IconRegistry::CutIn, name));
 			}
 			if (CutIn == nullptr)
-				CutIn = createIconSprite(IconRegistry::CutIn, name); // perilaku lama
+				CutIn = Sprite::createWithSpriteFrameName(iconFrameName(IconRegistry::CutIn, name).c_str()); // perilaku lama
 		}
 		if (isKonohaGroup)
 		{

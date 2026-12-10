@@ -16,7 +16,7 @@ extern "C"
  *   GameOver.setFlipX(name[, bool]) -> boolean  (bool default true; false = hapus dari daftar flipX)
  *   GameOver.setFlipXAll(arr)       -> integer  (ganti seluruh daftar flipX)
  *   GameOver.isFlipX(name)          -> boolean
- *   GameOver.setPath(template)      -> boolean  (templat path half, "{}" = nama hero sumber; default 'Img/Half/{}_half.png')
+ *   GameOver.setPath(template)      -> boolean  (templat path half, "{}" = nama hero sumber; default 'Img/Half/{}.png')
  *   GameOver.getPath()              -> string
  *   GameOver.setFile(name, path)    -> boolean  (path half LENGKAP untuk `name`; nil = hapus)
  *   GameOver.resolvePath(name)      -> string   (path half yang dipakai `name`, belum dicek ada/tidaknya)
@@ -24,7 +24,7 @@ extern "C"
  *   GameOver.getDefaultScale()      -> number
  *   GameOver.setScale(name, scale)  -> boolean  (skala half->setScale untuk `name`; nil = kembali 1.0)
  *   GameOver.getScale(name)         -> number   (default 1.0)
- *   GameOver.setHalf(name, source)  -> boolean  (Img/Half/<source>_half.png dipakai untuk `name`; nil = hapus)
+ *   GameOver.setHalf(name, source)  -> boolean  (Img/Half/<source>.png dipakai untuk `name`; nil = hapus)
  *   GameOver.resolveHalf(name)      -> string   (hero sumber gambar half; = name kalau tidak ada binding)
  *   GameOver.setRecord(name, alias) -> boolean  (kemenangan `name` dicatat di baris CharRecord `alias`; nil = hapus)
  *   GameOver.resolveRecord(name)    -> string   (nama baris catatan; = name kalau tidak ada binding)

@@ -1168,8 +1168,9 @@ namespace IconRegistry
 		return std::string("{}_") + info(k).suffix + ".png";
 	}
 
-	// Templat path FILE bawaan. Small dan Rp dimuat dari file (seperti half.png):
-	// Img/Result/<hero>_small.png dan Img/Report/<hero>_rp.png. Jenis lain kosong = tetap dari plist.
+	// Templat path FILE bawaan. Small, Rp, dan CutIn dimuat dari file (seperti half.png):
+	// Img/Result/<hero>_small.png, Img/Report/<hero>_rp.png, dan Img/CutIn/<hero>.png.
+	// Jenis lain kosong = tetap dari plist.
 	// Kalau file tidak ada, dipakai frame plist <hero>_rp.png (tidak crash).
 	inline std::string defaultPathTemplate(Kind k)
 	{
@@ -1177,6 +1178,8 @@ namespace IconRegistry
 			return "Img/Result/{}_small.png";
 		if (k == Rp)
 			return "Img/Report/{}_rp.png";
+		if (k == CutIn)
+			return "Img/CutIn/{}.png";
 		if (k == Skill)
 			return "Img/UI/{}_skill{n}.png";
 		if (k == Avator)
@@ -1521,11 +1524,11 @@ namespace IconRegistry
  *
  *   flipX  : unit yang gambar half-nya dibalik horizontal (setFlipX(true)).
  *            Setara `if (name == Konan || name == Karin || ...) half->setFlipX(true);`
- *   half   : unit -> hero sumber gambar Img/Half/<sumber>_half.png.
- *            Contoh: half["SageJiraiya"] = "Jiraiya" -> Img/Half/Jiraiya_half.png.
- *            Kalau file tujuan tidak ada, kembali ke Img/Half/<unit>_half.png.
+ *   half   : unit -> hero sumber gambar Img/Half/<sumber>.png.
+ *            Contoh: half["SageJiraiya"] = "Jiraiya" -> Img/Half/Jiraiya.png.
+ *            Kalau file tujuan tidak ada, kembali ke Img/Half/<unit>.png.
  *   path   : templat path file half, "{}" diganti nama hero sumber.
- *            Default "Img/Half/{}_half.png".
+ *            Default "Img/Half/{}.png".
  *   file   : unit -> path file half LENGKAP (mengalahkan path + half), mis.
  *            file["Madara"] = "Img/Half/Custom/madara_big.png".
  *   defaultScale : skala half untuk SEMUA unit yang tidak punya entri di `scale`. Default 1.0.
@@ -1558,7 +1561,7 @@ namespace GameOverRegistry
 		return m;
 	}
 
-	inline const char *defaultHalfPath() { return "Img/Half/{}_half.png"; }
+	inline const char *defaultHalfPath() { return "Img/Half/{}.png"; }
 
 	inline std::string &pathTemplate()
 	{

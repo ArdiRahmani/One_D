@@ -26,7 +26,7 @@ extern "C"
  *   Icons.resolve(kind, unit)          -> string   (hero sumber; = unit kalau tidak ada binding)
  *   Icons.frame(kind, unit)            -> string   (nama frame yang dipakai, mis. 'Obito_rpf.png';
  *                                                   kembali ke frame unit sendiri kalau tidak ada di plist)
- *   Icons.half(unit)                   -> string|nil  (path half yang BENAR-BENAR ada: Img/Half/<n>_half.png
+ *   Icons.half(unit)                   -> string|nil  (path half yang BENAR-BENAR ada: Img/Half/<n>.png
  *                                                   ikut GameOver.half/file/path, lalu half unit sendiri; nil kalau tidak ada)
  *   Icons.skill(unit, n)               -> string|nil  (path file ikon skill n (1..5): Img/UI/<hero>_skill<n>.png,
  *                                                   bind > unit sendiri; nil kalau filenya tidak ada -> pakai frame plist)

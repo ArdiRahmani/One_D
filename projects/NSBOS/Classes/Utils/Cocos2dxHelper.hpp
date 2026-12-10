@@ -207,6 +207,23 @@ static inline Sprite *createIconFileSprite(IconRegistry::Kind kind, const string
 }
 
 /**
+ * Path file gambar hero (mis. Img/CutIn/<hero>.png) yang BENAR-BENAR ada.
+ * Urutan: file hasil bind > file unit sendiri. Kembali "" kalau jenisnya tidak punya templat path,
+ * unit bukan hero, atau kedua file tidak ada (pemanggil lalu memakai plist / fallback lain).
+ */
+static inline string iconExistingFilePath(IconRegistry::Kind kind, const string &unit)
+{
+	auto fu = FileUtils::sharedFileUtils();
+	string path = IconRegistry::filePathFor(kind, unit);
+	if (!path.empty() && fu->isFileExist(path.c_str()))
+		return path;
+	path = IconRegistry::ownFilePath(kind, unit);
+	if (!path.empty() && fu->isFileExist(path.c_str()))
+		return path;
+	return "";
+}
+
+/**
  * Terapkan anchor Avator dari Lua (Icons.lua: Avator.anchor / defaultAnchor) ke `node`.
  * Titik pivot gambar diletakkan di tengah ukurannya, jadi anchor 0.5,0.5 = posisi bawaan
  * (sama persis dengan penempatan kiri-bawah), dan nilai lain menggeser gambar.
