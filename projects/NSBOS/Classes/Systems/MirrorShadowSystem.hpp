@@ -36,7 +36,7 @@ namespace MirrorShadow
 		Karakter,															// 1x tap
 		Karakter | Mon | Bullet,											// 2x tap
 		Karakter | Mon | Bullet | Kugutsu | Kuchiyose,						// 3x tap
-		Karakter | Mon | Bullet | Kugutsu | Kuchiyose | Flog,				// 4x tap
+		Karakter | Kugutsu | Kuchiyose | Flog,				// 4x tap
 		Karakter | Flog | Kugutsu | Kuchiyose,								// 5x tap
 		All,																// 6x tap = All
 	};
