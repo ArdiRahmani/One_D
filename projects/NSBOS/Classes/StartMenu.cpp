@@ -219,6 +219,13 @@ bool StartMenu::init()
 	addSprites("Result.plist");
 	addSprites("NamePlate.plist");
 
+
+   auto bgSprite = Sprite::create("Img/MainMenu_bg.png");
+	FULL_SCREEN_SPRITE(bgSprite);
+	bgSprite->setAnchorPoint(Vec2(0, 0));
+	bgSprite->setPosition(Vec2(0, 0));
+	addChild(bgSprite, -5);
+
 	// produce the menu_bar
 	Sprite *menu_bar_b = Sprite::create("menu_bar2.png");
 	menu_bar_b->setAnchorPoint(Vec2(0, 0));
