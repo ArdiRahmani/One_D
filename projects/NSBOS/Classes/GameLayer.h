@@ -81,6 +81,11 @@ public:
 
 	bool _isShacking;
 
+	// Zoom kamera (seluruh dunia game: map + karakter + efek; HUD tidak ikut). 1.0 = normal,
+	// <1 = zoom out, >1 = zoom in. Targetnya datang dari <e type="setZoomIn/setZoomOut"> milik
+	// karakter yang sedang dikontrol pemain (lihat BattleRuntimeSystem::updateViewPoint).
+	float _camZoom = 1.0f;
+
 	int _playNum;
 	void checkBackgroundMusic(float dt);
 

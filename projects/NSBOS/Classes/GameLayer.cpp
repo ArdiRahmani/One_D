@@ -56,6 +56,33 @@ void BattleRuntimeSystem::updateGameTime(GameLayer *layer) const
 	layer->setTotalTime(layer->getTotalTime() + 1);
 }
 
+// Batas zoom kamera (faktor terhadap tampilan normal).
+static const float kCamZoomMin = 0.5f;
+static const float kCamZoomMax = 2.5f;
+
+// Zoom yang diminta saat ini. Hanya karakter yang jadi "subjek kamera" (yang dikontrol pemain,
+// atau miliknya: klon / summon) yang boleh menggeser kamera; AI lain tidak.
+static float calcCameraZoomTarget(GameLayer *layer)
+{
+	if (layer->ougisChar)
+		return layer->_camZoom; // cutscene ougis: zoom ditahan
+
+	CharacterBase *subject = layer->controlChar ? layer->controlChar : layer->currentPlayer;
+	float target = 1.0f;
+	if (!subject)
+		return target;
+	for (auto c : layer->_CharacterArray)
+	{
+		if (c->_zoomTarget == 1.0f || c->getState() == State::DEAD)
+			continue;
+		if (c != subject && c->getMaster() != subject)
+			continue;
+		if (fabsf(c->_zoomTarget - 1.0f) > fabsf(target - 1.0f))
+			target = c->_zoomTarget;
+	}
+	return target;
+}
+
 void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 {
 	if (!layer || !layer->currentPlayer)
@@ -69,11 +96,30 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 	else
 		playerPoint = layer->currentPlayer->getPosition();
 
-	int x = MAX(playerPoint.x, winSize.width / 2);
-	int y = MAX(playerPoint.y, winSize.width / 2);
-	x = MIN(x, (layer->currentMap->getMapSize().width * layer->currentMap->getTileSize().width) - winSize.width / 2);
-	y = MIN(y, (layer->currentMap->getMapSize().height * layer->currentMap->getTileSize().height) - winSize.height / 2);
-	layer->setPosition(Vec2(winSize.width / 2, y) - Vec2(x, y));
+	const float mapW = layer->currentMap->getMapSize().width * layer->currentMap->getTileSize().width;
+
+	// --- zoom kamera: menuju target dengan halus ---
+	float &z = layer->_camZoom;
+	const float target = calcCameraZoomTarget(layer);
+	if (fabsf(target - z) < 0.002f)
+		z = target;
+	else
+		z += (target - z) * 0.2f;
+	// jangan sampai kamera melihat keluar ujung kiri/kanan map
+	const float zMin = MAX(kCamZoomMin, winSize.width / mapW);
+	z = z < zMin ? zMin : (z > kCamZoomMax ? kCamZoomMax : z);
+
+	// --- posisi kamera (lebar pandang di dunia = winSize.width / z) ---
+	const float halfW = winSize.width / (2 * z);
+	int x = MAX(playerPoint.x, halfW);
+	x = MIN(x, mapW - halfW);
+
+	// Layer berputar/berskala di sekitar anchor point-nya (tengah layar), jadi dikompensasi:
+	// titik dunia p tampil di layar pada: pos + A + z * (p - A).
+	// Tanah (y = 0) tetap di dasar layar; zoom out hanya menambah pandangan ke atas & samping.
+	layer->setScale(z);
+	const Vec2 A = layer->getAnchorPointInPoints();
+	layer->setPosition(Vec2(winSize.width / 2 - x * z - A.x * (1 - z), -A.y * (1 - z)));
 }
 
 void SpawnSystem::initMatchUnits(GameLayer *layer) const
@@ -906,8 +952,12 @@ void GameLayer::setOugis(CharacterBase *sender)
 
 		updateViewPoint(0.01f);
 
-		blend = LayerColor::create(ccc4(0, 0, 0, 200), winSize.width, winSize.height);
-		blend->setPosition(Vec2(-getPositionX(), 0));
+		// updateViewPoint di atas bisa membuat layer ini berskala (zoom kamera): lapisan gelap
+		// harus tetap menutup seluruh layar, jadi ukuran & posisinya dikompensasi.
+		const float z = getScale();
+		const Vec2 A = getAnchorPointInPoints();
+		blend = LayerColor::create(ccc4(0, 0, 0, 200), winSize.width / z, winSize.height / z);
+		blend->setPosition(Vec2((-getPositionX() - A.x) / z + A.x, (-getPositionY() - A.y) / z + A.y));
 		addChild(blend, 1000);
 		sender->setZOrder(2000);
 

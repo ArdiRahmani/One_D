@@ -2371,21 +2371,19 @@ void CharacterBase::disableShack()
 	}
 }
 
-// Batas zoom (faktor terhadap skala asli). Di bawah 1.0 = karakter mengecil, di atas 1.0 = membesar.
+// Batas zoom kamera (faktor terhadap tampilan normal). Di bawah 1.0 = zoom out, di atas 1.0 = zoom in.
+// Kamera sendiri digerakkan di GameLayer (BattleRuntimeSystem::updateViewPoint); di sini cuma
+// "permintaan" zoom milik karakter ini (_zoomTarget) yang dicatat.
 static const float kZoomMin = 0.5f;
 static const float kZoomMax = 2.5f;
 
 static void addZoomTarget(CharacterBase *c, float delta)
 {
-	if (c->_zoomTarget == 1.0f && c->_zoomFactor == 1.0f)
-		c->_zoomBaseScale = c->getScale(); // zoom pertama: ingat skala asli
 	float t = c->_zoomTarget + delta;
 	t = t < kZoomMin ? kZoomMin : (t > kZoomMax ? kZoomMax : t);
 	if (fabsf(t - 1.0f) < 0.001f)
 		t = 1.0f; // ZoomOut 10 lalu ZoomIn 10 -> tepat 1.0
 	c->_zoomTarget = t;
-	if (!c->isScheduled(schedule_selector(CharacterBase::updateZoom)))
-		c->schedule(schedule_selector(CharacterBase::updateZoom), 0.0f);
 }
 
 void CharacterBase::setZoomIn(int percent)
@@ -2402,35 +2400,10 @@ void CharacterBase::setZoomOut(int percent)
 	addZoomTarget(this, -percent / 100.0f);
 }
 
-void CharacterBase::resetZoom(bool instant)
+void CharacterBase::resetZoom(bool /*instant*/)
 {
-	if (_zoomTarget == 1.0f && _zoomFactor == 1.0f)
-		return;
+	// Kamera di GameLayer yang kembali ke 1.0 dengan halus.
 	_zoomTarget = 1.0f;
-	if (instant)
-	{
-		_zoomFactor = 1.0f;
-		setScale(_zoomBaseScale);
-		unschedule(schedule_selector(CharacterBase::updateZoom));
-	}
-	else if (!isScheduled(schedule_selector(CharacterBase::updateZoom)))
-		schedule(schedule_selector(CharacterBase::updateZoom), 0.0f);
-}
-
-void CharacterBase::updateZoom(float dt)
-{
-	if (_state == State::DEAD)
-	{
-		resetZoom(true);
-		return;
-	}
-	if (fabsf(_zoomTarget - _zoomFactor) < 0.002f)
-		_zoomFactor = _zoomTarget;
-	else
-		_zoomFactor += (_zoomTarget - _zoomFactor) * 0.2f; // halus menuju target
-	setScale(_zoomBaseScale * _zoomFactor);
-	if (_zoomFactor == _zoomTarget)
-		unschedule(schedule_selector(CharacterBase::updateZoom)); // selesai; zoom tetap sampai di-reset / setZoom lagi
 }
 
 void CharacterBase::setMove(int moveLength)
