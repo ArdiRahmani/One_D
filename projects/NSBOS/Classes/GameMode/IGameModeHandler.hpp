@@ -18,6 +18,8 @@ enum GameMode : uint32_t
 	FourVsFour,
 	// 5 VS 5
 	FiveVsFive,
+	// Chaos: 10 VS 10
+	Chaos,
 	// 3 VS 3
 	Clone,
 	// 3 VS 3, hero tim pemain dan musuh boleh sama (menggantikan Deathmatch)
@@ -100,7 +102,7 @@ protected:
 	string _randomPlayerName;
 
 public:
-	const uint8_t kMaxCharCount = 5;
+	const uint8_t kMaxCharCount = 10; // Chaos Mode (10 VS 10)
 	const int kDefaultMap = 1;
 	const Group kDefaultGroup = Group::Konoha;
 

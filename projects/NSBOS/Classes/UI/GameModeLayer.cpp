@@ -67,6 +67,7 @@ static string getModeImage(GameMode mode)
 		"GameMode/3v3.png",	// Classic
 		"GameMode/4v4.png",	// FourVsFour
 		"GameMode/5v5.png",	// FiveVsFive
+		"GameMode/Chaos.png",	// Chaos (10 VS 10)
 		"GameMode/Clone.png",	// Clone
 		"GameMode/Mirror.png",	// Mirror
 		"GameMode/RandomDeathmatch.png",	// RandomDeathmatch
@@ -262,6 +263,7 @@ void GameModeLayer::initModeData()
 		modes[GameMode::Classic] = {"3 VS 3", "经典模式"};
 		modes[GameMode::FourVsFour] = {"4 VS 4", ""};
 		modes[GameMode::FiveVsFive] = {"5 VS 5", ""};
+		modes[GameMode::Chaos] = {"Chaos (10 VS 10)", ""};
 		modes[GameMode::Clone] = {"克隆模式 (3 VS 3)", ""};
 		modes[GameMode::Mirror] = {"镜像模式 (3 VS 3)", ""};
 		modes[GameMode::RandomDeathmatch] = {"随机死亡竞赛 (3 VS 3)", ""};
@@ -273,6 +275,7 @@ void GameModeLayer::initModeData()
 		modes[GameMode::Classic] = {"3 VS 3", "Classic Mode"};
 		modes[GameMode::FourVsFour] = {"4 VS 4", ""};
 		modes[GameMode::FiveVsFive] = {"5 VS 5", ""};
+		modes[GameMode::Chaos] = {"Chaos (10 VS 10)", ""};
 		modes[GameMode::Clone] = {"Clone (3 VS 3)", ""};
 		modes[GameMode::Mirror] = {"Mirror (3 VS 3)", "Same heroes on both teams"};
 		modes[GameMode::RandomDeathmatch] = {"Random Deathmatch (3 VS 3)", ""};
@@ -318,7 +321,7 @@ void GameModeLayer::selectMode(GameMode mode)
 
 		s_GameMode = mode;
 		bool customSelect = false;
-		if (Cheats < kMaxCheats && (mode == GameMode::FourVsFour || mode == GameMode::FiveVsFive))
+		if (Cheats < kMaxCheats && (mode == GameMode::FourVsFour || mode == GameMode::FiveVsFive || mode == GameMode::Chaos))
 		{
 			customSelect = false;
 		}

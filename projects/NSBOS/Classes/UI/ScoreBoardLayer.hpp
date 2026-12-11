@@ -88,18 +88,50 @@ public:
 		_listW = probe->getContentSize().width;
 		_listH = probe->getContentSize().height;
 
-		const float gap = 12.0f;
-		const float totalW = _listW * 2 + gap;
-		_konohaX = winSize.width / 2 - totalW / 2;
-		_akatsukiX = _konohaX + _listW + gap;
-		_listY = winSize.height / 2 - _listH / 2;
-
-		for (float x : {_konohaX, _akatsukiX})
+		// Satu list_bg = 5 baris. Chaos (10 VS 10): tiap tim punya DUA list_bg (Konoha + Konoha2 di kiri,
+		// Akatsuki + Akatsuki2 di kanan) dan semuanya diskalakan supaya muat di layar.
+		int konohaTotal = 0, akatsukiTotal = 0;
+		if (auto gameLayer = getGameLayer())
 		{
-			auto bg = Sprite::createWithSpriteFrameName("list_bg.png");
-			bg->setAnchorPoint(Vec2(0, 0));
-			bg->setPosition(Vec2(x, _listY));
-			addChild(bg, 1);
+			for (auto hero : gameLayer->_CharacterArray)
+			{
+				if (hero->isClone() || hero->isSummon() || hero->isKugutsu() || hero->isGuardian())
+					continue;
+				if (hero->isKonohaGroup())
+					konohaTotal++;
+				else
+					akatsukiTotal++;
+			}
+		}
+		_listsPerTeam = std::max(konohaTotal, akatsukiTotal) > kRowsPerList ? 2 : 1;
+
+		const float gap = 12.0f;
+		const float innerGap = 4.0f;
+		_scale = 1.0f;
+		if (_listsPerTeam > 1)
+		{
+			const float usable = winSize.width - 16.0f - gap - innerGap * 2;
+			_scale = std::max(0.4f, std::min(1.0f, usable / (_listW * _listsPerTeam * 2)));
+		}
+		const float scaledW = _listW * _scale;
+		const float groupW = scaledW * _listsPerTeam + innerGap * (_listsPerTeam - 1);
+		const float totalW = groupW * 2 + gap;
+		const float konohaX = winSize.width / 2 - totalW / 2;
+		const float akatsukiX = konohaX + groupW + gap;
+		_listY = winSize.height / 2 - _listH * _scale / 2;
+
+		for (int team = 0; team < 2; team++)
+		{
+			for (int k = 0; k < _listsPerTeam; k++)
+			{
+				const float x = (team == 0 ? konohaX : akatsukiX) + k * (scaledW + innerGap);
+				auto bg = Sprite::createWithSpriteFrameName("list_bg.png");
+				bg->setAnchorPoint(Vec2(0, 0));
+				bg->setScale(_scale);
+				bg->setPosition(Vec2(x, _listY));
+				addChild(bg, 1);
+				_listX[team][k] = x;
+			}
 		}
 
 		_content = Node::create();
@@ -137,7 +169,11 @@ private:
 	HudLayer *_hud = nullptr;
 	Node *_content = nullptr;
 	bool _closing = false;
-	float _listW = 0, _listH = 0, _listY = 0, _konohaX = 0, _akatsukiX = 0;
+	static constexpr int kRowsPerList = 5;
+	float _listW = 0, _listH = 0, _listY = 0;
+	float _scale = 1.0f;
+	int _listsPerTeam = 1;
+	float _listX[2][2] = {{0, 0}, {0, 0}}; // [tim 0 Konoha / 1 Akatsuki][list ke-1 / ke-2]
 
 	// Gambar ulang isi kedua list (urutan sama seperti layar Result).
 	void refresh(float)
@@ -154,19 +190,30 @@ private:
 				continue;
 
 			const bool konoha = hero->isKonohaGroup();
-			const float posX = konoha ? _konohaX : _akatsukiX;
-			// baris pertama sama seperti Result: 126 di atas dasar list, tiap baris turun 25
-			const float posY = _listY + 104 - (konoha ? konohaIndex++ : akatsukiIndex++) * 25;
+			int &teamIndex = konoha ? konohaIndex : akatsukiIndex;
+			const int listIdx = std::min(teamIndex / kRowsPerList, _listsPerTeam - 1);
+			const int row = teamIndex - listIdx * kRowsPerList;
+			teamIndex++;
+
+			// Isi tiap list: koordinat lokal dalam Node berskala (baris pertama sama seperti Result:
+			// 104 di atas dasar list, tiap baris turun 25)
+			auto listNode = Node::create();
+			listNode->setPosition(Vec2(_listX[konoha ? 0 : 1][listIdx], _listY));
+			listNode->setScale(_scale);
+			_content->addChild(listNode, 1);
+
+			const float posX = 0;
+			const float posY = 104 - row * 25;
 
 			auto avatar = createIconFileSprite(IconRegistry::Small, hero->getName());
 			avatar->setAnchorPoint(Vec2(0, 0));
 			avatar->setPosition(Vec2(posX, posY));
-			_content->addChild(avatar, 1);
+			listNode->addChild(avatar, 1);
 
 			const float midY = posY + avatar->getContentSize().height / 2;
-			addNum(to_cstr(hero->getKillNum()), posX + 44, midY);
-			addNum(to_cstr(hero->_deadNum), posX + 68, midY);
-			addNum(to_cstr(hero->_flogNum), posX + 94, midY);
+			addNum(listNode, to_cstr(hero->getKillNum()), posX + 44, midY);
+			addNum(listNode, to_cstr(hero->_deadNum), posX + 68, midY);
+			addNum(listNode, to_cstr(hero->_flogNum), posX + 94, midY);
 
 			int j = 0;
 			for (auto gear : hero->getGearArray())
@@ -174,17 +221,17 @@ private:
 				auto icon = Sprite::createWithSpriteFrameName(format("gear_{:02d}.png", (int)gear).c_str());
 				icon->setPosition(Vec2(posX + 94 + 22 + j * 19, midY - 1));
 				icon->setScale(0.5f);
-				_content->addChild(icon, 1);
+				listNode->addChild(icon, 1);
 				j++;
 			}
 		}
 	}
 
-	void addNum(const char *text, float x, float y)
+	void addNum(Node *parent, const char *text, float x, float y)
 	{
 		auto label = CCLabelBMFont::create(text, Fonts::Default);
 		label->setScale(0.3f);
 		label->setPosition(Vec2(x, y));
-		_content->addChild(label, 1);
+		parent->addChild(label, 1);
 	}
 };

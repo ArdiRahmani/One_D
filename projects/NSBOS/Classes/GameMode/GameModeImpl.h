@@ -9,6 +9,7 @@
 #include "GameMode/Impl/4v4.hpp"
 
 #include "GameMode/Impl/5v5.hpp"
+#include "GameMode/Impl/Chaos.hpp"
 
 #include "GameMode/Impl/Clone.hpp"
 

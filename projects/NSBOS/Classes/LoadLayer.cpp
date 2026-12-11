@@ -83,6 +83,8 @@ void LoadLayer::preloadIMG()
 		count = 4;
 	else if (count == 10) // 5v5
 		count = 5;
+	else if (count == 20) // Chaos 10v10 (tetap 5 slot animasi loading)
+		count = 5;
 
 	int i = 0;
 	for (const auto &data : herosDataVector)

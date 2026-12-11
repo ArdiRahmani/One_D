@@ -89,16 +89,44 @@ void GameOver::listResult()
 	const float bgRight  = winSize.width / 2 + bgSize.width / 2;
 	const float bgBottom = result_bg->getPositionY() - bgSize.height / 2;
 
-	// lebar list_bg dibaca dari sprite
+	// ukuran list_bg dibaca dari sprite
 	auto probe = Sprite::createWithSpriteFrameName("list_bg.png");
 	const float listW = probe->getContentSize().width;
+	const float listH = probe->getContentSize().height;
 
-	const float konohaX   = bgLeft + 2;
-	const float akatsukiX = bgRight - listW - 2; // geser ke kanan
+	// Satu list_bg memuat 5 baris. Kalau satu tim lebih dari 5 hero (Chaos 10 VS 10), tiap tim
+	// memakai DUA list_bg (Konoha + Konoha2 di kiri, Akatsuki + Akatsuki2 di kanan) dan seluruh
+	// layout diperkecil lewat setScale supaya muat di dalam result_bg.
+	static constexpr int kRowsPerList = 5;
+	int konohaTotal = 0, akatsukiTotal = 0;
+	for (auto hero : getGameLayer()->_CharacterArray)
+	{
+		if (hero->isClone() || hero->isSummon() || hero->isKugutsu() || hero->isGuardian())
+			continue;
+		if (Cheats >= kMaxCheats && hero->isNotPlayer())
+			continue;
+		if (hero->isKonohaGroup())
+			konohaTotal++;
+		else
+			akatsukiTotal++;
+	}
+	const int listsPerTeam = std::max(konohaTotal, akatsukiTotal) > kRowsPerList ? 2 : 1;
 
 	// ===== Half karakter, di tengah =====
 	auto half = Sprite::create(halfPath.c_str());
-	const float halfScale = GameOverRegistry::halfScale(unitName);
+	float halfScale = GameOverRegistry::halfScale(unitName);
+
+	// Skala layout: 1.0 untuk mode biasa. Chaos: (lebar result_bg) dibagi (4 list_bg + lebar half).
+	const float innerGap = 4.0f;
+	float layoutScale = 1.0f;
+	if (listsPerTeam > 1)
+	{
+		const float halfW = half->getContentSize().width * halfScale;
+		const float usable = bgSize.width - 4.0f - innerGap * 2;
+		layoutScale = usable / (listW * listsPerTeam * 2 + halfW);
+		layoutScale = std::max(0.4f, std::min(1.0f, layoutScale));
+		halfScale *= layoutScale;
+	}
 	half->setScale(halfScale);
 
 	if (GameOverRegistry::isFlipX(unitName))
@@ -111,17 +139,39 @@ void GameOver::listResult()
 	));
 	addChild(half, 5);
 
-	// KONOHA LIST BG - KIRI
-	auto list_bg_konoha = Sprite::createWithSpriteFrameName("list_bg.png");
-	list_bg_konoha->setAnchorPoint(Vec2(0, 0));
-	list_bg_konoha->setPosition(Vec2(konohaX, bgBottom + 58));
-	addChild(list_bg_konoha, 5);
+	// Lebar satu grup list (1 list di mode biasa, 2 list di Chaos) setelah diskalakan
+	const float scaledListW = listW * layoutScale;
+	const float groupW = scaledListW * listsPerTeam + innerGap * (listsPerTeam - 1);
+	const float konohaX   = bgLeft + 2;
+	const float akatsukiX = bgRight - groupW - 2; // geser ke kanan
+	// list diskalakan: tetap di tengah area vertikal list aslinya
+	const float listY = bgBottom + 58 + (listH - listH * layoutScale) / 2;
 
-	// AKATSUKI LIST BG - KANAN
-	auto list_bg_akatsuki = Sprite::createWithSpriteFrameName("list_bg.png");
-	list_bg_akatsuki->setAnchorPoint(Vec2(0, 0));
-	list_bg_akatsuki->setPosition(Vec2(akatsukiX, bgBottom + 58));
-	addChild(list_bg_akatsuki, 5);
+	// Buat node tiap list_bg. Isi list (avatar, angka, gear) ditambahkan ke node ini dengan
+	// koordinat lokal (tanpa skala), sehingga ikut diskalakan otomatis.
+	auto createLists = [&](float groupX) -> std::vector<Node *>
+	{
+		std::vector<Node *> result;
+		for (int k = 0; k < listsPerTeam; k++)
+		{
+			auto listNode = Node::create();
+			listNode->setPosition(Vec2(groupX + k * (scaledListW + innerGap), listY));
+			listNode->setScale(layoutScale);
+			addChild(listNode, 5);
+
+			auto bg = Sprite::createWithSpriteFrameName("list_bg.png");
+			bg->setAnchorPoint(Vec2(0, 0));
+			bg->setPosition(Vec2(0, 0));
+			listNode->addChild(bg, 0);
+			result.push_back(listNode);
+		}
+		return result;
+	};
+
+	// KONOHA LIST BG (Konoha, Konoha2) - KIRI
+	auto konohaLists = createLists(konohaX);
+	// AKATSUKI LIST BG (Akatsuki, Akatsuki2) - KANAN
+	auto akatsukiLists = createLists(akatsukiX);
 
 	int _hour = getGameLayer()->_minute / 60;
 	int _minute = getGameLayer()->_minute % 60;
@@ -130,7 +180,7 @@ void GameOver::listResult()
 	auto timeBG = Sprite::createWithSpriteFrameName("time_bg.png");
 	timeBG->setAnchorPoint(Vec2(0, 0));
 	timeBG->setPosition(Vec2(
-		konohaX + (listW - timeBG->getContentSize().width) / 2,
+		konohaX + (groupW - timeBG->getContentSize().width) / 2,
 		bgBottom + 5
 	));
 	addChild(timeBG, 6);
@@ -241,29 +291,23 @@ void GameOver::listResult()
 		);
 		flogNum->setScale(0.3f);
 
-		float posX;
-		float posY;
-
-		if (hero->isKonohaGroup())
-		{
-			// KONOHA - KIRI
+		// Pilih list_bg (Konoha/Akatsuki, lalu list ke-1 atau ke-2) dan baris di dalamnya
+		const bool isKonoha = hero->isKonohaGroup();
+		auto &teamLists = isKonoha ? konohaLists : akatsukiLists;
+		int &teamIndex = isKonoha ? konohaIndex : akatsukiIndex;
+		if (isKonoha)
 			konohaKill += realKillNum;
-
-			posX = konohaX;
-			posY = bgBottom + 162 - (konohaIndex * 25);
-
-			konohaIndex++;
-		}
 		else
-		{
-			// AKATSUKI - KANAN
 			akatsukiKill += realKillNum;
 
-			posX = akatsukiX;
-			posY = bgBottom + 162 - (akatsukiIndex * 25);
+		const int listIdx = std::min(teamIndex / kRowsPerList, (int)teamLists.size() - 1);
+		const int row = teamIndex - listIdx * kRowsPerList;
+		teamIndex++;
+		Node *listNode = teamLists[listIdx];
 
-			akatsukiIndex++;
-		}
+		// koordinat lokal di dalam list_bg (baris pertama 104 di atas dasar list, tiap baris turun 25)
+		const float posX = 0;
+		const float posY = 104 - row * 25;
 
 		avator_small->setPosition(Vec2(posX, posY));
 
@@ -298,15 +342,15 @@ void GameOver::listResult()
 				));
 
 				gearIcon->setScale(0.5f);
-				addChild(gearIcon, 7);
+				listNode->addChild(gearIcon, 2);
 				j++;
 			}
 		}
 
-		addChild(avator_small, 7);
-		addChild(killNum, 7);
-		addChild(deadNum, 7);
-		addChild(flogNum, 7);
+		listNode->addChild(avator_small, 2);
+		listNode->addChild(killNum, 2);
+		listNode->addChild(deadNum, 2);
+		listNode->addChild(flogNum, 2);
 	}
 
 	if (_totalSecond > 900 && getGameLayer()->_isSurrender)
@@ -347,7 +391,7 @@ void GameOver::listResult()
 		auto coinBG = Sprite::createWithSpriteFrameName("coin_bg.png");
 		coinBG->setAnchorPoint(Vec2(0, 0));
 		coinBG->setPosition(Vec2(
-			akatsukiX + (listW - coinBG->getContentSize().width) / 2,
+			akatsukiX + (groupW - coinBG->getContentSize().width) / 2,
 			bgBottom + 5
 		));
 		addChild(coinBG, 6);
