@@ -135,7 +135,7 @@ void MenuButton::ccTouchEnded(Touch *touch, Event *event)
 			break;
 		case MenuButtonType::Custom:
 			SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/confirm.ogg");
-			_startMenu->onHardLayerCallBack();
+			_startMenu->onHardCoreOn();
 			// TODO
 			break;
 		case MenuButtonType::HardCore:
@@ -219,47 +219,16 @@ bool StartMenu::init()
 	addSprites("Result.plist");
 	addSprites("NamePlate.plist");
 
-	// Vec2 origin = Director::sharedDirector()->getVisibleOrigin();
+	Vec2 origin = Director::sharedDirector()->getVisibleOrigin();
 
-	// Sprite* bgSprite = Sprite::create("red_bg.png");
-	////pSprite->setPosition(Vec2(winSize.width/2 + origin.x, winSize.height/2 + origin.y));
-	// FULL_SCREEN_SPRITE(bgSprite);
-	// bgSprite->setAnchorPoint(Vec2(0,0));
-	// bgSprite->setPosition(Vec2(0,0));
-	// addChild(bgSprite, -5);
+	Sprite* bgSprite = Sprite::create("Img/MainMenu_bg.png");
+	pSprite->setPosition(Vec2(winSize.width/2 + origin.x, winSize.height/2 + origin.y));
+	FULL_SCREEN_SPRITE(bgSprite);
+	bgSprite->setAnchorPoint(Vec2(0,0));
+	bgSprite->setPosition(Vec2(0,0));
+	addChild(bgSprite, -5);
 
 	// produce groud
-	Sprite *gold_left = Sprite::createWithSpriteFrameName("gold_left.png");
-	gold_left->setAnchorPoint(Vec2(0, 0));
-	gold_left->setPosition(Vec2(0, 20));
-	addChild(gold_left, 1);
-
-	Sprite *gold_right = Sprite::createWithSpriteFrameName("gold_right.png");
-	gold_right->setAnchorPoint(Vec2(0, 1));
-	gold_right->setPosition(Vec2(winSize.width - gold_right->getContentSize().width - 20, winSize.height - 20));
-	addChild(gold_right, 1);
-
-	// produce the cloud
-	Sprite *cloud_left = Sprite::createWithSpriteFrameName("cloud.png");
-	cloud_left->setPosition(Vec2(0, 15));
-	cloud_left->setFlipX(true);
-	cloud_left->setFlipY(true);
-	cloud_left->setAnchorPoint(Vec2(0, 0));
-	addChild(cloud_left, 1);
-
-	auto cmv1 = MoveBy::create(1, Vec2(-15, 0));
-	auto cseq1 = RepeatForever::create(newSequence(cmv1, cmv1->reverse()));
-	cloud_left->runAction(cseq1);
-
-	Sprite *cloud_right = Sprite::createWithSpriteFrameName("cloud.png");
-	cloud_right->setPosition(Vec2(winSize.width - cloud_right->getContentSize().width,
-								  winSize.height - (cloud_right->getContentSize().height + 15)));
-	cloud_right->setAnchorPoint(Vec2(0, 0));
-	addChild(cloud_right, 1);
-
-	auto cmv2 = MoveBy::create(1, Vec2(15, 0));
-	auto cseq2 = RepeatForever::create(newSequence(cmv2, cmv2->reverse()));
-	cloud_right->runAction(cseq2);
 
 	// produce the menu_bar
 	Sprite *menu_bar_b = Sprite::create("menu_bar2.png");
