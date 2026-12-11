@@ -186,6 +186,80 @@ void CharacterBase::setShadows()
 {
 }
 
+// ---- Shadows toggle (Pause menu: Img/shadows_on.png / Img/shadows_off.png) ----
+// off (default) : shadow.png (frame "shadows" from Effects/Shadows.plist)
+// on            : mirror reflection = karakter di-flip Y di bawah kaki
+static int s_mirrorShadow = -1; // cache supaya tidak baca UserDefault tiap frame
+
+bool CharacterBase::isMirrorShadow()
+{
+	if (s_mirrorShadow < 0)
+		s_mirrorShadow = UserDefault::sharedUserDefault()->getBoolForKey("isShadows") ? 1 : 0;
+	return s_mirrorShadow == 1;
+}
+
+void CharacterBase::setMirrorShadow(bool on)
+{
+	s_mirrorShadow = on ? 1 : 0;
+	UserDefault::sharedUserDefault()->setBoolForKey("isShadows", on);
+}
+
+void CharacterBase::createShadowSprite(bool mirror)
+{
+	_shadowIsMirror = mirror;
+	if (mirror)
+	{
+		_shadow = Sprite::create();
+		_shadow->setDisplayFrame(displayFrame());
+		_shadow->setAnchorPoint(Vec2(0.5, 1.0));
+		_shadow->setFlipY(true);
+		_shadow->setPosition(getPosition());
+		getGameLayer()->addChild(_shadow, kShadowOrder);
+	}
+	else
+	{
+		_shadow = Sprite::createWithSpriteFrameName("shadows");
+		_shadow->setAnchorPoint(Vec2(0.5, 0.5));
+		_shadow->setPosition(getPosition());
+		getGameLayer()->shadowBatch->addChild(_shadow);
+	}
+}
+
+void CharacterBase::syncShadow()
+{
+	if (!_shadow)
+		return;
+
+	const bool mirror = isMirrorShadow();
+	if (mirror != _shadowIsMirror)
+	{
+		// toggle diganti lewat menu Pause: buat ulang sprite bayangan
+		const bool vis = _shadow->isVisible();
+		_shadow->removeFromParent();
+		_shadow = nullptr;
+		createShadowSprite(mirror);
+		_shadow->setVisible(vis);
+	}
+
+	const float groundY = _originY ? _originY : getPositionY();
+	if (_shadowIsMirror)
+	{
+		_shadow->setDisplayFrame(displayFrame());
+		_shadow->setFlipX(isFlipX());
+		_shadow->setFlipY(true);
+		_shadow->setScaleX(getScaleX());
+		_shadow->setScaleY(getScaleY());
+		_shadow->setColor(getColor());
+		_shadow->setOpacity((GLubyte)(getOpacity() * 110 / 255));
+		// kalau lompat: pantulan ikut turun sejauh tinggi lompatan
+		_shadow->setPosition(Vec2(getPositionX(), groundY - (getPositionY() - groundY)));
+	}
+	else
+	{
+		_shadow->setPosition(Vec2(getPositionX(), groundY));
+	}
+}
+
 void CharacterBase::changeHPbar()
 {
 }
@@ -319,7 +393,7 @@ void CharacterBase::update(float dt)
 
 	if (_shadow)
 	{
-		_shadow->setPosition(Vec2(getPositionX(), _originY ? _originY : getPositionY()));
+		syncShadow();
 	}
 
 	if (!_isControlled && _state != State::DEAD)

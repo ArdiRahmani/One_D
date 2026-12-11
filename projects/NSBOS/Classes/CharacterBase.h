@@ -41,6 +41,10 @@ public:
 	virtual void		setHPbar();
 	virtual void		changeHPbar();
 	virtual void		setShadows();
+	void				createShadowSprite(bool mirror);
+	void				syncShadow();
+	static bool			isMirrorShadow();
+	static void			setMirrorShadow(bool on);
 
 	PPROP(string, _name, Name);
 	PPROP(Role, _role, Role);
@@ -194,6 +198,7 @@ public:
 
 	HPBar*				_hpBar;
 	Sprite*				_shadow;
+	bool				_shadowIsMirror = false;
 	float				_originY;
 	float				_backY;
 	float				_diretionY;

@@ -322,10 +322,7 @@ public:
 	{
 		if (!_shadow)
 		{
-			_shadow = Sprite::createWithSpriteFrameName("shadows");
-			_shadow->setAnchorPoint(Vec2(0.5, 0.5));
-			_shadow->setPosition(getPosition());
-			getGameLayer()->shadowBatch->addChild(_shadow);
+			createShadowSprite(isMirrorShadow());
 		}
 	}
 

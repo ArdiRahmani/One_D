@@ -57,11 +57,14 @@ bool PauseLayer::init(RenderTexture *snapshoot)
 	soundMenu->setPosition(Vec2(pauseMenu->getPositionX(), pauseMenu->getPositionY() - 80));
 	addChild(soundMenu, 4);
 
-	pre_btn = MenuItemSprite::create(Sprite::createWithSpriteFrameName("preload_on.png"), Sprite::createWithSpriteFrameName("preload_off.png"), nullptr, this, menu_selector(PauseLayer::onPreload));
-	preMenu = Menu::create(pre_btn, nullptr);
-	preMenu->alignItemsHorizontallyWithPadding(25);
-	preMenu->setPosition(Vec2(pauseMenu->getPositionX(), preMenu->getPositionY() - 84));
-	addChild(preMenu, 4);
+	// toggle Shadows (menggantikan toggle Preload)
+	Sprite *shadow_on = Sprite::create("Img/shadows_on.png");
+	Sprite *shadow_off = Sprite::create("Img/shadows_off.png");
+	shadow_btn = MenuItemSprite::create(shadow_on ? shadow_on : Sprite::create(), shadow_off ? shadow_off : Sprite::create(), nullptr, this, menu_selector(PauseLayer::onShadows));
+	shadowMenu = Menu::create(shadow_btn, nullptr);
+	shadowMenu->alignItemsHorizontallyWithPadding(25);
+	shadowMenu->setPosition(Vec2(pauseMenu->getPositionX(), shadowMenu->getPositionY() - 84));
+	addChild(shadowMenu, 4);
 
 	if (UserDefault::sharedUserDefault()->getBoolForKey("isBGM") == false)
 	{
@@ -72,9 +75,9 @@ bool PauseLayer::init(RenderTexture *snapshoot)
 		voice_btn->selected();
 	}
 
-	if (UserDefault::sharedUserDefault()->getBoolForKey("isPreload") == false)
+	if (!CharacterBase::isMirrorShadow())
 	{
-		pre_btn->selected();
+		shadow_btn->selected();
 	}
 
 	return true;
@@ -108,17 +111,17 @@ void PauseLayer::onVoice(Ref *sender)
 	}
 }
 
-void PauseLayer::onPreload(Ref *sender)
+void PauseLayer::onShadows(Ref *sender)
 {
-	if (UserDefault::sharedUserDefault()->getBoolForKey("isPreload") == true)
+	if (CharacterBase::isMirrorShadow())
 	{
-		UserDefault::sharedUserDefault()->setBoolForKey("isPreload", false);
-		pre_btn->selected();
+		CharacterBase::setMirrorShadow(false);
+		shadow_btn->selected();
 	}
 	else
 	{
-		UserDefault::sharedUserDefault()->setBoolForKey("isPreload", true);
-		pre_btn->unselected();
+		CharacterBase::setMirrorShadow(true);
+		shadow_btn->unselected();
 	}
 }
 
@@ -141,6 +144,7 @@ void PauseLayer::onBackToMenu(Ref *sender)
 {
 	pauseMenu->setVisible(false);
 	soundMenu->setVisible(false);
+	shadowMenu->setVisible(false);
 	SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/select.ogg");
 	exitLayer = Layer::create();
 
@@ -180,6 +184,7 @@ void PauseLayer::onCancel(Ref *sender)
 {
 	pauseMenu->setVisible(true);
 	soundMenu->setVisible(true);
+	shadowMenu->setVisible(true);
 	SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/cancel.ogg");
 	exitLayer->removeFromParent();
 }
