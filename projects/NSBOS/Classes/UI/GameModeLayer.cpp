@@ -1,4 +1,9 @@
 #include <algorithm>
+extern "C"
+{
+#include "lua.h"
+#include "lauxlib.h"
+}
 #include "StartMenu.h"
 #include "UI/GameModeLayer.h"
 #include "UI/ModeMenuButton.hpp"
@@ -14,40 +19,159 @@ extern const GameData kDefaultGameData;
 static bool s_gearEnabled = true;
 static bool s_guardEnabled = true; // Guardian (Juubi), default aktif seperti perilaku sebelumnya
 
-// Gaya teks sama dengan SelectLayer.lua: font njNaruto, putih, outline hitam (8 arah).
-static const char *kGearFont = "Fonts/njNaruto.ttf";
-static const float kGearSize = 30.0f;
-static const ccColor3B kGearOn = ccc3(255, 255, 255);
-static const ccColor3B kGearOff = ccc3(128, 128, 128);
+// ---- Tombol Gear / Guardian bergambar png, diatur dari lua/Hook/Toggle.lua ----
 
-// Tombol toggle bergaya SelectLayer.lua: teks putih (aktif) / abu-abu (nonaktif), outline hitam 8 arah.
-// `front` = label depan, dipakai untuk mengganti warna saat ditekan.
-static MenuItemSprite *createToggleItem(const char *text, bool enabled, Ref *target, SEL_MenuHandler selector,
-										const Vec2 &pos, CCLabelTTF *&front)
+struct ToggleSpec
 {
-	auto probe = CCLabelTTF::create(text, kGearFont, kGearSize);
-	const Size sz(probe->getContentSize().width + 4, probe->getContentSize().height + 4);
+	string onImg;
+	string offImg;
+	float scale = 0.80f;
+	bool hasX = false, hasY = false; // false = posisi dihitung otomatis
+	float x = 0, y = 0;
+	float offsetX = 0, offsetY = 0;
+	float anchorX = 0.5f, anchorY = 0.5f;
+	float gap = 10.0f; // khusus Guardian: jarak ke tepi kanan Gear
+	bool visible = true;
+};
 
-	auto hit = Sprite::create(); // area sentuh kosong seukuran teks
+static bool tgNum(lua_State *L, int t, const char *key, float &out)
+{
+	lua_getfield(L, t, key);
+	const bool ok = lua_isnumber(L, -1) != 0;
+	if (ok)
+		out = (float)lua_tonumber(L, -1);
+	lua_pop(L, 1);
+	return ok;
+}
+
+static bool tgStr(lua_State *L, int t, const char *key, string &out)
+{
+	lua_getfield(L, t, key);
+	const bool ok = lua_type(L, -1) == LUA_TSTRING && *lua_tostring(L, -1);
+	if (ok)
+		out = lua_tostring(L, -1);
+	lua_pop(L, 1);
+	return ok;
+}
+
+static void tgBool(lua_State *L, int t, const char *key, bool &out)
+{
+	lua_getfield(L, t, key);
+	if (lua_isboolean(L, -1))
+		out = lua_toboolean(L, -1) != 0;
+	lua_pop(L, 1);
+}
+
+static void readToggleSpec(lua_State *L, int cfg, const char *key, ToggleSpec &s)
+{
+	lua_getfield(L, cfg, key);
+	if (lua_istable(L, -1))
+	{
+		const int t = lua_gettop(L);
+		tgStr(L, t, "on", s.onImg);
+		tgStr(L, t, "off", s.offImg);
+		float v;
+		if (tgNum(L, t, "scale", v) && v > 0)
+			s.scale = v;
+		if (tgNum(L, t, "x", v))
+		{
+			s.x = v;
+			s.hasX = true;
+		}
+		if (tgNum(L, t, "y", v))
+		{
+			s.y = v;
+			s.hasY = true;
+		}
+		tgNum(L, t, "offsetX", s.offsetX);
+		tgNum(L, t, "offsetY", s.offsetY);
+		tgNum(L, t, "anchorX", s.anchorX);
+		tgNum(L, t, "anchorY", s.anchorY);
+		tgNum(L, t, "gap", s.gap);
+		tgBool(L, t, "visible", s.visible);
+	}
+	lua_pop(L, 1);
+}
+
+// Memuat ulang lua/Hook/Toggle.lua (setiap layar mode dibuka, jadi edit Lua langsung berlaku).
+// `gear` / `guard` sudah berisi nilai bawaan; yang ada di Lua menimpanya. Kalau gagal, bawaan dipakai.
+static void loadToggleConfig(float width, float height, float gapX, float btnBottom, float btnTop,
+							 ToggleSpec &gear, ToggleSpec &guard)
+{
+	lua_State *L = get_luastack->getLuaState();
+	const int top = lua_gettop(L);
+
+	lua_newtable(L);
+	lua_pushnumber(L, width);
+	lua_setfield(L, -2, "width");
+	lua_pushnumber(L, height);
+	lua_setfield(L, -2, "height");
+	lua_pushnumber(L, gapX);
+	lua_setfield(L, -2, "gapX");
+	lua_pushnumber(L, btnBottom);
+	lua_setfield(L, -2, "buttonsBottom");
+	lua_pushnumber(L, btnTop);
+	lua_setfield(L, -2, "buttonsTop");
+	lua_setglobal(L, "ToggleContext");
+
+	const char *src = "package.loaded['Hook.Toggle'] = nil; return require('Hook.Toggle')";
+	if (luaL_loadstring(L, src) != 0 || lua_pcall(L, 0, 1, 0) != 0)
+	{
+		CCLOG("[Toggle] gagal memuat lua/Hook/Toggle.lua, memakai nilai bawaan: %s", lua_tostring(L, -1));
+		lua_settop(L, top);
+		return;
+	}
+	if (lua_istable(L, -1))
+	{
+		const int cfg = lua_gettop(L);
+		readToggleSpec(L, cfg, "gear", gear);
+		readToggleSpec(L, cfg, "guardian", guard);
+	}
+	else
+	{
+		CCLOG("[Toggle] lua/Hook/Toggle.lua harus me-return tabel, memakai nilai bawaan");
+	}
+	lua_settop(L, top);
+}
+
+static bool fileExists(const string &path)
+{
+	auto fu = CCFileUtils::sharedFileUtils();
+	return !path.empty() && fu->isFileExist(fu->fullPathForFilename(path.c_str()));
+}
+
+// Tombol bergambar: dua sprite (on/off) ditumpuk, yang tampil diganti lewat refreshToggle.
+// Skala dipasang di sprite (bukan item) supaya area sentuh pas dengan gambar. nullptr kalau png tidak ada (tombol tidak ditampilkan, tanpa cadangan teks).
+static MenuItemSprite *createImageToggle(const ToggleSpec &s, Ref *target, SEL_MenuHandler selector,
+										 Sprite *&on, Sprite *&off)
+{
+	if (!fileExists(s.onImg) || !fileExists(s.offImg))
+	{
+		CCLOG("[Toggle] png tidak ditemukan (%s / %s), tombol tidak ditampilkan", s.onImg.c_str(), s.offImg.c_str());
+		return nullptr;
+	}
+	on = Sprite::create(s.onImg.c_str());
+	off = Sprite::create(s.offImg.c_str());
+	if (!on || !off)
+	{
+		on = off = nullptr;
+		return nullptr;
+	}
+	on->setScale(s.scale);
+	off->setScale(s.scale);
+	const Size sz(on->getContentSize().width * s.scale, on->getContentSize().height * s.scale);
+
+	auto hit = Sprite::create(); // area sentuh kosong seukuran gambar (setelah skala)
 	hit->setContentSize(sz);
 	auto item = MenuItemSprite::create(hit, nullptr, nullptr, target, selector);
-	item->setAnchorPoint(Vec2(0, 0));
-	item->setPosition(pos);
+	item->setAnchorPoint(Vec2(s.anchorX, s.anchorY));
 
-	static const int kOff[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
-	for (auto &o : kOff)
+	for (Sprite *sp : {on, off})
 	{
-		auto stroke = CCLabelTTF::create(text, kGearFont, kGearSize);
-		stroke->setColor(ccc3(0, 0, 0));
-		stroke->setAnchorPoint(Vec2(0.5f, 0.5f));
-		stroke->setPosition(Vec2(sz.width / 2 + o[0], sz.height / 2 + o[1]));
-		item->addChild(stroke);
+		sp->setAnchorPoint(Vec2(0.5f, 0.5f));
+		sp->setPosition(Vec2(sz.width / 2, sz.height / 2));
+		item->addChild(sp);
 	}
-	front = CCLabelTTF::create(text, kGearFont, kGearSize);
-	front->setAnchorPoint(Vec2(0.5f, 0.5f));
-	front->setPosition(Vec2(sz.width / 2, sz.height / 2));
-	front->setColor(enabled ? kGearOn : kGearOff);
-	item->addChild(front);
 	return item;
 }
 
@@ -129,20 +253,6 @@ bool GameModeLayer::init()
 	menuLabel->setPosition(Vec2(10, 2));
 	addChild(menuLabel, 5);
 
-	// tombol "Gear" dan "Gard" (kiri bawah, di atas label mode): putih = aktif, abu-abu = nonaktif
-	{
-		const float toggleY = 38;
-		auto gearItem = createToggleItem("Gear", s_gearEnabled, this, menu_selector(GameModeLayer::toggleGear),
-										 Vec2(40, toggleY), gearLabel);
-		auto guardItem = createToggleItem("Gard", s_guardEnabled, this, menu_selector(GameModeLayer::toggleGuardian),
-										  Vec2(gearItem->getPositionX() + gearItem->getContentSize().width + 25, toggleY), guardLabel);
-
-		Menu *toggle_menu = Menu::create(gearItem, guardItem, nullptr);
-		toggle_menu->setAnchorPoint(Vec2(0, 0));
-		toggle_menu->setPosition(Vec2(0, 0));
-		addChild(toggle_menu, 6);
-	}
-
 	// tombol Page Prev / Page Next (ikon sama seperti SelectLayer.lua: Img/Prev.png & Img/Next.png)
 	const float arrowY = winSize.height / 2 + 30;
 
@@ -167,6 +277,10 @@ bool GameModeLayer::init()
 
 	showPage(0);
 
+	// tombol Gear & Guardian (png, diatur dari lua/Hook/Toggle.lua). Setelah showPage(0) karena
+	// posisi bawaannya mengikuti letak tombol 1 VS 1 dan 2 VS 2.
+	createToggleButtons();
+
 	// init return button
 	auto return_img = MenuItemSprite::create(Sprite::create("UI/return_btn.png"), nullptr, nullptr, this, menu_selector(GameModeLayer::backToMenu));
 	Menu *return_btn = Menu::create(return_img, nullptr);
@@ -177,18 +291,102 @@ bool GameModeLayer::init()
 	return Layer::init();
 }
 
+void GameModeLayer::createToggleButtons()
+{
+	// Konteks untuk Toggle.lua: celah antara tombol mode ke-1 dan ke-2 pada halaman pertama
+	float gapX = winSize.width / 2, btnBottom = 130, btnTop = 250;
+	if (menuButtons.size() >= 2 && menuButtons[0] && menuButtons[1])
+	{
+		auto a = menuButtons[0], b = menuButtons[1];
+		gapX = ((a->getPositionX() + a->getContentSize().width / 2) + (b->getPositionX() - b->getContentSize().width / 2)) / 2;
+		btnBottom = a->getPositionY() - a->getContentSize().height / 2;
+		btnTop = a->getPositionY() + a->getContentSize().height / 2;
+	}
+
+	// Nilai bawaan (dipakai kalau Toggle.lua tidak ada / error / tidak mengisinya)
+	ToggleSpec gear, guard;
+	gear.onImg = "Img/Btn/Gears_on.png";
+	gear.offImg = "Img/Btn/Gears_off.png";
+	gear.hasX = gear.hasY = true;
+	gear.x = gapX;
+	gear.y = btnBottom - 50;
+	guard.onImg = "Img/Btn/Guardian_on.png";
+	guard.offImg = "Img/Btn/Guardian_off.png";
+
+	loadToggleConfig(winSize.width, winSize.height, gapX, btnBottom, btnTop, gear, guard);
+
+	// Hanya png. Kalau file tidak ada, tombol itu tidak dibuat (nullptr) dan ada log.
+	auto makeItem = [this](const ToggleSpec &spec, bool enabled, SEL_MenuHandler selector,
+						   ToggleView &view) -> MenuItemSprite *
+	{
+		MenuItemSprite *item = createImageToggle(spec, this, selector, view.on, view.off);
+		if (!item)
+			return nullptr;
+		view.item = item;
+		refreshToggle(view, enabled);
+		if (!spec.visible)
+		{
+			item->setVisible(false);
+			item->setEnabled(false);
+		}
+		return item;
+	};
+
+	auto gearItem = makeItem(gear, s_gearEnabled, menu_selector(GameModeLayer::toggleGear), gearView);
+	auto guardItem = makeItem(guard, s_guardEnabled, menu_selector(GameModeLayer::toggleGuardian), guardView);
+
+	// Gear: posisi tengah (x, y) + offset
+	float gearX = gear.x + gear.offsetX, gearY = gear.y + gear.offsetY;
+	Size gs(0, 0);
+	Vec2 ga(0.5f, 0.5f);
+	if (gearItem)
+	{
+		gearItem->setPosition(Vec2(gearX, gearY));
+		gs = gearItem->getContentSize();
+		ga = gearItem->getAnchorPoint();
+	}
+
+	// Guardian: x kosong -> menempel di kanan Gear; y kosong -> sejajar Gear
+	if (guardItem)
+	{
+		const Size ds = guardItem->getContentSize();
+		const Vec2 da = guardItem->getAnchorPoint();
+		float gx = guard.x, gy = guard.y;
+		if (!guard.hasX)
+			gx = gearX + gs.width * (1 - ga.x) + guard.gap + ds.width * da.x;
+		if (!guard.hasY)
+			gy = (gearY + gs.height * (0.5f - ga.y)) - ds.height * (0.5f - da.y);
+		guardItem->setPosition(Vec2(gx + guard.offsetX, gy + guard.offsetY));
+	}
+
+	Menu *toggle_menu = Menu::create();
+	if (gearItem)
+		toggle_menu->addChild(gearItem);
+	if (guardItem)
+		toggle_menu->addChild(guardItem);
+	toggle_menu->setAnchorPoint(Vec2(0, 0));
+	toggle_menu->setPosition(Vec2(0, 0));
+	addChild(toggle_menu, 6);
+}
+
+void GameModeLayer::refreshToggle(const ToggleView &view, bool enabled)
+{
+	if (view.on)
+		view.on->setVisible(enabled);
+	if (view.off)
+		view.off->setVisible(!enabled);
+}
+
 void GameModeLayer::toggleGear(Ref *sender)
 {
 	s_gearEnabled = !s_gearEnabled;
-	if (gearLabel)
-		gearLabel->setColor(s_gearEnabled ? kGearOn : kGearOff);
+	refreshToggle(gearView, s_gearEnabled);
 }
 
 void GameModeLayer::toggleGuardian(Ref *sender)
 {
 	s_guardEnabled = !s_guardEnabled;
-	if (guardLabel)
-		guardLabel->setColor(s_guardEnabled ? kGearOn : kGearOff);
+	refreshToggle(guardView, s_guardEnabled);
 }
 
 void GameModeLayer::backToMenu(Ref *sender)

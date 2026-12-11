@@ -39,9 +39,19 @@ private:
 
 	int currentPage = 0;
 
+	// Tampilan satu tombol toggle: `on`/`off` (png dari lua/Hook/Toggle.lua) ditampilkan bergantian.
+	struct ToggleView
+	{
+		Sprite *on = nullptr;
+		Sprite *off = nullptr;
+		MenuItemSprite *item = nullptr;
+	};
+	void refreshToggle(const ToggleView &view, bool enabled);
+	void createToggleButtons(); // dibaca dari lua/Hook/Toggle.lua
+
 	CCLabelTTF *menuLabel = nullptr;
-	CCLabelTTF *guardLabel = nullptr;
-	CCLabelTTF *gearLabel = nullptr; // label depan (putih/abu-abu); outline hitam ada di belakangnya
+	ToggleView gearView;
+	ToggleView guardView;
 
 	vector<ModeMenuButton *> menuButtons = vector<ModeMenuButton *>(static_cast<size_t>(GameMode::__Internal_Max_Length));
 	vector<GameModeData> modes = vector<GameModeData>(static_cast<size_t>(GameMode::__Internal_Max_Length));
