@@ -1150,6 +1150,11 @@ FiniteTimeAction *CharacterBase::createAnimation(CCArray *ationArray, uint8_t fp
 					auto call = CallFunc::create(std::bind(&CharacterBase::setMon, this, keyValue));
 					list.pushBack(call);
 				}
+				else if (key == "setSpawn")
+				{
+					auto call = CallFunc::create(std::bind(&CharacterBase::setSpawn, this, keyValue));
+					list.pushBack(call);
+				}
 				else if (key == "setFont")
 				{
 					// const char *split = ",";
@@ -3479,6 +3484,197 @@ void CharacterBase::removeAllClones()
 			std::erase(unitArray, c);
 		}
 	}
+}
+
+// ---------------------------------------------------------------------------------------------
+// setSpawn: hero assist. Lihat komentar di CharacterBase.h.
+// ---------------------------------------------------------------------------------------------
+static const float kAssistDropTime = 0.3f;	 // lama turun / naik (detik)
+static const float kAssistDropHeight = 180.0f; // tinggi awal di atas titik mendarat
+static const float kAssistFrontOffset = 48.0f; // jarak di depan pemanggil
+
+static void setAssistTurnOverFrame(CharacterBase *c)
+{
+	// Frame TurnOver_01 sudah ada di SpriteFrameCache (dimuat bersama aset hero); kalau tidak ada, dilewati.
+	if (auto frame = getSpriteFrame("TurnOver_01"))
+		c->setDisplayFrame(frame);
+}
+
+void CharacterBase::setSpawn(const string &arg)
+{
+	// "Minato,01" -> nama + nomor skill
+	string name = arg;
+	int skillNo = 1;
+	const auto comma = arg.find(',');
+	if (comma != string::npos)
+	{
+		name = arg.substr(0, comma);
+		skillNo = atoi(arg.c_str() + comma + 1);
+	}
+	while (!name.empty() && (name.back() == ' ' || name.back() == '\t'))
+		name.pop_back();
+	while (!name.empty() && (name.front() == ' ' || name.front() == '\t'))
+		name.erase(name.begin());
+
+	if (name.empty() || skillNo < 1 || skillNo > 5)
+	{
+		CCLOG("setSpawn: format salah '%s' (contoh: Minato,01; nomor skill 01..05)", arg.c_str());
+		return;
+	}
+
+	Hero *assist = Provider::create(name, Role::Summon, _group);
+	if (!assist || assist->getName().empty())
+	{
+		CCLOG("setSpawn: karakter '%s' tidak ditemukan", name.c_str());
+		return;
+	}
+	if (!assist->skillActionArrays[skillNo] || assist->skillActionArrays[skillNo]->count() == 0)
+	{
+		CCLOG("setSpawn: %s tidak punya skill%02d di XML-nya", name.c_str(), skillNo);
+		return; // assist belum ditambahkan ke scene, autorelease yang membuangnya
+	}
+
+	// Master: sama seperti finalizeClone()
+	if (_master)
+	{
+		assist->setMaster(this);
+		assist->setSecMaster(_master);
+	}
+	else
+	{
+		assist->setMaster(this);
+	}
+
+	const float dir = _isFlipped ? -1.0f : 1.0f;
+	const float groundY = _originY ? _originY : getPositionY();
+	assist->_assistLandPos = Vec2(getPositionX() + dir * kAssistFrontOffset, groundY);
+	assist->_assistSkillNo = skillNo;
+	assist->_assistPhase = 0;
+	assist->_assistTime = 0.0f;
+	assist->_assistStarted = false;
+
+	assist->setFlipX(_isFlipped);
+	assist->_isFlipped = _isFlipped;
+	assist->setPosition(assist->_assistLandPos + Vec2(0, kAssistDropHeight));
+	assist->_isInvincible = true; // kebal selama turun / naik
+	assist->setHPbar();
+	assist->setShadows();
+	setAssistTurnOverFrame(assist);
+
+	auto gl = getGameLayer();
+	gl->_CharacterArray.push_back(assist);
+	gl->addChild(assist, -assist->_assistLandPos.y);
+	_monsterArray.push_back(assist); // ikut hilang kalau pemanggil mati (lihat Hero::dealloc)
+
+	assist->setSound("Audio/Effect/dash.ogg");
+	assist->runAction(MoveTo::create(kAssistDropTime, assist->_assistLandPos));
+	assist->schedule(schedule_selector(CharacterBase::assistTick), 0.05f);
+}
+
+void CharacterBase::assistTick(float dt)
+{
+	if (_state == State::DEAD)
+	{
+		unschedule(schedule_selector(CharacterBase::assistTick));
+		return;
+	}
+
+	_assistTime += dt;
+
+	switch (_assistPhase)
+	{
+	case 0: // turun
+	{
+		if (_assistTime < kAssistDropTime)
+			return;
+
+		stopAllActions();
+		setPosition(_assistLandPos);
+		getGameLayer()->reorderChild(this, -getPositionY());
+		_isInvincible = false;
+		_state = State::WALK; // supaya idle() di bawah benar-benar menjalankan animasi idle
+		idle();
+
+		switch (_assistSkillNo)
+		{
+		case 1: attack(SKILL1); break;
+		case 2: attack(SKILL2); break;
+		case 3: attack(SKILL3); break;
+		case 4: attack(OUGIS1); break;
+		default: attack(OUGIS2); break;
+		}
+		// durasi buff dari data XML skill ini (attackRangeY), dipakai sebagai batas tunggu
+		_assistBuffLimit = _attackRangeY > 0 ? _attackRangeY + 1.5f : 6.0f;
+		if (_assistBuffLimit > 30.0f)
+			_assistBuffLimit = 30.0f;
+
+		_assistPhase = 1;
+		_assistTime = 0.0f;
+		_assistStarted = false;
+		break;
+	}
+	case 1: // skill berjalan
+	{
+		if (_state == State::SATTACK || _state == State::OATTACK || _state == State::O2ATTACK)
+		{
+			_assistStarted = true;
+			if (_assistTime > 20.0f) // pengaman: skill tidak pernah selesai
+				assistLeave();
+			return;
+		}
+		if (!_assistStarted)
+		{
+			if (_assistTime > 1.0f) // skill tidak mau mulai (terkunci / state salah)
+				assistLeave();
+			return;
+		}
+
+		// skill selesai. Buff? -> pakai AI asli sampai Buff habis
+		if (_skillChangeBuffValue || _skillUPBuffValue)
+		{
+			_assistPhase = 2;
+			_assistTime = 0.0f;
+			doAI();
+		}
+		else
+		{
+			assistLeave();
+		}
+		break;
+	}
+	case 2: // AI asli selama Buff
+	{
+		const bool buffActive = _skillChangeBuffValue || _skillUPBuffValue;
+		if (buffActive && _assistTime < _assistBuffLimit)
+			return;
+
+		unschedule(schedule_selector(CharacterBase::setAI));
+		_isAI = false;
+		_assistPhase = 3;
+		_assistTime = 0.0f;
+		break;
+	}
+	default: // 3: tunggu aksi AI terakhir selesai, lalu pergi
+	{
+		if (_state == State::IDLE || _state == State::WALK || _assistTime > 3.0f)
+			assistLeave();
+		break;
+	}
+	}
+}
+
+void CharacterBase::assistLeave()
+{
+	unschedule(schedule_selector(CharacterBase::assistTick));
+	unschedule(schedule_selector(CharacterBase::setAI));
+	_isAI = false;
+	_isInvincible = true;
+	stopAllActions();
+	setAssistTurnOverFrame(this);
+
+	auto rise = MoveBy::create(kAssistDropTime, Vec2(0, kAssistDropHeight));
+	auto call = CallFunc::create(std::bind(&CharacterBase::dealloc, this));
+	runAction(newSequence(rise, call));
 }
 
 void CharacterBase::setMon(const string &monName)

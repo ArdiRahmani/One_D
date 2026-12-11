@@ -539,6 +539,19 @@ public:
 	// same setup rules setClone() already uses. cloneTime<=0 means "no forced timeout" (see body).
 	Hero*				finalizeClone(Hero *clone, int cloneTime);
 	void				setMon(const string &monName);
+	// <e type="setSpawn">Minato,01</e>: panggil hero "assist" (Role::Summon) milik karakter ini.
+	// Format "Nama,NomorSkill" (NomorSkill 01..05 = skill01..skill05 di XML Unit/Ninja/<Nama>/<Nama>.xml;
+	// 04/05 = ougis). Alur: turun dari atas di depan pemanggil (frame TurnOver_01 + dash.ogg) -> jalankan
+	// skill dari XML aslinya -> kalau skill itu Buff, pakai AI asli sampai Buff selesai -> naik lagi & hilang.
+	void				setSpawn(const string &arg);
+	void				assistTick(float dt);   // schedule 0.05s milik unit assist
+	void				assistLeave();          // mulai animasi naik lalu dealloc()
+	int					_assistPhase = 0;       // 0 turun, 1 skill jalan, 2 AI selama buff, 3 tunggu bebas
+	int					_assistSkillNo = 1;
+	float				_assistTime = 0.0f;    // waktu di phase sekarang
+	bool				_assistStarted = false; // skill sudah benar-benar mulai
+	float				_assistBuffLimit = 0.0f;
+	Vec2				_assistLandPos;
 	// <e type="setContinue">Spc1..Spc5 | Skill01..Skill20</e>: end this animation and continue with that action.
 	// Spc1..3 = XML action #17..#19 (skill10 x3), Spc4 = #16 (skill09), Spc5 = #15 (skill08).
 	void				setContinue(const string &target);
