@@ -21,12 +21,20 @@ init MenuButton ;
 
 bool MenuButton::init(const char *szImage)
 {
-	RETURN_FALSE_IF(!Sprite::init());
+    RETURN_FALSE_IF(!Sprite::init());
 
-	initWithSpriteFrameName(szImage);
-	setAnchorPoint(Vec2(0.5, 0));
+    if (!initWithSpriteFrameName(szImage))
+    {
+        if (!initWithFile(szImage))
+        {
+            CCLOG("MenuButton: Failed to load image: %s", szImage);
+            return false;
+        }
+    }
 
-	return true;
+    setAnchorPoint(Vec2(0.5f, 0));
+
+    return true;
 }
 
 void MenuButton::onEnter()
