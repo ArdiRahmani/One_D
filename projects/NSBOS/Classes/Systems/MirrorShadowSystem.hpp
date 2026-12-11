@@ -1,9 +1,7 @@
 #pragma once
-
 #include <cstdint>
 #include <string>
 #include <vector>
-
 #include "CharacterBase.h"
 
 // ---------------------------------------------------------------------------
@@ -32,8 +30,8 @@ namespace MirrorShadow
 
 	// Mode 0 = belum pernah di-tap (perilaku lama: hanya Karakter, tanpa label).
 	// Mode 1..6 = jumlah tap pada BlueBtn (setelah tap ke-6 kembali ke 1).
-	static constexpr int kModeCount = 6;
-static constexpr uint8_t kModeMask[kModeCount + 1] = {
+	inline constexpr int kModeCount = 6;
+	inline constexpr uint8_t kModeMask[kModeCount + 1] = {
 		Karakter,															// 0 (default, belum tap)
 		Karakter,															// 1x tap
 		Karakter | Mon | Bullet,											// 2x tap

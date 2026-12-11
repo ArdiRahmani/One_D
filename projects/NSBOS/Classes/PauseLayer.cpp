@@ -76,7 +76,7 @@ bool PauseLayer::init(RenderTexture *snapshoot)
 			blue = Sprite::create();
 		if (!bluePressed)
 			bluePressed = Sprite::create();
-		bluePressed->setColor(Color3B(170, 170, 170));
+		bluePressed->setColor(ccc3(170, 170, 170));
 
 		auto mirror_btn = MenuItemSprite::create(blue, bluePressed, nullptr, this, menu_selector(PauseLayer::onMirrorMode));
 		const float shadowW = shadow_btn->getContentSize().width;
@@ -142,13 +142,13 @@ void PauseLayer::refreshMirrorUI()
 		for (auto &o : kOff)
 		{
 			auto stroke = CCLabelTTF::create(lines[i].c_str(), font, size);
-			stroke->setColor(Color3B(0, 0, 0));
+			stroke->setColor(ccc3(0, 0, 0));
 			stroke->setAnchorPoint(Vec2(0, 0.5f));
 			stroke->setPosition(Vec2(o[0], y + o[1]));
 			mirrorLabel->addChild(stroke);
 		}
 		auto label = CCLabelTTF::create(lines[i].c_str(), font, size);
-		label->setColor(Color3B(255, 255, 255));
+		label->setColor(ccc3(255, 255, 255));
 		label->setAnchorPoint(Vec2(0, 0.5f));
 		label->setPosition(Vec2(0, y));
 		mirrorLabel->addChild(label);
