@@ -8,6 +8,12 @@
 #include "Systems/CommandSystem.hpp"
 #include "Utils/Debug/UnitDebug.hpp"
 
+CharacterBase::~CharacterBase()
+{
+	if (auto gl = getGameLayer())
+		gl->removeZoomSource(this);
+}
+
 CharacterBase::CharacterBase()
 {
 	_state = State::WALK;
@@ -2384,6 +2390,8 @@ static void addZoomTarget(CharacterBase *c, float delta)
 	if (fabsf(t - 1.0f) < 0.001f)
 		t = 1.0f; // ZoomOut 10 lalu ZoomIn 10 -> tepat 1.0
 	c->_zoomTarget = t;
+	if (auto gl = getGameLayer())
+		gl->addZoomSource(c); // Mon tidak ada di _CharacterArray, jadi didaftarkan supaya zoom-nya terbaca kamera
 }
 
 void CharacterBase::setZoomIn(int percent)

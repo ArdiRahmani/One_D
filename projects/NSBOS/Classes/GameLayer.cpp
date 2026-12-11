@@ -1,4 +1,5 @@
 #include "Defines.h"
+#include <algorithm>
 #include "CharacterBase.h"
 #include "GameLayer.h"
 #include "BGLayer.h"
@@ -60,27 +61,48 @@ void BattleRuntimeSystem::updateGameTime(GameLayer *layer) const
 static const float kCamZoomMin = 0.5f;
 static const float kCamZoomMax = 2.5f;
 
-// Zoom yang diminta saat ini. Hanya karakter yang jadi "subjek kamera" (yang dikontrol pemain,
-// atau miliknya: klon / summon) yang boleh menggeser kamera; AI lain tidak.
+void GameLayer::addZoomSource(CharacterBase *c)
+{
+	if (std::find(_zoomSources.begin(), _zoomSources.end(), c) == _zoomSources.end())
+		_zoomSources.push_back(c);
+}
+
+void GameLayer::removeZoomSource(CharacterBase *c)
+{
+	_zoomSources.erase(std::remove(_zoomSources.begin(), _zoomSources.end(), c), _zoomSources.end());
+}
+
+// Zoom yang diminta saat ini. Hanya karakter yang jadi "subjek kamera" (yang dikontrol pemain)
+// dan miliknya (klon / summon / Mon) yang boleh menggeser kamera; AI lain tidak.
+// Permintaan zoom dari subjek dan miliknya DIJUMLAHKAN (mis. hero ZoomOut 12 + Mon ZoomOut 12 -> 0.76).
 static float calcCameraZoomTarget(GameLayer *layer)
 {
 	if (layer->ougisChar)
 		return layer->_camZoom; // cutscene ougis: zoom ditahan
 
 	CharacterBase *subject = layer->controlChar ? layer->controlChar : layer->currentPlayer;
-	float target = 1.0f;
 	if (!subject)
-		return target;
-	for (auto c : layer->_CharacterArray)
+		return 1.0f;
+
+	float sum = 0.0f;
+	auto &src = layer->_zoomSources;
+	for (size_t i = 0; i < src.size();)
 	{
-		if (c->_zoomTarget == 1.0f || c->getState() == State::DEAD)
+		CharacterBase *c = src[i];
+		if (c->_zoomTarget == 1.0f)
+		{
+			src.erase(src.begin() + i); // sudah kembali normal
+			continue;
+		}
+		++i;
+		if (c->getState() == State::DEAD || !c->getParent())
 			continue;
 		if (c != subject && c->getMaster() != subject)
 			continue;
-		if (fabsf(c->_zoomTarget - 1.0f) > fabsf(target - 1.0f))
-			target = c->_zoomTarget;
+		sum += c->_zoomTarget - 1.0f;
 	}
-	return target;
+	float target = 1.0f + sum;
+	return target < kCamZoomMin ? kCamZoomMin : (target > kCamZoomMax ? kCamZoomMax : target);
 }
 
 void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const

@@ -35,6 +35,7 @@ using ActionMap = Map<ActionFlag, FiniteTimeAction *>;
 
 public:
 	CharacterBase();
+	virtual ~CharacterBase();
 
 	virtual void		setID(const string &name, Role role, Group group);
 	virtual void		setHPbar();

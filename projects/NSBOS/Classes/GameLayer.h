@@ -85,6 +85,11 @@ public:
 	// <1 = zoom out, >1 = zoom in. Targetnya datang dari <e type="setZoomIn/setZoomOut"> milik
 	// karakter yang sedang dikontrol pemain (lihat BattleRuntimeSystem::updateViewPoint).
 	float _camZoom = 1.0f;
+	// Siapa saja yang sedang meminta zoom (hero, klon, summon/Mon). Mon tidak ada di _CharacterArray,
+	// jadi didaftarkan di sini saat setZoomIn/Out dipanggil. Pointer dibuang di ~CharacterBase.
+	vector<CharacterBase *> _zoomSources;
+	void addZoomSource(CharacterBase *c);
+	void removeZoomSource(CharacterBase *c);
 
 	int _playNum;
 	void checkBackgroundMusic(float dt);
