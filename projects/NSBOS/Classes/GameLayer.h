@@ -107,10 +107,9 @@ public:
 
 	void updateViewPoint(float dt);
 
-	// Zoom kamera (dipakai <e type="setZoomIn"> / <e type="setZoomOut"> lewat CharacterBase::setZoomIn/Out).
-	// delta relatif: +0.2 = zoom in 20%, -0.2 = zoom out 20%. Hasil dibatasi [kZoomMin, kZoomMax] dan
-	// bergerak halus ke target di updateViewPoint. Batas (kZoomMin / kZoomMax / kZoomHoldFrames) ada di
-	// bagian atas GameLayer.cpp.
+	// Zoom POV kamera (dipakai <e type="setZoomOut"> / <e type="setZoomIn"> lewat CharacterBase).
+	// delta relatif: -0.2 = kamera menjauh 20% (area pandang lebih luas), +0.2 = kembali mendekat.
+	// Bergerak halus menuju target di updateViewPoint; batas ada di bagian atas GameLayer.cpp.
 	void addZoom(CharacterBase *owner, float delta);
 	void resetZoom(CharacterBase *owner = nullptr, bool instant = false); // owner != nullptr: hanya kalau owner yang sama
 	float _zoomTarget = 1.0f;

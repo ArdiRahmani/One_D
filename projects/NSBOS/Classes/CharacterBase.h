@@ -500,9 +500,10 @@ public:
 	void				setSound(const string &file);
 	void				setDSound(const string &file);
 	void				setMove(int moveLength);
-	// Zoom kamera dari data animasi: <e type="setZoomIn">20</e> / <e type="setZoomOut">20</e>.
-	// Angka = persen, relatif (20 -> +/-0.20x dari zoom sekarang). Hanya berlaku untuk pemain (kamera mengikutinya).
-	// Zoom kembali normal otomatis saat karakter kembali idle.
+	// Zoom POV kamera dari data animasi: <e type="setZoomOut">20</e> / <e type="setZoomIn">20</e>.
+	// ZoomOut = kamera menjauh dari hero (area pandang lebih luas); ZoomIn = mendekat lagi (maksimal normal).
+	// Angka = persen, relatif terhadap zoom sekarang. Hanya berlaku untuk pemain (kamera mengikutinya) dan
+	// kembali normal otomatis saat karakter idle. Lihat GameLayer::addZoom.
 	void				setZoomIn(int percent);
 	void				setZoomOut(int percent);
 	void				setCharge(int moveLength);

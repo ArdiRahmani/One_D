@@ -40,10 +40,14 @@ void BattleRuntimeSystem::onGameStart(GameLayer *layer, bool skipInitFlogs, floa
 	}
 }
 
-// Batas zoom kamera (setZoomIn / setZoomOut). Ubah kZoomMin ke 1.0f kalau zoom out tidak boleh melewati
-// ukuran normal (di bawah 1.0 tepi peta bisa terlihat kosong).
-static const float kZoomMin = 0.8f;
-static const float kZoomMax = 2.5f;
+// Batas zoom kamera (setZoomOut / setZoomIn). 1.0 = normal.
+//   kZoomMin  sejauh apa kamera boleh menjauh (0.5 = area pandang 2x lebih luas)
+//   kZoomMax  1.0 = ZoomIn hanya mengembalikan ke normal; isi mis. 2.0f kalau ZoomIn boleh lebih dekat dari normal
+// Di bawah 1.0 area di luar peta (atas/bawah) tampak gelap karena peta setinggi layar; naikkan kZoomMin
+// (mis. 0.85f) untuk memperkecil pita gelap itu.
+static const float kZoomMin = 0.5f;
+static const float kZoomMax = 1.0f;
+static const float kZoomPivotY = 25.0f; // titik tumpu zoom = badan hero (kaki + 25), bukan telapak kaki
 static const int kZoomHoldFrames = 360; // pengaman: zoom otomatis normal lagi kalau tidak ada setZoom baru
 
 void BattleRuntimeSystem::updateGameTime(GameLayer *layer) const
@@ -86,19 +90,17 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 	if (layer->getScale() != zoom)
 		layer->setScale(zoom);
 
-	// Layer diskalakan dari titik (0,0), jadi lebar peta yang terlihat = winSize.width / zoom
-	const float halfW = winSize.width / (2 * zoom);
-	int x = MAX(playerPoint.x, halfW);
-	x = MIN(x, (layer->currentMap->getMapSize().width * layer->currentMap->getTileSize().width) - halfW);
+	// Posisi kamera tanpa zoom (perilaku asli): hero di tengah layar, tidak bergeser vertikal
+	int x = MAX(playerPoint.x, winSize.width / 2);
+	x = MIN(x, (layer->currentMap->getMapSize().width * layer->currentMap->getTileSize().width) - winSize.width / 2);
+	const Vec2 basePos(winSize.width / 2 - x, 0);
 
-	// Vertikal: tidak bergeser (seperti semula) kecuali zoom in; fokus di ketinggian karakter
-	float posY = 0;
-	if (zoom > 1.0f)
-	{
-		const float fy = MIN(MAX(playerPoint.y, 0.0f), winSize.height);
-		posY = -(zoom - 1.0f) * fy;
-	}
-	layer->setPosition(Vec2(winSize.width / 2 - zoom * x, posY));
+	// Zoom seperti kamera POV: titik tumpu = hero. Posisi hero di layar TIDAK berubah; kamera menjauh
+	// (area pandang lebih luas, peta tampak kecil seperti dilihat dari jauh) atau kembali mendekat.
+	// Layer diskalakan dari (0,0), jadi posisinya digeser:
+	//   pos = basePos + pivot * (1 - zoom)      (zoom = 1 -> sama persis dengan basePos)
+	const Vec2 pivot(playerPoint.x, playerPoint.y + kZoomPivotY);
+	layer->setPosition(basePos + pivot * (1.0f - zoom));
 }
 
 void SpawnSystem::initMatchUnits(GameLayer *layer) const
