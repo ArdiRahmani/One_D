@@ -219,17 +219,6 @@ bool StartMenu::init()
 	addSprites("Result.plist");
 	addSprites("NamePlate.plist");
 
-	Vec2 origin = Director::sharedDirector()->getVisibleOrigin();
-
-	Sprite* bgSprite = Sprite::create("Img/MainMenu_bg.png");
-//	pSprite->setPosition(Vec2(winSize.width/2 + origin.x, winSize.height/2 + origin.y));
-	FULL_SCREEN_SPRITE(bgSprite);
-	bgSprite->setAnchorPoint(Vec2(0,0));
-	bgSprite->setPosition(Vec2(0,0));
-	addChild(bgSprite, -5);
-
-	// produce groud
-
 	// produce the menu_bar
 	Sprite *menu_bar_b = Sprite::create("menu_bar2.png");
 	menu_bar_b->setAnchorPoint(Vec2(0, 0));
