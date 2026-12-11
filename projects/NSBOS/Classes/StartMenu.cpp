@@ -23,17 +23,18 @@ bool MenuButton::init(const char *szImage)
 {
     RETURN_FALSE_IF(!Sprite::init());
 
-    if (!initWithSpriteFrameName(szImage))
+    auto frame = SpriteFrameCache::sharedSpriteFrameCache()->spriteFrameByName(szImage);
+    bool ok = frame ? initWithSpriteFrame(frame) : initWithFile(szImage);
+    if (!ok)
     {
-        if (!initWithFile(szImage))
-        {
-            CCLOG("MenuButton: Failed to load image: %s", szImage);
-            return false;
-        }
+        CCLOG("MenuButton: Failed to load image: %s", szImage);
+        return false;
     }
 
+    _isTop = false;
+    _isBottom = false;
+    prePosY = 0;
     setAnchorPoint(Vec2(0.5f, 0));
-
     return true;
 }
 
@@ -259,7 +260,7 @@ bool StartMenu::init()
 	gamemode_btn->setPositionY(_pos03);
 	_menuArray.push_back(gamemode_btn);
 
-	auto credits_btn = MenuButton::create("Img/Menu/Credit.png");
+	auto credits_btn = MenuButton::create("Img/Menu/Credits.png");
 	credits_btn->setDelegate(this);
 	credits_btn->setBtnType(MenuButtonType::Credits);
 	credits_btn->setScale(0.5f);
