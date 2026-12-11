@@ -1268,6 +1268,9 @@ FiniteTimeAction *CharacterBase::createAnimation(CCArray *ationArray, uint8_t fp
 		list.pushBack(tempAction);
 	}
 
+	if (list.empty())
+		return nullptr; // tidak ada frame yang valid (mis. plist belum dimuat): jangan buat Sequence kosong
+
 	if (isContinued)
 	{
 		// never loop / never idle: control is handed to the target action
@@ -3698,6 +3701,10 @@ void CharacterBase::releaseAssistAsset()
 	if (!_assistAssetHeld)
 		return;
 	_assistAssetHeld = false;
+	// extra dulu (hasil transform), baru aset utama; aset utama yang melepas plist ekstra bawaannya
+	for (const auto &extra : _assistExtraNames)
+		LoadLayer::releaseAssistIMG(extra);
+	_assistExtraNames.clear();
 	LoadLayer::releaseAssistIMG(_assistAssetName);
 }
 
@@ -4354,8 +4361,38 @@ void CharacterBase::setMonAttack(int skillNum)
 	}
 }
 
+// Nama hero hasil transform (sama dengan percabangan di setTransform), "" kalau tidak ada.
+static string transformTargetOf(const string &name)
+{
+	if (TransformRegistry::has(name))
+		return TransformRegistry::resolve(name);
+	if (name == HeroEnum::Naruto)
+		return HeroEnum::SageNaruto;
+	if (name == HeroEnum::SageNaruto)
+		return HeroEnum::RikudoNaruto;
+	if (name == HeroEnum::Jiraiya)
+		return HeroEnum::SageJiraiya;
+	if (name == HeroEnum::Sasuke)
+		return HeroEnum::ImmortalSasuke;
+	if (name == HeroEnum::Lee)
+		return HeroEnum::RockLee;
+	if (name == HeroEnum::RockLee)
+		return HeroEnum::Lee;
+	if (name == HeroEnum::Pain)
+		return HeroEnum::Nagato;
+	return "";
+}
+
 void CharacterBase::setTransform()
 {
+	// Hero assist: aset hero tujuan transform belum tentu termuat, jadi dipinjam dulu (dilepas bersama assist).
+	if (_assistAssetHeld)
+	{
+		const string target = transformTargetOf(getName());
+		if (!target.empty() && LoadLayer::loadAssistIMG(target))
+			_assistExtraNames.push_back(target);
+	}
+
 	CCNotificationCenter::sharedNotificationCenter()->removeObserver(this, "acceptAttack");
 	unschedule(schedule_selector(CharacterBase::dehealBuff));
 
