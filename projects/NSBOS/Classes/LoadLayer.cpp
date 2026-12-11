@@ -1,3 +1,4 @@
+#include <map>
 #include "LoadLayer.h"
 #include "GameMode/GameModeImpl.h"
 #include "Data/UnitDefines.h"
@@ -282,11 +283,15 @@ void LoadLayer::unloadCharIMG(CharacterBase *c)
 		return;
 	}
 
-	auto name = c->getName();
+	unloadCharIMGByName(c->getName(), c->isPlayerOrCom());
+}
+
+void LoadLayer::unloadCharIMGByName(const string &name, bool unloadOgg)
+{
 	auto path = format("Unit/Ninja/{}/{}.plist", name, name);
 	removeSprites(path);
 
-	if (c->isPlayerOrCom())
+	if (unloadOgg)
 	{
 		KTools::prepareFileOGG(name, true);
 	}
@@ -351,6 +356,76 @@ void LoadLayer::unloadCharIMG(CharacterBase *c)
 
 	// Aset tambahan dari Lua, mis. Guy -> Guy8Gates.plist + Guy8Gates_Skill.plist + suara Guy8Gates
 	applyLuaCharAssets(name, true);
+}
+
+struct AssistAsset
+{
+	int ref = 0;		// jumlah assist hidup yang memakai aset ini
+	bool owned = false; // true = dimuat oleh assist (boleh dilepas); false = milik peserta match
+};
+static std::map<string, AssistAsset> s_assistAssets;
+
+static bool isCharIMGLoaded(const string &name)
+{
+	return getSpriteFrame(format("{}_Walk_01", name)) != nullptr;
+}
+
+bool LoadLayer::loadAssistIMG(const string &name)
+{
+	auto it = s_assistAssets.find(name);
+	if (it != s_assistAssets.end())
+	{
+		it->second.ref++;
+		return true;
+	}
+
+	AssistAsset asset;
+	if (!isCharIMGLoaded(name))
+	{
+		auto path = format("Unit/Ninja/{}/{}.plist", name, name);
+		if (!FileUtils::sharedFileUtils()->isFileExist(path.c_str()))
+		{
+			CCLOG("[Assist] plist tidak ditemukan: %s", path.c_str());
+			return false;
+		}
+
+		perloadCharIMG(name);
+		if (!isCharIMGLoaded(name))
+		{
+			CCLOG("[Assist] frame %s_Walk_01 tidak ada setelah memuat %s", name.c_str(), path.c_str());
+			return false;
+		}
+		asset.owned = true;
+	}
+
+	asset.ref = 1;
+	s_assistAssets[name] = asset;
+	return true;
+}
+
+void LoadLayer::releaseAssistIMG(const string &name)
+{
+	auto it = s_assistAssets.find(name);
+	if (it == s_assistAssets.end())
+		return;
+
+	if (--it->second.ref > 0)
+		return;
+
+	const bool owned = it->second.owned;
+	s_assistAssets.erase(it);
+	if (owned && isCharIMGLoaded(name))
+		unloadCharIMGByName(name, true);
+}
+
+void LoadLayer::unloadAssistIMG()
+{
+	for (const auto &kv : s_assistAssets)
+	{
+		if (kv.second.owned && isCharIMGLoaded(kv.first))
+			unloadCharIMGByName(kv.first, true);
+	}
+	s_assistAssets.clear();
 }
 
 void LoadLayer::unloadAllCharsIMG(const vector<Hero *> &players)

@@ -900,6 +900,7 @@ void GameLayer::onLeft()
 	}
 
 	LoadLayer::unloadAllCharsIMG(_CharacterArray);
+	LoadLayer::unloadAssistIMG();
 	removeSprites(format("Unit/Tower/Tower{}.plist", mapId));
 
 	if (_isHardCoreGame && _enableGuardian)

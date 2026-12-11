@@ -31,6 +31,14 @@ public:
 	CREATE_FUNC(LoadLayer);
 	static void perloadCharIMG(const string &name);
 	static void unloadCharIMG(CharacterBase *player);
+	static void unloadCharIMGByName(const string &name, bool unloadOgg);
+	// Aset hero "assist" (<e type="setSpawn">) yang bukan peserta match: dimuat saat dibutuhkan,
+	// dilepas semua di GameLayer::onLeft lewat unloadAssistIMG(). Aman dipanggil berulang.
+	// loadAssistIMG menambah hitungan pakai; releaseAssistIMG menguranginya dan, kalau habis serta aset
+	// itu dimuat oleh assist (bukan peserta match), langsung dilepas. unloadAssistIMG = sapu bersih di akhir game.
+	static bool loadAssistIMG(const string &name);
+	static void releaseAssistIMG(const string &name);
+	static void unloadAssistIMG();
 	static void unloadAllCharsIMG(const vector<Hero *> &players);
 
 private:

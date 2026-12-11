@@ -1,6 +1,7 @@
 #include "CharacterBase.h"
 #include "Core/Provider.hpp"
 #include "HudLayer.h"
+#include "LoadLayer.h"
 #include "GameLayer.h"
 #include "GameMode/GameModeImpl.h"
 #include "MyUtils/CCShake.h"
@@ -12,6 +13,7 @@ CharacterBase::~CharacterBase()
 {
 	if (auto gl = getGameLayer())
 		gl->removeZoomSource(this);
+	releaseAssistAsset();
 }
 
 CharacterBase::CharacterBase()
@@ -1067,7 +1069,10 @@ FiniteTimeAction *CharacterBase::createAnimation(CCArray *ationArray, uint8_t fp
 			if (key == "f")
 			{
 				auto frame = getSpriteFrame(keyValue);
-				spriteFrames.pushBack(frame);
+				if (frame) // frame tidak ada di cache (plist belum dimuat) -> lewati, jangan crash
+					spriteFrames.pushBack(frame);
+				else
+					CCLOG("createAnimation: frame '%s' tidak ditemukan", keyValue.c_str());
 			}
 			else
 			{
@@ -3493,11 +3498,14 @@ static const float kAssistDropTime = 0.3f;	 // lama turun / naik (detik)
 static const float kAssistDropHeight = 180.0f; // tinggi awal di atas titik mendarat
 static const float kAssistFrontOffset = 48.0f; // jarak di depan pemanggil
 
+static const uint8_t kAssistTurnOverOpacity = 153; // transparan 40% (opacity 60%). Ubah di sini kalau mau lain.
+
 static void setAssistTurnOverFrame(CharacterBase *c)
 {
-	// Frame TurnOver_01 sudah ada di SpriteFrameCache (dimuat bersama aset hero); kalau tidak ada, dilewati.
-	if (auto frame = getSpriteFrame("TurnOver_01"))
+	// Tampilan saat turun / naik: <Nama>_Idle_01 setengah transparan. Kalau frame-nya tidak ada, dilewati.
+	if (auto frame = getSpriteFrame(format("{}_Idle_01", c->getName())))
 		c->setDisplayFrame(frame);
+	c->setOpacity(kAssistTurnOverOpacity);
 }
 
 void CharacterBase::setSpawn(const string &arg)
@@ -3522,15 +3530,24 @@ void CharacterBase::setSpawn(const string &arg)
 		return;
 	}
 
+	// Plist hero assist belum tentu termuat (hanya peserta match yang dimuat saat loading).
+	if (!LoadLayer::loadAssistIMG(name))
+	{
+		CCLOG("setSpawn: aset '%s' gagal dimuat", name.c_str());
+		return;
+	}
+
 	Hero *assist = Provider::create(name, Role::Summon, _group);
 	if (!assist || assist->getName().empty())
 	{
 		CCLOG("setSpawn: karakter '%s' tidak ditemukan", name.c_str());
+		LoadLayer::releaseAssistIMG(name);
 		return;
 	}
 	if (!assist->skillActionArrays[skillNo] || assist->skillActionArrays[skillNo]->count() == 0)
 	{
 		CCLOG("setSpawn: %s tidak punya skill%02d di XML-nya", name.c_str(), skillNo);
+		LoadLayer::releaseAssistIMG(name);
 		return; // assist belum ditambahkan ke scene, autorelease yang membuangnya
 	}
 
@@ -3557,7 +3574,13 @@ void CharacterBase::setSpawn(const string &arg)
 	assist->_isFlipped = _isFlipped;
 	assist->setPosition(assist->_assistLandPos + Vec2(0, kAssistDropHeight));
 	assist->_isInvincible = true; // kebal selama turun / naik
+	assist->_assistAssetHeld = true; // dilepas di assistFinish() / destruktor
+	assist->_assistAssetName = name;
+	// Tanpa HP bar: objeknya tetap dibuat (banyak kode lain mengaksesnya) tapi skalanya 0, jadi tidak
+	// pernah terlihat walau ada kode yang memanggil setVisible(true).
 	assist->setHPbar();
+	if (assist->_hpBar)
+		assist->_hpBar->setScale(0.0f);
 	assist->setShadows();
 	setAssistTurnOverFrame(assist);
 
@@ -3592,6 +3615,7 @@ void CharacterBase::assistTick(float dt)
 		setPosition(_assistLandPos);
 		getGameLayer()->reorderChild(this, -getPositionY());
 		_isInvincible = false;
+		setOpacity(255);
 		_state = State::WALK; // supaya idle() di bawah benar-benar menjalankan animasi idle
 		idle();
 
@@ -3663,6 +3687,20 @@ void CharacterBase::assistTick(float dt)
 	}
 }
 
+void CharacterBase::assistFinish()
+{
+	releaseAssistAsset(); // aset hero assist dilepas begitu spawn selesai
+	dealloc();            // terakhir: dealloc() bisa membebaskan objek ini
+}
+
+void CharacterBase::releaseAssistAsset()
+{
+	if (!_assistAssetHeld)
+		return;
+	_assistAssetHeld = false;
+	LoadLayer::releaseAssistIMG(_assistAssetName);
+}
+
 void CharacterBase::assistLeave()
 {
 	unschedule(schedule_selector(CharacterBase::assistTick));
@@ -3673,7 +3711,7 @@ void CharacterBase::assistLeave()
 	setAssistTurnOverFrame(this);
 
 	auto rise = MoveBy::create(kAssistDropTime, Vec2(0, kAssistDropHeight));
-	auto call = CallFunc::create(std::bind(&CharacterBase::dealloc, this));
+	auto call = CallFunc::create(std::bind(&CharacterBase::assistFinish, this));
 	runAction(newSequence(rise, call));
 }
 

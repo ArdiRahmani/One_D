@@ -552,6 +552,10 @@ public:
 	bool				_assistStarted = false; // skill sudah benar-benar mulai
 	float				_assistBuffLimit = 0.0f;
 	Vec2				_assistLandPos;
+	void				assistFinish();            // dealloc() + lepas aset assist
+	void				releaseAssistAsset();      // aman dipanggil berulang
+	bool				_assistAssetHeld = false;  // unit ini memegang 1 hitungan aset (LoadLayer::loadAssistIMG)
+	string				_assistAssetName;
 	// <e type="setContinue">Spc1..Spc5 | Skill01..Skill20</e>: end this animation and continue with that action.
 	// Spc1..3 = XML action #17..#19 (skill10 x3), Spc4 = #16 (skill09), Spc5 = #15 (skill08).
 	void				setContinue(const string &target);
