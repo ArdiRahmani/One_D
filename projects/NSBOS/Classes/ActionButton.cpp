@@ -40,6 +40,7 @@ ActionButton::ActionButton()
 	_clickNum = 0;
 	_isMarkVisable = true;
 	_isLock = false;
+	_isSealed = false;
 	_isColdChanged = false;
 	clipper = nullptr;
 	_cost = nullptr;
@@ -92,7 +93,7 @@ bool ActionButton::containsTouchLocation(Touch *touch)
 
 bool ActionButton::ccTouchBegan(Touch *touch, Event *event)
 {
-	if (!containsTouchLocation(touch) || _delegate->_isAllButtonLocked)
+	if (_isSealed || !containsTouchLocation(touch) || _delegate->_isAllButtonLocked)
 	{
 		return false;
 	}
@@ -109,6 +110,9 @@ void ActionButton::ccTouchEnded(Touch *touch, Event *event)
 
 void ActionButton::click()
 {
+	if (_isSealed)
+		return;
+
 	if (_delegate && isCanClick())
 	{
 		if (!_isDoubleSkill)
@@ -386,6 +390,9 @@ void ActionButton::setOugisMark()
 
 void ActionButton::setProgressMark()
 {
+	if (_isSealed)
+		return;
+
 	clipper = ClippingNode::create();
 	auto stencil = Sprite::createWithSpriteFrameName("icon_bg1.png");
 	stencil->setAnchorPoint(Vec2(0, 0));
@@ -461,6 +468,9 @@ void ActionButton::setProgressMark()
 
 void ActionButton::updateProgressMark()
 {
+	if (_isSealed)
+		return;
+
 	// NOTE: Using uint32_t will get wrong results.
 	// uint32_t ckr = 100;
 	// float result = -1    * ckr; //=> 4294967196
@@ -596,8 +606,43 @@ void ActionButton::reset()
 	}
 }
 
+template <typename T>
+static void dropSealedNode(T *&node)
+{
+	if (node)
+	{
+		node->removeFromParent();
+		node = nullptr;
+	}
+}
+
+// Kunci permanen tombol ougis (skill 4 / 5): tombol disembunyikan, tidak bisa diklik, dan SEMUA ougis mark
+// (skill_freeze, label LV2/LV4, lingkaran progress, blink mask) dibongkar. Nilai pointer di-null-kan supaya
+// kode lain yang sudah mengecek `if (lockLabel1)` / `if (proressblinkMask)` otomatis melewatinya.
+// Hanya untuk mengunci: membuka kembali di tengah match tidak membangun ulang mark-nya.
+void ActionButton::setSealed(bool sealed)
+{
+	_isSealed = sealed;
+	setVisible(!sealed);
+	if (!sealed)
+		return;
+
+	dropSealedNode(clipper);			// anak clipper (proressmarkSprite / proressblinkSprite) ikut terhapus
+	proressmarkSprite = nullptr;
+	proressblinkSprite = nullptr;
+	dropSealedNode(progressPointSprite);
+	dropSealedNode(proressblinkMask);
+	dropSealedNode(ougismarkSprite);
+	dropSealedNode(lockLabel1);
+	if (markSprite)
+		markSprite->setVisible(false);
+}
+
 void ActionButton::setLock()
 {
+	if (_isSealed)
+		return;
+
 	if (markSprite)
 	{
 		markSprite->stopAllActions();
@@ -617,6 +662,9 @@ void ActionButton::setLock()
 
 void ActionButton::unLock()
 {
+	if (_isSealed)
+		return;
+
 	if (markSprite)
 	{
 		markSprite->stopAllActions();

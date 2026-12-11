@@ -19,6 +19,7 @@ public:
 	const char *_cost;
 	ClippingNode *clipper;
 	bool _isLock;
+	bool _isSealed; // true: tombol dikunci permanen oleh SkillLock (disembunyikan, tidak bisa diklik, tanpa ougis mark)
 
 	bool _isColdChanged;
 	bool _isFileIcon; // true: ikon dimuat dari file (Img/UI/<Hero>_skillN.png), bukan plist -> tidak boleh di batch node UI.png
@@ -52,6 +53,7 @@ public:
 	PROP(bool, _isDoubleSkill, DoubleSkill);
 	PROP_UInt(_timeCount, TimeCount);
 
+	void setSealed(bool sealed);
 	void setLock();
 	void unLock();
 	void clearOugisMark();

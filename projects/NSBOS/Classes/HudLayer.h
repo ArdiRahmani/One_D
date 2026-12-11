@@ -184,6 +184,7 @@ public:
 	void initSkillButtons();
 	void setSkillButtons(bool isVisable);
 	void updateSkillButtons();
+	void applySkillLock(const string &charName);
 	void addActionButton(ActionButton *button, int zOrder = 0);
 	ActionButton *createSkillButton(const string &charName, int index);
 	void setSkillIcon(ActionButton *button, const string &charName, int index);

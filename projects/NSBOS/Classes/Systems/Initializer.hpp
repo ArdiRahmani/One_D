@@ -13,6 +13,7 @@
 #include "Systems/ProviderSystem.hpp"
 #include "Systems/TransformSystem.hpp"
 #include "Systems/UnitFlagSystem.hpp"
+#include "Systems/SkillLockSystem.hpp"
 #include "Systems/BuffSystem.hpp"
 
 namespace Internal
@@ -46,6 +47,8 @@ namespace Internal
 		TransformSystem::registerLua();
 		// Harus sebelum main.lua: lua/Hook/UnitFlags.lua mengisi flag perilaku (holdBuff/lockWalk) lewat tabel `UnitFlags`
 		UnitFlagSystem::registerLua();
+		// Harus sebelum main.lua: lua/Hook/SkillLock.lua mengunci skill 4 / 5 per hero lewat tabel `SkillLock`
+		SkillLockSystem::registerLua();
 		// Harus sebelum main.lua: lua/Hook/Buffs.lua mengisi alias tipe buff (h2Buff = hBuff) lewat tabel `Buffs`
 		BuffSystem::registerLua();
 		// Harus sebelum main.lua: lua/Hook/Assets.lua mengisi aset per karakter lewat tabel `Assets`

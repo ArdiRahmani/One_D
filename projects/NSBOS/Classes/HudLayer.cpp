@@ -551,6 +551,9 @@ void HudLayer::initHeroInterface()
 	item3Button->setMarkSprite("skill_freeze.png");
 	item4Button->setMarkSprite("skill_freeze.png");
 
+	// Kunci skill 4 / 5 per hero (lua/Hook/SkillLock.lua): tombol + ougis mark disembunyikan
+	applySkillLock(currCharName);
+
 	// init gear
 	updateGears();
 	miniLayer = Layer::create();
@@ -1538,8 +1541,8 @@ void HudLayer::setSkillButtons(bool isVisable)
 	skill1Button->setVisible(isVisable);
 	skill2Button->setVisible(isVisable);
 	skill3Button->setVisible(isVisable);
-	skill4Button->setVisible(isVisable);
-	skill5Button->setVisible(isVisable);
+	skill4Button->setVisible(isVisable && !skill4Button->_isSealed);
+	skill5Button->setVisible(isVisable && !skill5Button->_isSealed);
 	// items
 	item1Button->setVisible(isVisable);
 	item2Button->setVisible(isVisable);
@@ -1689,7 +1692,17 @@ void HudLayer::updateSkillButtons()
 	updateButtonInfo(3);
 	updateOugiButtonInfo(4);
 	updateOugiButtonInfo(5);
+	applySkillLock(charName);
 	updateSpecialSkillButtons();
+}
+
+// Hanya mengunci (tidak pernah membuka): daftar kunci ada di lua/Hook/SkillLock.lua.
+void HudLayer::applySkillLock(const string &charName)
+{
+	if (skill4Button && SkillLockRegistry::isLocked(charName, 4))
+		skill4Button->setSealed(true);
+	if (skill5Button && SkillLockRegistry::isLocked(charName, 5))
+		skill5Button->setSealed(true);
 }
 
 void HudLayer::updateSpecialSkillButtons()

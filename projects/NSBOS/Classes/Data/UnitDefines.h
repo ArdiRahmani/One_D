@@ -923,6 +923,59 @@ namespace UnitFlagRegistry
 } // namespace UnitFlagRegistry
 
 /**
+ * Kunci skill 4 / skill 5 (ougis) per karakter.
+ *
+ * Diisi dari Lua lewat tabel global `SkillLock` (lihat Systems/SkillLockSystem.hpp dan lua/Hook/SkillLock.lua).
+ * Dibaca oleh HudLayer (tombol + ougis mark disembunyikan) dan SkillLayer.lua (ikon dikunci di layar pilih).
+ * Kunci = nama unit (sama dengan nama di Resources/Unit/...), mis. "Naruto", "SageNaruto", "InoWar".
+ */
+namespace SkillLockRegistry
+{
+	enum Mask : unsigned
+	{
+		Skill4 = 1u << 0,
+		Skill5 = 1u << 1
+	};
+
+	inline std::unordered_map<std::string, unsigned> &store()
+	{
+		static std::unordered_map<std::string, unsigned> map;
+		return map;
+	}
+
+	inline size_t count() { return store().size(); }
+
+	inline bool add(const std::string &name, unsigned mask)
+	{
+		if (name.empty() || mask == 0)
+			return false;
+		store()[name] |= mask;
+		return true;
+	}
+
+	inline bool remove(const std::string &name) { return store().erase(name) > 0; }
+
+	inline void clear() { store().clear(); }
+
+	inline unsigned get(const std::string &name)
+	{
+		auto it = store().find(name);
+		return it != store().end() ? it->second : 0u;
+	}
+
+	// skill = 4 atau 5
+	inline bool isLocked(const std::string &name, int skill)
+	{
+		const unsigned m = get(name);
+		if (skill == 4)
+			return (m & Skill4) != 0;
+		if (skill == 5)
+			return (m & Skill5) != 0;
+		return false;
+	}
+} // namespace SkillLockRegistry
+
+/**
  * Aset tambahan per karakter (Assets): plist sprite + file suara yang ikut di-load /
  * di-unload bersama karakter tersebut.
  *
