@@ -230,11 +230,16 @@ protected:
 			selectLayer->_com3Select = com3Select;
 
 		// Pilihan musuh dari layar pilih (SelectLayer.lua menyimpannya di UserDefault)
-		string customEnemy[5];
-		for (int j = 0; j < 5; j++)
+		string customEnemy[10];
+		for (int j = 0; j < 10; j++)
 			customEnemy[j] = takeCustomEnemy(j);
-		// Rekan tim ke-4 (khusus 5v5)
-		string customCom4 = takeCustomCom4();
+		// Rekan tim ke-4 dst (5v5: ke-4; Chaos: ke-4..ke-9). Indeks 0 = rekan ke-4.
+		vector<string> customComs = takeCustomComs();
+		auto customComAt = [&](int comIndex) -> string
+		{
+			int k = comIndex - 3;
+			return (k >= 0 && k < (int)customComs.size()) ? customComs[k] : string();
+		};
 
 		// init player hero
 		string tmpChar;
@@ -281,10 +286,14 @@ protected:
 				continue;
 			if (selectLayer->_com3Select && is_same(selectLayer->_com3Select, heroName))
 				continue;
-			if (!customCom4.empty() && customCom4 == heroName)
+			bool isCustomCom = false;
+			for (const auto &c : customComs)
+				if (!c.empty() && c == heroName)
+					isCustomCom = true;
+			if (isCustomCom)
 				continue;
 			bool isCustomEnemy = false;
-			for (int j = 0; j < 5; j++)
+			for (int j = 0; j < 10; j++)
 				if (!customEnemy[j].empty() && customEnemy[j] == heroName)
 					isCustomEnemy = true;
 			if (isCustomEnemy)
@@ -323,9 +332,9 @@ protected:
 				{
 					hero = selectLayer->_com3Select;
 				}
-				else if (i == 3 && !customCom4.empty())
+				else if (i >= 3 && !customComAt(i).empty())
 				{
-					hero = customCom4;
+					hero = customComAt(i);
 				}
 				else
 				{
@@ -340,7 +349,7 @@ protected:
 			else
 			{
 				int enemyIndex = i - comOfPlayerGroupCount;
-				if (enemyIndex >= 0 && enemyIndex < 5 && !customEnemy[enemyIndex].empty())
+				if (enemyIndex >= 0 && enemyIndex < 10 && !customEnemy[enemyIndex].empty())
 				{
 					// musuh pilihan dari layar pilih
 					hero = customEnemy[enemyIndex];
@@ -490,22 +499,30 @@ protected:
 		return variant.empty() ? name : variant;
 	}
 
-	// Ambil (lalu hapus) pilihan rekan tim ke-4 (5v5) dari layar pilih.
-	static inline string takeCustomCom4()
+	// Ambil (lalu hapus) pilihan rekan tim ke-4 s/d ke-9 (5v5 & Chaos) dari layar pilih.
+	// Hasil[0] = rekan ke-4 ("customCom4"), ..., Hasil[5] = rekan ke-9 ("customCom9"). Kosong = diacak.
+	static inline vector<string> takeCustomComs()
 	{
 		auto ud = UserDefault::sharedUserDefault();
-		string value = ud->getStringForKey("customCom4");
-		if (!value.empty())
-			ud->setStringForKey("customCom4", "");
-		return value;
+		vector<string> result;
+		for (int n = 4; n <= 9; n++)
+		{
+			string key = "customCom" + std::to_string(n);
+			string value = ud->getStringForKey(key.c_str());
+			if (!value.empty())
+				ud->setStringForKey(key.c_str(), "");
+			result.push_back(value);
+		}
+		return result;
 	}
 
-	// Ambil (lalu hapus) pilihan musuh ke-index (0..4) dari layar pilih.
+	// Ambil (lalu hapus) pilihan musuh ke-index (0..9) dari layar pilih.
 	// Kosong berarti musuh diacak.
 	static inline string takeCustomEnemy(int index)
 	{
-		static const char *kKeys[5] = {"customEnemy1", "customEnemy2", "customEnemy3", "customEnemy4", "customEnemy5"};
-		if (index < 0 || index > 4)
+		static const char *kKeys[10] = {"customEnemy1", "customEnemy2", "customEnemy3", "customEnemy4", "customEnemy5",
+										"customEnemy6", "customEnemy7", "customEnemy8", "customEnemy9", "customEnemy10"};
+		if (index < 0 || index > 9)
 			return "";
 		auto ud = UserDefault::sharedUserDefault();
 		string value = ud->getStringForKey(kKeys[index]);

@@ -113,20 +113,9 @@ void GameOver::listResult()
 	const int listsPerTeam = std::max(konohaTotal, akatsukiTotal) > kRowsPerList ? 2 : 1;
 
 	// ===== Half karakter, di tengah =====
+	// Skala half diatur di lua/Hook/Portrait.lua; Chaos TIDAK mengubahnya lagi.
 	auto half = Sprite::create(halfPath.c_str());
-	float halfScale = GameOverRegistry::halfScale(unitName);
-
-	// Skala layout: 1.0 untuk mode biasa. Chaos: (lebar result_bg) dibagi (4 list_bg + lebar half).
-	const float innerGap = 4.0f;
-	float layoutScale = 1.0f;
-	if (listsPerTeam > 1)
-	{
-		const float halfW = half->getContentSize().width * halfScale;
-		const float usable = bgSize.width - 4.0f - innerGap * 2;
-		layoutScale = usable / (listW * listsPerTeam * 2 + halfW);
-		layoutScale = std::max(0.4f, std::min(1.0f, layoutScale));
-		halfScale *= layoutScale;
-	}
+	const float halfScale = GameOverRegistry::halfScale(unitName);
 	half->setScale(halfScale);
 
 	if (GameOverRegistry::isFlipX(unitName))
@@ -139,23 +128,38 @@ void GameOver::listResult()
 	));
 	addChild(half, 5);
 
-	// Lebar satu grup list (1 list di mode biasa, 2 list di Chaos) setelah diskalakan
+	// Chaos: list_bg ditumpuk ke BAWAH (Konoha di atas Konoha2, Akatsuki di atas Akatsuki2),
+	// bukan bersebelahan. Tinggi dua list diskalakan supaya muat di antara dasar list asli
+	// (bgBottom + 58) dan tepi atas result_bg.
+	const float innerGap = 2.0f;
+	const float listBottom = bgBottom + 58;
+	float layoutScale = 1.0f;
+	if (listsPerTeam > 1)
+	{
+		const float availH = (bgBottom + bgSize.height - 6.0f) - listBottom - innerGap * (listsPerTeam - 1);
+		layoutScale = availH / (listH * listsPerTeam);
+		layoutScale = std::max(0.4f, std::min(1.0f, layoutScale));
+	}
+
+	// Lebar satu grup list (satu kolom: list ditumpuk) setelah diskalakan
 	const float scaledListW = listW * layoutScale;
-	const float groupW = scaledListW * listsPerTeam + innerGap * (listsPerTeam - 1);
+	const float scaledListH = listH * layoutScale;
+	const float groupW = scaledListW;
 	const float konohaX   = bgLeft + 2;
 	const float akatsukiX = bgRight - groupW - 2; // geser ke kanan
-	// list diskalakan: tetap di tengah area vertikal list aslinya
-	const float listY = bgBottom + 58 + (listH - listH * layoutScale) / 2;
 
 	// Buat node tiap list_bg. Isi list (avatar, angka, gear) ditambahkan ke node ini dengan
 	// koordinat lokal (tanpa skala), sehingga ikut diskalakan otomatis.
+	// Urutan: [0] = list atas (Konoha / Akatsuki), [1] = list bawahnya (Konoha2 / Akatsuki2).
 	auto createLists = [&](float groupX) -> std::vector<Node *>
 	{
 		std::vector<Node *> result;
 		for (int k = 0; k < listsPerTeam; k++)
 		{
+			// list terakhir paling bawah (dasar = listBottom), list sebelumnya di atasnya
+			const float y = listBottom + (listsPerTeam - 1 - k) * (scaledListH + innerGap);
 			auto listNode = Node::create();
-			listNode->setPosition(Vec2(groupX + k * (scaledListW + innerGap), listY));
+			listNode->setPosition(Vec2(groupX, y));
 			listNode->setScale(layoutScale);
 			addChild(listNode, 5);
 

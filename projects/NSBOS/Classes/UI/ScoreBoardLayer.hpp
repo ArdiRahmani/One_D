@@ -106,31 +106,35 @@ public:
 		_listsPerTeam = std::max(konohaTotal, akatsukiTotal) > kRowsPerList ? 2 : 1;
 
 		const float gap = 12.0f;
-		const float innerGap = 4.0f;
+		const float innerGap = 2.0f;
 		_scale = 1.0f;
 		if (_listsPerTeam > 1)
 		{
-			const float usable = winSize.width - 16.0f - gap - innerGap * 2;
-			_scale = std::max(0.4f, std::min(1.0f, usable / (_listW * _listsPerTeam * 2)));
+			// list ditumpuk ke bawah (Konoha di atas Konoha2, Akatsuki di atas Akatsuki2)
+			const float usableH = winSize.height - 16.0f - innerGap * (_listsPerTeam - 1);
+			_scale = std::max(0.4f, std::min(1.0f, usableH / (_listH * _listsPerTeam)));
 		}
 		const float scaledW = _listW * _scale;
-		const float groupW = scaledW * _listsPerTeam + innerGap * (_listsPerTeam - 1);
-		const float totalW = groupW * 2 + gap;
+		const float scaledH = _listH * _scale;
+		const float totalW = scaledW * 2 + gap;
 		const float konohaX = winSize.width / 2 - totalW / 2;
-		const float akatsukiX = konohaX + groupW + gap;
-		_listY = winSize.height / 2 - _listH * _scale / 2;
+		const float akatsukiX = konohaX + scaledW + gap;
+		const float stackH = scaledH * _listsPerTeam + innerGap * (_listsPerTeam - 1);
+		const float bottomY = winSize.height / 2 - stackH / 2;
 
 		for (int team = 0; team < 2; team++)
 		{
 			for (int k = 0; k < _listsPerTeam; k++)
 			{
-				const float x = (team == 0 ? konohaX : akatsukiX) + k * (scaledW + innerGap);
+				const float x = team == 0 ? konohaX : akatsukiX;
+				const float y = bottomY + (_listsPerTeam - 1 - k) * (scaledH + innerGap);
 				auto bg = Sprite::createWithSpriteFrameName("list_bg.png");
 				bg->setAnchorPoint(Vec2(0, 0));
 				bg->setScale(_scale);
-				bg->setPosition(Vec2(x, _listY));
+				bg->setPosition(Vec2(x, y));
 				addChild(bg, 1);
 				_listX[team][k] = x;
+				_listY[team][k] = y;
 			}
 		}
 
@@ -170,10 +174,11 @@ private:
 	Node *_content = nullptr;
 	bool _closing = false;
 	static constexpr int kRowsPerList = 5;
-	float _listW = 0, _listH = 0, _listY = 0;
+	float _listW = 0, _listH = 0;
 	float _scale = 1.0f;
 	int _listsPerTeam = 1;
-	float _listX[2][2] = {{0, 0}, {0, 0}}; // [tim 0 Konoha / 1 Akatsuki][list ke-1 / ke-2]
+	float _listX[2][2] = {{0, 0}, {0, 0}}; // [tim 0 Konoha / 1 Akatsuki][list atas / list bawah]
+	float _listY[2][2] = {{0, 0}, {0, 0}};
 
 	// Gambar ulang isi kedua list (urutan sama seperti layar Result).
 	void refresh(float)
@@ -198,7 +203,7 @@ private:
 			// Isi tiap list: koordinat lokal dalam Node berskala (baris pertama sama seperti Result:
 			// 104 di atas dasar list, tiap baris turun 25)
 			auto listNode = Node::create();
-			listNode->setPosition(Vec2(_listX[konoha ? 0 : 1][listIdx], _listY));
+			listNode->setPosition(Vec2(_listX[konoha ? 0 : 1][listIdx], _listY[konoha ? 0 : 1][listIdx]));
 			listNode->setScale(_scale);
 			_content->addChild(listNode, 1);
 
