@@ -222,7 +222,7 @@ bool StartMenu::init()
 	Vec2 origin = Director::sharedDirector()->getVisibleOrigin();
 
 	Sprite* bgSprite = Sprite::create("Img/MainMenu_bg.png");
-	pSprite->setPosition(Vec2(winSize.width/2 + origin.x, winSize.height/2 + origin.y));
+//	pSprite->setPosition(Vec2(winSize.width/2 + origin.x, winSize.height/2 + origin.y));
 	FULL_SCREEN_SPRITE(bgSprite);
 	bgSprite->setAnchorPoint(Vec2(0,0));
 	bgSprite->setPosition(Vec2(0,0));
