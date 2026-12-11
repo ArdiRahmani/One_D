@@ -40,6 +40,12 @@ void BattleRuntimeSystem::onGameStart(GameLayer *layer, bool skipInitFlogs, floa
 	}
 }
 
+// Batas zoom kamera (setZoomIn / setZoomOut). Ubah kZoomMin ke 1.0f kalau zoom out tidak boleh melewati
+// ukuran normal (di bawah 1.0 tepi peta bisa terlihat kosong).
+static const float kZoomMin = 0.8f;
+static const float kZoomMax = 2.5f;
+static const int kZoomHoldFrames = 360; // pengaman: zoom otomatis normal lagi kalau tidak ada setZoom baru
+
 void BattleRuntimeSystem::updateGameTime(GameLayer *layer) const
 {
 	if (!layer)
@@ -69,11 +75,30 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 	else
 		playerPoint = layer->currentPlayer->getPosition();
 
-	int x = MAX(playerPoint.x, winSize.width / 2);
-	int y = MAX(playerPoint.y, winSize.width / 2);
-	x = MIN(x, (layer->currentMap->getMapSize().width * layer->currentMap->getTileSize().width) - winSize.width / 2);
-	y = MIN(y, (layer->currentMap->getMapSize().height * layer->currentMap->getTileSize().height) - winSize.height / 2);
-	layer->setPosition(Vec2(winSize.width / 2, y) - Vec2(x, y));
+	// Zoom: menuju _zoomTarget dengan easing; pengaman waktu kalau tidak ada setZoom baru
+	if (layer->_zoomTarget != 1.0f && ++layer->_zoomHold > kZoomHoldFrames)
+		layer->_zoomTarget = 1.0f;
+	float &zoom = layer->_zoomCurrent;
+	if (fabsf(layer->_zoomTarget - zoom) < 0.002f)
+		zoom = layer->_zoomTarget;
+	else
+		zoom += (layer->_zoomTarget - zoom) * 0.2f;
+	if (layer->getScale() != zoom)
+		layer->setScale(zoom);
+
+	// Layer diskalakan dari titik (0,0), jadi lebar peta yang terlihat = winSize.width / zoom
+	const float halfW = winSize.width / (2 * zoom);
+	int x = MAX(playerPoint.x, halfW);
+	x = MIN(x, (layer->currentMap->getMapSize().width * layer->currentMap->getTileSize().width) - halfW);
+
+	// Vertikal: tidak bergeser (seperti semula) kecuali zoom in; fokus di ketinggian karakter
+	float posY = 0;
+	if (zoom > 1.0f)
+	{
+		const float fy = MIN(MAX(playerPoint.y, 0.0f), winSize.height);
+		posY = -(zoom - 1.0f) * fy;
+	}
+	layer->setPosition(Vec2(winSize.width / 2 - zoom * x, posY));
 }
 
 void SpawnSystem::initMatchUnits(GameLayer *layer) const
@@ -529,6 +554,26 @@ void GameLayer::updateGameTime(float dt)
 	_battleRuntimeSystem->updateGameTime(this);
 }
 
+void GameLayer::addZoom(CharacterBase *owner, float delta)
+{
+	_zoomTarget = MIN(MAX(_zoomTarget + delta, kZoomMin), kZoomMax);
+	if (fabsf(_zoomTarget - 1.0f) < 0.001f)
+		_zoomTarget = 1.0f; // ZoomOut 10 lalu ZoomIn 10 harus kembali tepat 1.0 (hindari sisa pembulatan float)
+	_zoomOwner = owner;
+	_zoomHold = 0;
+}
+
+void GameLayer::resetZoom(CharacterBase *owner, bool instant)
+{
+	if (owner && owner != _zoomOwner)
+		return;
+	_zoomTarget = 1.0f;
+	_zoomOwner = nullptr;
+	_zoomHold = 0;
+	if (instant)
+		_zoomCurrent = 1.0f;
+}
+
 void GameLayer::updateViewPoint(float dt)
 {
 	_battleRuntimeSystem->updateViewPoint(this);
@@ -904,6 +949,7 @@ void GameLayer::setOugis(CharacterBase *sender)
 		}
 		pauseSchedulerAndActions();
 
+		resetZoom(nullptr, true); // layar ougis (blend) mengandaikan skala 1
 		updateViewPoint(0.01f);
 
 		blend = LayerColor::create(ccc4(0, 0, 0, 200), winSize.width, winSize.height);

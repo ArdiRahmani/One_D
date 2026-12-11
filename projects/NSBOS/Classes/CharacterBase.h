@@ -500,6 +500,11 @@ public:
 	void				setSound(const string &file);
 	void				setDSound(const string &file);
 	void				setMove(int moveLength);
+	// Zoom kamera dari data animasi: <e type="setZoomIn">20</e> / <e type="setZoomOut">20</e>.
+	// Angka = persen, relatif (20 -> +/-0.20x dari zoom sekarang). Hanya berlaku untuk pemain (kamera mengikutinya).
+	// Zoom kembali normal otomatis saat karakter kembali idle.
+	void				setZoomIn(int percent);
+	void				setZoomOut(int percent);
 	void				setCharge(int moveLength);
 	void				setChargeB(int moveLength);
 	void				getCollider();

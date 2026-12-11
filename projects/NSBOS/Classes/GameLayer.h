@@ -106,6 +106,17 @@ public:
 	void initEffects();
 
 	void updateViewPoint(float dt);
+
+	// Zoom kamera (dipakai <e type="setZoomIn"> / <e type="setZoomOut"> lewat CharacterBase::setZoomIn/Out).
+	// delta relatif: +0.2 = zoom in 20%, -0.2 = zoom out 20%. Hasil dibatasi [kZoomMin, kZoomMax] dan
+	// bergerak halus ke target di updateViewPoint. Batas (kZoomMin / kZoomMax / kZoomHoldFrames) ada di
+	// bagian atas GameLayer.cpp.
+	void addZoom(CharacterBase *owner, float delta);
+	void resetZoom(CharacterBase *owner = nullptr, bool instant = false); // owner != nullptr: hanya kalau owner yang sama
+	float _zoomTarget = 1.0f;
+	float _zoomCurrent = 1.0f;
+	CharacterBase *_zoomOwner = nullptr; // hanya dibandingkan, tidak pernah di-deref
+	int _zoomHold = 0;
 	void updateGameTime(float dt);
 
 	Hero *addHero(const HeroData &data, int charId);

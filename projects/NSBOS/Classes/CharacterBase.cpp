@@ -1083,6 +1083,18 @@ FiniteTimeAction *CharacterBase::createAnimation(CCArray *ationArray, uint8_t fp
 					auto delay = DelayTime::create(delayTime / 100.0f);
 					list.pushBack(delay);
 				}
+				else if (key == "setZoomIn")
+				{
+					int percent = dic->valueForKey(key)->intValue();
+					auto call = CallFunc::create(std::bind(&CharacterBase::setZoomIn, this, percent));
+					list.pushBack(call);
+				}
+				else if (key == "setZoomOut")
+				{
+					int percent = dic->valueForKey(key)->intValue();
+					auto call = CallFunc::create(std::bind(&CharacterBase::setZoomOut, this, percent));
+					list.pushBack(call);
+				}
 				else if (key == "setMove")
 				{
 					int moveLength = dic->valueForKey(key)->intValue();
@@ -2357,6 +2369,20 @@ void CharacterBase::disableShack()
 	{
 		_isHitOne = false;
 	}
+}
+
+void CharacterBase::setZoomIn(int percent)
+{
+	if (!isPlayer() || percent <= 0 || !getGameLayer())
+		return;
+	getGameLayer()->addZoom(this, percent / 100.0f);
+}
+
+void CharacterBase::setZoomOut(int percent)
+{
+	if (!isPlayer() || percent <= 0 || !getGameLayer())
+		return;
+	getGameLayer()->addZoom(this, -percent / 100.0f);
 }
 
 void CharacterBase::setMove(int moveLength)
@@ -4408,6 +4434,8 @@ void CharacterBase::idle()
 	if (_state != State::IDLE && _state != State::DEAD)
 	{
 		_state = State::IDLE;
+		if (getGameLayer())
+			getGameLayer()->resetZoom(this); // zoom dari setZoomIn/Out dilepas saat aksi selesai/terputus
 		stopAllActions();
 		_backY = 0;
 		_hurtFromLeft = false;
