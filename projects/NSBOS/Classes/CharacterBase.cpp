@@ -255,7 +255,7 @@ void CharacterBase::readData(CCArray *tmpData, string &attackType, uint32_t &att
 		CCDICT_FOREACH(tmpDict, ele)
 		{
 			const string key(ele->getStrKey());
-			CCString *value = tmpDict->valueForKey(key);
+			const CCString *value = tmpDict->valueForKey(key);
 			if (key == "attackType")
 				attackType = value->m_sString;
 			else if (key == "attackValue")
