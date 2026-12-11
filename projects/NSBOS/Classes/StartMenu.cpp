@@ -244,14 +244,14 @@ bool StartMenu::init()
 	addChild(startmenu_title, 3);
 
 	// produce the menu button
-	auto gamemode_btn = MenuButton::create("menu01.png");
+	auto gamemode_btn = MenuButton::create("Img/Menu/HardCore.png");
 	gamemode_btn->setDelegate(this);
 	gamemode_btn->setBtnType(MenuButtonType::Custom);
 	gamemode_btn->setScale(0.5f);
 	gamemode_btn->setPositionY(_pos03);
 	_menuArray.push_back(gamemode_btn);
 
-	auto credits_btn = MenuButton::create("menu04.png");
+	auto credits_btn = MenuButton::create("Img/Menu/Credit.png");
 	credits_btn->setDelegate(this);
 	credits_btn->setBtnType(MenuButtonType::Credits);
 	credits_btn->setScale(0.5f);
@@ -260,14 +260,14 @@ bool StartMenu::init()
 	credits_btn->setPositionY(_pos02);
 	_menuArray.push_back(credits_btn);
 
-	auto training_btn = MenuButton::create("menu02.png");
+	auto training_btn = MenuButton::create("Img/Menu/Training.png");
 	training_btn->setDelegate(this);
 	training_btn->setBtnType(MenuButtonType::Training);
 	training_btn->_isTop = true;
 	training_btn->setPositionY(_pos02);
 	_menuArray.push_back(training_btn);
 
-	auto exit_btn = MenuButton::create("menu03.png");
+	auto exit_btn = MenuButton::create("Img/Menu/Exit.png");
 	exit_btn->setDelegate(this);
 	exit_btn->setBtnType(MenuButtonType::Exit);
 	exit_btn->setScale(0.5f);
