@@ -500,12 +500,17 @@ public:
 	void				setSound(const string &file);
 	void				setDSound(const string &file);
 	void				setMove(int moveLength);
-	// Zoom POV kamera dari data animasi: <e type="setZoomOut">20</e> / <e type="setZoomIn">20</e>.
-	// ZoomOut = kamera menjauh dari hero (area pandang lebih luas); ZoomIn = mendekat lagi (maksimal normal).
-	// Angka = persen, relatif terhadap zoom sekarang. Hanya berlaku untuk pemain (kamera mengikutinya) dan
-	// kembali normal otomatis saat karakter idle. Lihat GameLayer::addZoom.
+	// Zoom POV dari data animasi: <e type="setZoomIn">20</e> / <e type="setZoomOut">20</e>.
+	// Yang berubah hanya SKALA karakter ini (peta, tile, dan layar tidak tersentuh).
+	// Angka = persen, relatif terhadap zoom sekarang: 20 -> +/-0.20x. Berubah halus, kembali normal
+	// otomatis saat karakter idle / mati. Batas zoom ada di atas CharacterBase.cpp (kZoomMin/kZoomMax).
 	void				setZoomIn(int percent);
 	void				setZoomOut(int percent);
+	void				resetZoom(bool instant = false);
+	void				updateZoom(float dt);
+	float				_zoomBaseScale = 1.0f; // skala asli (diambil saat zoom pertama)
+	float				_zoomFactor = 1.0f;   // faktor sekarang (skala = base * factor)
+	float				_zoomTarget = 1.0f;   // faktor tujuan
 	void				setCharge(int moveLength);
 	void				setChargeB(int moveLength);
 	void				getCollider();
