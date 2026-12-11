@@ -25,7 +25,7 @@ extern "C"
  *   'lockWalk'  walk() AI diblok saat NATTACK + _isOnlySkillLocked   (UnitFlagRegistry::LockWalk)
  *   'healGroup' / 'healChakra' / 'healSelf' / 'healFlog'  perilaku healBuff (GroupBuff/GroupHeal/hBuff)
  *   'noCkrOnSkillUp'  serangan tidak memberi CKR saat buff skill-up aktif (seperti Hinata)
- *   'shareItem' setItem diteruskan ke semua unit di _monsterArray (seperti Kankuro/Chiyo/Kiba/Zetsu/Kakuzu)
+ *   'shareItem' setItem diteruskan ke semua unit di _monsterArray (seperti Kankuro/Chiyo/Kiba/Kakuzu; Zetsu lewat lua/Hook/UnitFlags.lua)
  *   'keepClone' clone/kugutsu tidak dihapus timer cloneTime (seperti Mimosa/Kankuro)
  *
  * Dipanggil sekali dari Internal::initAllSystems(), sebelum main.lua dijalankan.

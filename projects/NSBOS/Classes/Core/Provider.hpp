@@ -41,7 +41,6 @@
 #include "Shinobi/Tobi.hpp"
 #include "Shinobi/Tobirama.hpp"
 #include "Shinobi/Tsunade.hpp"
-#include "Shinobi/Zetsu.hpp"
 
 // Lua AI (LuaAI): hero yang AI-nya ditulis di lua/AI/<Script>.lua
 #include "LuaHero.hpp"
@@ -70,7 +69,6 @@
 #include "Kuchiyose/Sanshouuo.hpp"
 #include "Kuchiyose/Saso.hpp"
 #include "Kuchiyose/Slug.hpp"
-#include "Kuchiyose/WhiteZetsu.hpp"
 
 
 
@@ -186,8 +184,6 @@ public:
 		is("Tobi") 							ptr = new Tobi();
 		is("Tobirama") 					ptr = new Tobirama();
 		is("Tsunade") 						ptr = new Tsunade();
-		is_or("Zetsu", "Zetsu2") 			ptr = new Zetsu();
-		is("WhiteZetsu") 						ptr = new WhiteZetsu();
 		is("Juubi")				ptr = new Guardian();
 		else								{ aiFallback = true; ptr = new DefaultAI(); }
 		}

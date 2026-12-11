@@ -1886,7 +1886,6 @@ void CharacterBase::setItem(ABType type)
 	if (getName() == HeroEnum::Kankuro ||
 		getName() == HeroEnum::Chiyo ||
 		getName() == HeroEnum::Kiba ||
-		getName() == HeroEnum::Zetsu ||
 		getName() == HeroEnum::Kakuzu ||
 		UnitFlagRegistry::has(getName(), UnitFlagRegistry::ShareItem))
 	{
@@ -2536,8 +2535,7 @@ void CharacterBase::setBuff(int buffValue)
 				scheduleOnce(schedule_selector(CharacterBase::resumeAction), buffStayTime);
 			}
 		}
-		else if (getName() == HeroEnum::Kiba ||
-				  getName() == HeroEnum::Zetsu)
+		else if (getName() == HeroEnum::Kiba)
 		{
 			if (_skillChangeBuffValue == 18)
 			{
@@ -4016,8 +4014,7 @@ void CharacterBase::setMonAttack(int skillNum)
 				continue;
 			}
 
-			if (getName() == HeroEnum::Kiba ||
-				  getName() == HeroEnum::Zetsu)
+			if (getName() == HeroEnum::Kiba)
 			{
 				mo->attack(SKILL1);
 			}
@@ -4105,8 +4102,6 @@ void CharacterBase::setTransform()
 		setID(HeroEnum::Lee, _role, _group);
 	else if (getName() == HeroEnum::Pain)
 		setID(HeroEnum::Nagato, _role, _group);
-	else if (getName() == HeroEnum::Zetsu)
-		setID(HeroEnum::Zetsu2, _role, _group);	
 
 	setNAttackValue(oldNAttackValue);
 	setMaxHPValue(oldMaxHP, false);

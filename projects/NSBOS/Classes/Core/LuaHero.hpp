@@ -22,6 +22,9 @@
  *
  * Hook tambahan (opsional): onHUDInitialized(self) -- dipanggil saat HUD siap (setara
  *   getGameLayer()->onHUDInitialized(BIND(...)) di setID(), mis. Kankuro mengunci skill2Button);
+ *   onSetID(self) -- dipanggil tepat SETELAH Hero::setID() (tiap kali setID jalan: saat unit dibuat DAN saat
+ *   transformasi lewat setID(namaBaru), jadi cek self.name di dalamnya; setara blok
+ *   `if (getName() == X) ... else if (getName() == Y) ...` di override setID(), mis. Zetsu2 menghapus WhiteZetsu);
  *   onDealloc(self) -- dipanggil sebelum Hero::dealloc() (self masih valid).
  *
  * `self` dan hasil self:target() adalah proxy "unit". Aturan umum:
@@ -85,8 +88,17 @@
  *    masterSetActionResume()       (_master->setActionResume(), dipakai Karasu::dealloc)
  *    masterUnlockSkillButton(4|5)  (_master->unlockSkill4/5Button(), Sanshouuo / Saso::dealloc)
  *    hasMonster('Nama') -> boolean (ada unit bernama itu di _monsterArray milik self)
- *    lockSkillButton(1|2) unlockSkillButton(1|2)   (HUD skill1Button/skill2Button, hanya jika self Player)
+ *    lockSkillButton(1|2|3) unlockSkillButton(1|2|3)   (HUD skill1/2/3Button, hanya jika self Player)
  *    scheduleEnableSkill1()        (scheduleOnce(enableSkill1, _sAttackCD1), Sanshouuo / Saso)
+ *    scheduleResumeAction(delay)   (scheduleOnce(resumeAction, delay); untuk hero yang diberi flag 'holdBuff' di
+ *        UnitFlags.lua tetapi tetap ingin resume otomatis pada buff tertentu, mis. Zetsu buff 18 dengan
+ *        delay = self.attackRangeY = buffStayTime di CharacterBase::setBuff)
+ *    monstersAttack(nama|'*', tipe)  (tiap unit di _monsterArray bernama itu -- '*' = semua kecuali "Traps" --
+ *        menjalankan attack(tipe); Zetsu::changeAction: monstersAttack('WhiteZetsu', 'SKILL2'))
+ *    dismissMonsters(nama[, efek='smk'])  (unit di _monsterArray bernama itu diberi efek lalu dealloc();
+ *        setara Zetsu::removeWhiteZetsuClones; array disalin dulu karena dealloc() memanggil removeMon)
+ *    countDeadAllies([rangeX, rangeY])  -> jumlah (hero Player/Com sekubu yang DEAD dalam |dx|<=rangeX, |dy|<=rangeY;
+ *        default seukuran layar = winSize; setara loop di Pain::perform_Nagato untuk SKILL1)
  *    setCloneOffset(px)            (jarak spawn clone di depan hero, default 32; panggil di createClone)
  *  Skill1 "ganda" ala Minato (ikon ganti langsung, klik ke-2 tanpa cooldown; Kankuro):
  *    setSkill1Double(bool)   (di onHUDInitialized)    setCanSkill1(bool)
@@ -1378,18 +1390,18 @@ struct LuaHeroBinding
 		return 1;
 	}
 
-	// lockSkillButton(1|2) / unlockSkillButton(1|2): skill1Button / skill2Button->setLock() / unLock().
-	// Hanya jika self Player (sama seperti `if (isPlayer())` di Kankuro.hpp).
+	// lockSkillButton(1|2|3) / unlockSkillButton(1|2|3): skill1/2/3Button->setLock() / unLock().
+	// Hanya jika self Player (sama seperti `if (isPlayer())` di Kankuro.hpp / lua/AI/Zetsu.lua).
 	static int setSkillButtonLock(lua_State *L, bool lock)
 	{
 		LuaHero *h = selfOrError(L);
 		const int slot = (int)luaL_checkinteger(L, 2);
-		if (slot != 1 && slot != 2)
-			return luaL_error(L, "slot tombol harus 1 atau 2");
+		if (slot < 1 || slot > 3)
+			return luaL_error(L, "slot tombol harus 1, 2, atau 3");
 		if (!h->isPlayer())
 			return 0;
 		auto hud = getGameLayer()->getHudLayer();
-		auto button = (slot == 1) ? hud->skill1Button : hud->skill2Button;
+		auto button = (slot == 1) ? hud->skill1Button : (slot == 2) ? hud->skill2Button : hud->skill3Button;
 		if (lock) button->setLock();
 		else button->unLock();
 		return 0;
@@ -1411,6 +1423,88 @@ struct LuaHeroBinding
 		LuaHero *h = selfOrError(L);
 		h->scheduleOnce(schedule_selector(CharacterBase::enableSkill1), h->_sAttackCD1);
 		return 0;
+	}
+
+	// scheduleResumeAction(delay): scheduleOnce(schedule_selector(CharacterBase::resumeAction), delay)
+	//   Setara cabang `Kiba` (dulu `Kiba || Zetsu`) di CharacterBase::setBuff (cBuff nilai 18 menjadwalkan resumeAction).
+	//   Dipakai bersama flag 'holdBuff' (UnitFlags.lua): setBuff tidak menjadwalkan apa pun, lalu script
+	//   menjadwalkan sendiri hanya untuk buff yang butuh. Di dalam changeAction, delay buff = self.attackRangeY.
+	static int m_scheduleResumeAction(lua_State *L)
+	{
+		LuaHero *h = selfOrError(L);
+		h->scheduleOnce(schedule_selector(CharacterBase::resumeAction), (float)luaL_checknumber(L, 2));
+		return 0;
+	}
+
+	// monstersAttack(nama|'*', tipe): tiap unit di _monsterArray self yang namanya cocok menjalankan attack(tipe).
+	//   '*' = semua unit kecuali "Traps". Setara loop `for (auto mo : _monsterArray) if (mo->getName() == X) mo->attack(T)`
+	//   di Zetsu::changeAction. Array disalin dulu supaya aman kalau attack() mengubah _monsterArray.
+	static int m_monstersAttack(lua_State *L)
+	{
+		LuaHero *h = selfOrError(L);
+		const char *nameC = luaL_checkstring(L, 2);
+		ABType t;
+		if (!parseAttack(L, 3, t))
+			return luaL_error(L, "tipe serangan tidak dikenal (pakai 'NAttack','SKILL1'..'SKILL3','OUGIS1','OUGIS2')");
+		// (tidak ada luaL_error di bawah ini: objek C++ dengan destruktor aman dibuat)
+		const string name = nameC;
+		const bool all = (name == "*");
+		auto monsters = h->_monsterArray;
+		for (auto mo : monsters)
+		{
+			if (!mo)
+				continue;
+			if (all ? mo->getName() != "Traps" : mo->getName() == name)
+				mo->attack(t);
+		}
+		return 0;
+	}
+
+	// dismissMonsters(nama[, efek='smk']): tiap Hero bernama itu di _monsterArray self diberi setSkillEffect(efek)
+	//   lalu dealloc(). Setara Zetsu::removeWhiteZetsuClones(). Array disalin dulu karena dealloc() memanggil
+	//   _master->removeMon(this). efek '' = tanpa efek.
+	static int m_dismissMonsters(lua_State *L)
+	{
+		LuaHero *h = selfOrError(L);
+		const char *nameC = luaL_checkstring(L, 2);
+		const char *effectC = luaL_optstring(L, 3, "smk");
+		// (tidak ada luaL_error di bawah ini: objek C++ dengan destruktor aman dibuat)
+		const string name = nameC;
+		const string effect = effectC;
+		auto monsters = h->_monsterArray;
+		for (auto mo : monsters)
+		{
+			if (mo && mo->getName() == name && dynamic_cast<Hero *>(mo))
+			{
+				if (!effect.empty())
+					mo->setSkillEffect(effect);
+				mo->dealloc();
+			}
+		}
+		return 0;
+	}
+
+	// countDeadAllies([rangeX, rangeY]): jumlah hero Player/Com SEKUBU (grup sama) yang state-nya DEAD dan
+	//   |dx| <= rangeX, |dy| <= rangeY dari self. Default range = ukuran layar (winSize).
+	//   Setara loop di Pain::perform_Nagato (syarat memakai SKILL1 / Rinne Tensei).
+	static int m_countDeadAllies(lua_State *L)
+	{
+		LuaHero *h = selfOrError(L);
+		const float rangeX = (float)luaL_optnumber(L, 2, (lua_Number)winSize.width);
+		const float rangeY = (float)luaL_optnumber(L, 3, (lua_Number)winSize.height);
+		int count = 0;
+		for (auto hero : getGameLayer()->_CharacterArray)
+		{
+			if (h->getGroup() != hero->getGroup() ||
+				!hero->isPlayerOrCom() ||
+				hero->getState() != State::DEAD)
+				continue;
+			const Vec2 sp = hero->getPosition() - h->getPosition();
+			if (std::abs(sp.x) <= rangeX && std::abs(sp.y) <= rangeY)
+				++count;
+		}
+		lua_pushinteger(L, count);
+		return 1;
 	}
 
 	// ---- Skill1 "ganda" ala Minato (klik 1 tanpa cooldown -> ikon ganti -> klik 2 -> baru cooldown) ----
@@ -1574,6 +1668,10 @@ struct LuaHeroBinding
 			{"lockSkillButton", m_lockSkillButton},
 			{"unlockSkillButton", m_unlockSkillButton},
 			{"scheduleEnableSkill1", m_scheduleEnableSkill1},
+			{"scheduleResumeAction", m_scheduleResumeAction},
+			{"monstersAttack", m_monstersAttack},
+			{"dismissMonsters", m_dismissMonsters},
+			{"countDeadAllies", m_countDeadAllies},
 			{"setCloneOffset", m_setCloneOffset},
 			{"setSkill1Double", m_setSkill1Double},
 			{"setCanSkill1", m_setCanSkill1},
@@ -1716,6 +1814,16 @@ inline void LuaHero::setID(const string &name, Role role, Group group)
 		return;
 
 	lua_getL;
+
+	// hook opsional: onSetID(self) -- tepat setelah Hero::setID(). Jalan juga saat transformasi
+	// (CharacterBase::setTransform -> setID(namaBaru)), jadi script mengecek self.name sendiri.
+	if (hasHook(L, "onSetID"))
+	{
+		const int top = lua_gettop(L);
+		callHook(L, "onSetID", 0, 0, [](lua_State *) {});
+		lua_settop(L, top);
+	}
+
 	if (!hasHook(L, "onHUDInitialized"))
 		return;
 
