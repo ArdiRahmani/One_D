@@ -48,7 +48,17 @@ void Monster::setID(const string &name, Role role, Group group)
 	uint32_t tmpSpeed;
 	int tmpCombatPoint;
 
-	readData(tmpData, unitName, maxHP, tmpWidth, tmpHeight, tmpSpeed, tmpCombatPoint);
+	int tmpDisplaySize = 0;
+	readData(tmpData, unitName, maxHP, tmpWidth, tmpHeight, tmpSpeed, tmpCombatPoint, &tmpDisplaySize);
+	// <p type="displaySize">-1</p> di action Idle: persen perubahan ukuran, sama gaya dengan setDelay.
+	// 1 unit = 10% (0.1f): 0 / tidak ada = 1.0f, -1 = 0.9f, -2 = 0.8f, 1 = 1.1f. Batas minimal 0.05f.
+	{
+		const float kDisplaySizeUnit = 10.0f; // 1 unit = 0.1f
+		float scale = 1.0f + tmpDisplaySize / kDisplaySizeUnit;
+		if (scale < 0.05f)
+			scale = 0.05f;
+		setScale(scale);
+	}
 	// <Idle><data><p type="attackType">Jibaku</p> = nama AI monster (bukan yang di nAttack).
 	_xmlAIType = unitName;
 

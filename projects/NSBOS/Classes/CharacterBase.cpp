@@ -238,31 +238,38 @@ void CharacterBase::updateDataByLVOnly()
 	setNAttackValue(nAtkValue);
 }
 
-void CharacterBase::readData(CCArray *tmpData, string &attackType, uint32_t &attackValue, int &attackRangeX, int &attackRangeY, uint32_t &cooldown, int &combatPoint)
+void CharacterBase::readData(CCArray *tmpData, string &attackType, uint32_t &attackValue, int &attackRangeX, int &attackRangeY, uint32_t &cooldown, int &combatPoint, int *displaySize)
 {
+	// Dibaca berdasarkan NAMA key (<p type="...">), bukan urutan, supaya <p> opsional
+	// seperti displaySize boleh diletakkan di posisi mana pun tanpa menggeser data lain.
+	combatPoint = 0; // perilaku lama: combatPoint selalu 0 karena tidak ada di XML
+	if (displaySize)
+		*displaySize = 0; // 0 = ukuran asli (tidak ada <p type="displaySize">)
+
 	CCDictionary *tmpDict;
+	CCDictElement *ele = nullptr;
 
 	for (uint32_t i = 0; i < tmpData->count(); ++i)
 	{
 		tmpDict = (CCDictionary *)(tmpData->objectAtIndex(i));
-		switch (i)
+		CCDICT_FOREACH(tmpDict, ele)
 		{
-		case 0:
-			attackType = tmpDict->valueForKey("attackType")->m_sString;
-			break;
-		case 1:
-			attackValue = tmpDict->valueForKey("attackValue")->uintValue();
-			break;
-		case 2:
-			attackRangeX = tmpDict->valueForKey("attackRangeX")->intValue();
-			break;
-		case 3:
-			attackRangeY = tmpDict->valueForKey("attackRangeY")->intValue();
-			break;
-		case 4:
-			cooldown = tmpDict->valueForKey("cd")->uintValue();
-		case 5:
-			combatPoint = tmpDict->valueForKey("combatPoint")->intValue();
+			const string key(ele->getStrKey());
+			CCString *value = tmpDict->valueForKey(key);
+			if (key == "attackType")
+				attackType = value->m_sString;
+			else if (key == "attackValue")
+				attackValue = value->uintValue();
+			else if (key == "attackRangeX")
+				attackRangeX = value->intValue();
+			else if (key == "attackRangeY")
+				attackRangeY = value->intValue();
+			else if (key == "cd")
+				cooldown = value->uintValue();
+			else if (key == "combatPoint")
+				combatPoint = value->intValue();
+			else if (key == "displaySize" && displaySize)
+				*displaySize = value->intValue();
 		}
 	}
 }
