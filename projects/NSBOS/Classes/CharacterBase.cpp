@@ -2387,8 +2387,8 @@ void CharacterBase::disableShack()
 // Batas zoom kamera (faktor terhadap tampilan normal). Di bawah 1.0 = zoom out, di atas 1.0 = zoom in.
 // Kamera sendiri digerakkan di GameLayer (BattleRuntimeSystem::updateViewPoint); di sini cuma
 // "permintaan" zoom milik karakter ini (_zoomTarget) yang dicatat.
-static const float kZoomMin = 0.5f;
-static const float kZoomMax = 2.5f;
+static const float kZoomMin = 0.3f;
+static const float kZoomMax = 4.0f;
 
 static void addZoomTarget(CharacterBase *c, float delta)
 {
@@ -2405,14 +2405,14 @@ void CharacterBase::setZoomIn(int percent)
 {
 	if (percent <= 0)
 		return;
-	addZoomTarget(this, percent / 100.0f);
+	addZoomTarget(this, percent / 50.0f);
 }
 
 void CharacterBase::setZoomOut(int percent)
 {
 	if (percent <= 0)
 		return;
-	addZoomTarget(this, -percent / 100.0f);
+	addZoomTarget(this, -percent / 50.0f);
 }
 
 void CharacterBase::resetZoom(bool /*instant*/)

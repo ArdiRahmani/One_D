@@ -58,8 +58,8 @@ void BattleRuntimeSystem::updateGameTime(GameLayer *layer) const
 }
 
 // Batas zoom kamera (faktor terhadap tampilan normal).
-static const float kCamZoomMin = 0.5f;
-static const float kCamZoomMax = 2.5f;
+static const float kCamZoomMin = 0.3f;
+static const float kCamZoomMax = 4.0f;
 
 void GameLayer::addZoomSource(CharacterBase *c)
 {
