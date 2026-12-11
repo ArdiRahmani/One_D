@@ -135,8 +135,7 @@ void MenuButton::ccTouchEnded(Touch *touch, Event *event)
 			break;
 		case MenuButtonType::Custom:
 			SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/confirm.ogg");
-			enableCustomSelect = true;
-			_startMenu->onTrainingCallBack();
+			_startMenu->onHardLayerCallBack();
 			// TODO
 			break;
 		case MenuButtonType::HardCore:
