@@ -2,6 +2,7 @@
 #include "GameLayer.h"
 #include "CharacterBase.h"
 #include "HudLayer.h"
+#include "Systems/MirrorShadowSystem.hpp"
 
 bool PauseLayer::init(RenderTexture *snapshoot)
 {
@@ -66,6 +67,26 @@ bool PauseLayer::init(RenderTexture *snapshoot)
 	shadowMenu->setPosition(Vec2(pauseMenu->getPositionX(), shadowMenu->getPositionY() - 84));
 	addChild(shadowMenu, 4);
 
+	// BlueBtn di samping kanan toggle Shadows: tiap tap ganti kategori unit yang dipantulkan.
+	// Hanya tampil saat Shadow Mirror aktif.
+	{
+		Sprite *blue = Sprite::create("Asset/UI/BlueBtn.png");
+		Sprite *bluePressed = Sprite::create("Asset/UI/BlueBtn.png");
+		if (!blue)
+			blue = Sprite::create();
+		if (!bluePressed)
+			bluePressed = Sprite::create();
+		bluePressed->setColor(Color3B(170, 170, 170));
+
+		auto mirror_btn = MenuItemSprite::create(blue, bluePressed, nullptr, this, menu_selector(PauseLayer::onMirrorMode));
+		const float shadowW = shadow_btn->getContentSize().width;
+		mirror_btn->setPosition(Vec2(shadowMenu->getPositionX() + shadowW / 2 + 14 + mirror_btn->getContentSize().width / 2,
+									 shadowMenu->getPositionY()));
+		mirrorMenu = Menu::create(mirror_btn, nullptr);
+		mirrorMenu->setPosition(Vec2(0, 0));
+		addChild(mirrorMenu, 4);
+	}
+
 	if (UserDefault::sharedUserDefault()->getBoolForKey("isBGM") == false)
 	{
 		bgm_btn->selected();
@@ -80,7 +101,64 @@ bool PauseLayer::init(RenderTexture *snapshoot)
 		shadow_btn->selected();
 	}
 
+	refreshMirrorUI();
+
 	return true;
+}
+
+// Tampilkan / sembunyikan BlueBtn + label sesuai toggle & mode sekarang.
+void PauseLayer::refreshMirrorUI()
+{
+	const bool on = CharacterBase::isMirrorShadow();
+	if (mirrorMenu)
+		mirrorMenu->setVisible(on);
+
+	if (mirrorLabel)
+	{
+		mirrorLabel->removeFromParent();
+		mirrorLabel = nullptr;
+	}
+
+	const int mode = MirrorShadow::mode();
+	if (!on || mode < 1 || !mirrorMenu)
+		return; // belum pernah di-tap: tanpa label (perilaku default = Karakter)
+
+	auto btn = static_cast<MenuItem *>(mirrorMenu->getChildren()->objectAtIndex(0));
+	const char *font = "Fonts/ReggaeOne.ttf";
+	const float size = 12;
+	const float lineH = size + 3;
+	const auto lines = MirrorShadow::modeLabelLines(mode);
+
+	mirrorLabel = Node::create();
+	mirrorLabel->setPosition(Vec2(btn->getPositionX() + btn->getContentSize().width / 2 + 8, btn->getPositionY()));
+	addChild(mirrorLabel, 5);
+
+	// outline hitam 8 arah + teks putih (sama seperti addOutlinedLabel di SelectLayer.lua)
+	static const float kOff[8][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
+	const float top = (lines.size() - 1) * lineH / 2;
+	for (size_t i = 0; i < lines.size(); ++i)
+	{
+		const float y = top - i * lineH;
+		for (auto &o : kOff)
+		{
+			auto stroke = CCLabelTTF::create(lines[i].c_str(), font, size);
+			stroke->setColor(Color3B(0, 0, 0));
+			stroke->setAnchorPoint(Vec2(0, 0.5f));
+			stroke->setPosition(Vec2(o[0], y + o[1]));
+			mirrorLabel->addChild(stroke);
+		}
+		auto label = CCLabelTTF::create(lines[i].c_str(), font, size);
+		label->setColor(Color3B(255, 255, 255));
+		label->setAnchorPoint(Vec2(0, 0.5f));
+		label->setPosition(Vec2(0, y));
+		mirrorLabel->addChild(label);
+	}
+}
+
+void PauseLayer::onMirrorMode(Ref *sender)
+{
+	MirrorShadow::nextMode();
+	refreshMirrorUI();
 }
 
 void PauseLayer::onBGM(Ref *sender)
@@ -123,6 +201,7 @@ void PauseLayer::onShadows(Ref *sender)
 		CharacterBase::setMirrorShadow(true);
 		shadow_btn->unselected();
 	}
+	refreshMirrorUI();
 }
 
 void PauseLayer::onResume(Ref *sender)
@@ -145,6 +224,10 @@ void PauseLayer::onBackToMenu(Ref *sender)
 	pauseMenu->setVisible(false);
 	soundMenu->setVisible(false);
 	shadowMenu->setVisible(false);
+	if (mirrorMenu)
+		mirrorMenu->setVisible(false);
+	if (mirrorLabel)
+		mirrorLabel->setVisible(false);
 	SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/select.ogg");
 	exitLayer = Layer::create();
 
@@ -185,6 +268,7 @@ void PauseLayer::onCancel(Ref *sender)
 	pauseMenu->setVisible(true);
 	soundMenu->setVisible(true);
 	shadowMenu->setVisible(true);
+	refreshMirrorUI();
 	SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/cancel.ogg");
 	exitLayer->removeFromParent();
 }

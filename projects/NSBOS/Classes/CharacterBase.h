@@ -41,7 +41,9 @@ public:
 	virtual void		setHPbar();
 	virtual void		changeHPbar();
 	virtual void		setShadows();
-	void				createShadowSprite(bool mirror);
+	void				createShadowSprite();
+	void				attachMirrorShadow();
+	void				onEnter() override;
 	void				syncShadow();
 	static bool			isMirrorShadow();
 	static void			setMirrorShadow(bool on);
@@ -198,7 +200,7 @@ public:
 
 	HPBar*				_hpBar;
 	Sprite*				_shadow;
-	bool				_shadowIsMirror = false;
+	bool				_mirrorAttached = false;
 	float				_originY;
 	float				_backY;
 	float				_diretionY;

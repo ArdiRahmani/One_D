@@ -322,7 +322,7 @@ public:
 	{
 		if (!_shadow)
 		{
-			createShadowSprite(isMirrorShadow());
+			createShadowSprite();
 		}
 	}
 

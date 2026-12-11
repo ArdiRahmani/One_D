@@ -7,6 +7,7 @@
 #include "MyUtils/CCShake.h"
 #include "Data/UnitDefines.h"
 #include "Systems/CommandSystem.hpp"
+#include "Systems/MirrorShadowSystem.hpp"
 #include "Utils/Debug/UnitDebug.hpp"
 
 CharacterBase::~CharacterBase()
@@ -187,8 +188,9 @@ void CharacterBase::setShadows()
 }
 
 // ---- Shadows toggle (Pause menu: Img/shadows_on.png / Img/shadows_off.png) ----
-// off (default) : shadow.png (frame "shadows" from Effects/Shadows.plist)
-// on            : mirror reflection = karakter di-flip Y di bawah kaki
+// off : shadow.png (frame "shadows" dari Effects/Shadows.plist), semua unit
+// on  : pantulan cermin (MirrorSprite, lihat Systems/MirrorShadowSystem.hpp) untuk kategori yang
+//       dipilih lewat BlueBtn di PauseLayer; unit di luar kategori tetap pakai shadow.png.
 static int s_mirrorShadow = -1; // cache supaya tidak baca UserDefault tiap frame
 
 bool CharacterBase::isMirrorShadow()
@@ -204,25 +206,12 @@ void CharacterBase::setMirrorShadow(bool on)
 	UserDefault::sharedUserDefault()->setBoolForKey("isShadows", on);
 }
 
-void CharacterBase::createShadowSprite(bool mirror)
+void CharacterBase::createShadowSprite()
 {
-	_shadowIsMirror = mirror;
-	if (mirror)
-	{
-		_shadow = Sprite::create();
-		_shadow->setDisplayFrame(displayFrame());
-		_shadow->setAnchorPoint(Vec2(0.5, 1.0));
-		_shadow->setFlipY(true);
-		_shadow->setPosition(getPosition());
-		getGameLayer()->addChild(_shadow, kShadowOrder);
-	}
-	else
-	{
-		_shadow = Sprite::createWithSpriteFrameName("shadows");
-		_shadow->setAnchorPoint(Vec2(0.5, 0.5));
-		_shadow->setPosition(getPosition());
-		getGameLayer()->shadowBatch->addChild(_shadow);
-	}
+	_shadow = Sprite::createWithSpriteFrameName("shadows");
+	_shadow->setAnchorPoint(Vec2(0.5, 0.5));
+	_shadow->setPosition(getPosition());
+	getGameLayer()->shadowBatch->addChild(_shadow);
 }
 
 void CharacterBase::syncShadow()
@@ -230,33 +219,36 @@ void CharacterBase::syncShadow()
 	if (!_shadow)
 		return;
 
-	const bool mirror = isMirrorShadow();
-	if (mirror != _shadowIsMirror)
-	{
-		// toggle diganti lewat menu Pause: buat ulang sprite bayangan
-		const bool vis = _shadow->isVisible();
-		_shadow->removeFromParent();
-		_shadow = nullptr;
-		createShadowSprite(mirror);
-		_shadow->setVisible(vis);
-	}
-
 	const float groundY = _originY ? _originY : getPositionY();
-	if (_shadowIsMirror)
+	_shadow->setPosition(Vec2(getPositionX(), groundY));
+	// unit yang sedang dipantulkan tidak butuh shadow.png (pakai opacity, bukan visible,
+	// karena visible diatur banyak tempat lain: invisible skill, reborn, dst.)
+	_shadow->setOpacity(MirrorShadow::applies(this) ? 0 : 255);
+}
+
+// Pantulan dibuat untuk SEMUA unit yang masuk GameLayer (Karakter, Mon, Bullet, Kugutsu,
+// Kuchiyose, Flog); MirrorSprite sendiri yang memutuskan tampil / tidak sesuai mode.
+void CharacterBase::onEnter()
+{
+	Sprite::onEnter();
+	attachMirrorShadow();
+}
+
+void CharacterBase::attachMirrorShadow()
+{
+	if (_mirrorAttached)
+		return;
+
+	auto layer = getGameLayer();
+	if (!layer || getParent() != static_cast<Node *>(layer))
+		return;
+	if (isTower() || isGuardian())
+		return;
+
+	if (auto mirror = MirrorSprite::create(this))
 	{
-		_shadow->setDisplayFrame(displayFrame());
-		_shadow->setFlipX(isFlipX());
-		_shadow->setFlipY(true);
-		_shadow->setScaleX(getScaleX());
-		_shadow->setScaleY(getScaleY());
-		_shadow->setColor(getColor());
-		_shadow->setOpacity((GLubyte)(getOpacity() * 110 / 255));
-		// kalau lompat: pantulan ikut turun sejauh tinggi lompatan
-		_shadow->setPosition(Vec2(getPositionX(), groundY - (getPositionY() - groundY)));
-	}
-	else
-	{
-		_shadow->setPosition(Vec2(getPositionX(), groundY));
+		_mirrorAttached = true;
+		layer->addChild(mirror, kShadowOrder);
 	}
 }
 

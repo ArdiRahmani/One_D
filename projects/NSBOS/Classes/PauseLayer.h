@@ -13,6 +13,8 @@ public:
 	MenuItem *bgm_btn = nullptr;
 	MenuItem *voice_btn = nullptr;
 	MenuItem *shadow_btn = nullptr;
+	Menu *mirrorMenu = nullptr;		   // BlueBtn (ganti mode Shadow Mirror)
+	Node *mirrorLabel = nullptr;	   // teks mode, ReggaeOne 12 putih outline hitam
 
 	static PauseLayer *create(RenderTexture *snapshoot);
 
@@ -23,5 +25,7 @@ private:
 	void onCancel(Ref *sender);
 	void onBGM(Ref *sender);
 	void onShadows(Ref *sender);
+	void onMirrorMode(Ref *sender);
+	void refreshMirrorUI();
 	void onVoice(Ref *sender);
 };
