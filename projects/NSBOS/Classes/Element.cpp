@@ -334,7 +334,7 @@ void Monster::dealloc()
 		runAction(seq);
 		return;
 	}
-	if (getName() == SkillEnum::HiraishinMark)
+	if (MonXmlAI::isHiraishinMark(getName()))
 	{
 		_master->_isCanSkill1 = false;
 		_master->setActionResume();
@@ -343,12 +343,18 @@ void Monster::dealloc()
 		if (_master->isPlayer())
 		{
 			auto hud = getGameLayer()->getHudLayer();
-			hud->setSkillIconByFrame(hud->skill1Button, "Minato_skill1.png");
+			// Minato: Minato_skill1.png. Master lain (mis. AdultSarada): <Master>_skill1.png kalau framenya ada.
+			string iconName = "Minato_skill1.png";
+			const string masterIcon = _master->getName() + "_skill1.png";
+			if (_master->getName() != HeroEnum::Minato &&
+				SpriteFrameCache::sharedSpriteFrameCache()->spriteFrameByName(masterIcon.c_str()))
+				iconName = masterIcon;
+			hud->setSkillIconByFrame(hud->skill1Button, iconName);
 			getGameLayer()->getHudLayer()->skill1Button->_clickNum++;
 			getGameLayer()->clearDoubleClick();
 		}
 
-		_master->removeAllMonAndCleanup(SkillEnum::HiraishinMark);
+		_master->removeAllMonAndCleanup(getName());   // nama sendiri (HiraishinMark / HiraishinMarkSarada)
 
 		return;
 	}

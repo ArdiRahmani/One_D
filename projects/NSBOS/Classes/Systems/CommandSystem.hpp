@@ -383,7 +383,7 @@ private:
 			   {
 				   for (auto mo : thiz->getMonsterArray())
 				   {
-					   if (mo->getName() == SkillEnum::HiraishinMark)
+					   if (MonXmlAI::isHiraishinMark(mo->getName()))
 					   {
 						   tsPosX = mo->getPositionX();
 						   tsPosY = mo->getPositionY();

@@ -88,6 +88,8 @@
  *    masterSetActionResume()       (_master->setActionResume(), dipakai Karasu::dealloc)
  *    masterUnlockSkillButton(4|5)  (_master->unlockSkill4/5Button(), Sanshouuo / Saso::dealloc)
  *    hasMonster('Nama') -> boolean (ada unit bernama itu di _monsterArray milik self)
+ *    monsters('Nama') -> { unit, ... }  (unit bernama itu di _monsterArray; mis. HiraishinMark, baca .x)
+ *    resetMarkPoint()              (_markPoint = _startPoint = Vec2(0,0); Minato::resumeAction)
  *    lockSkillButton(1|2|3) unlockSkillButton(1|2|3)   (HUD skill1/2/3Button, hanya jika self Player)
  *    scheduleEnableSkill1()        (scheduleOnce(enableSkill1, _sAttackCD1), Sanshouuo / Saso)
  *    scheduleResumeAction(delay)   (scheduleOnce(resumeAction, delay); untuk hero yang diberi flag 'holdBuff' di
@@ -1390,6 +1392,34 @@ struct LuaHeroBinding
 		return 1;
 	}
 
+	// monsters('HiraishinMark') -> { unit, ... }: unit bernama itu di _monsterArray self (array baru, kosong kalau tidak ada).
+	//   Setara loop `for (auto mo : _monsterArray) if (mo->getName() == X)` di Minato::perform (butuh mo.x / mo.name).
+	static int m_monsters(lua_State *L)
+	{
+		LuaHero *h = selfOrError(L);
+		const string name = luaL_checkstring(L, 2);
+		lua_newtable(L);
+		int n = 0;
+		for (auto mo : h->_monsterArray)
+		{
+			if (mo && mo->getName() == name)
+			{
+				pushUnit(L, mo, true, false);
+				lua_rawseti(L, -2, ++n);
+			}
+		}
+		return 1;
+	}
+
+	// resetMarkPoint(): _markPoint = _startPoint = Vec2(0, 0)   (Minato::resumeAction)
+	static int m_resetMarkPoint(lua_State *L)
+	{
+		LuaHero *h = selfOrError(L);
+		h->_markPoint = Vec2(0, 0);
+		h->_startPoint = Vec2(0, 0);
+		return 0;
+	}
+
 	// lockSkillButton(1|2|3) / unlockSkillButton(1|2|3): skill1/2/3Button->setLock() / unLock().
 	// Hanya jika self Player (sama seperti `if (isPlayer())` di Kankuro.hpp / lua/AI/Zetsu.lua).
 	static int setSkillButtonLock(lua_State *L, bool lock)
@@ -1665,6 +1695,8 @@ struct LuaHeroBinding
 			{"masterSetActionResume", m_masterSetActionResume},
 			{"masterUnlockSkillButton", m_masterUnlockSkillButton},
 			{"hasMonster", m_hasMonster},
+			{"monsters", m_monsters},
+			{"resetMarkPoint", m_resetMarkPoint},
 			{"lockSkillButton", m_lockSkillButton},
 			{"unlockSkillButton", m_unlockSkillButton},
 			{"scheduleEnableSkill1", m_scheduleEnableSkill1},

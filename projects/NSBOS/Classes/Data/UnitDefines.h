@@ -386,6 +386,14 @@ namespace MonXmlAI
 		return attackType.empty() || attackType == "nAttack" || attackType == "aAttack";
 	}
 
+	// true kalau monster `name` adalah HiraishinMark atau alias-nya di Lua CloneMon
+	// (mis. HiraishinMarkSarada = 'HiraishinMark' di lua/Hook/Monster.lua).
+	inline bool isHiraishinMark(const std::string &name)
+	{
+		return name == "HiraishinMark" ||
+			   (MonRegistry::has(name) && MonRegistry::resolve(name) == "HiraishinMark");
+	}
+
 	// AI spawn (CharacterBase::setMon). Mengembalikan referensi ke salah satu argumen.
 	inline const std::string &resolveSpawn(const std::string &name, const std::string &xmlAttackType)
 	{
