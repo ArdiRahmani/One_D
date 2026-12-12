@@ -43,6 +43,7 @@ public:
 	virtual void		setShadows();
 	void				createShadowSprite();
 	void				attachMirrorShadow();
+	void				deferAttachMirror(float);
 	void				onEnter() override;
 	void				syncShadow();
 	static bool			isMirrorShadow();

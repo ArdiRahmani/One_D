@@ -231,6 +231,14 @@ void CharacterBase::syncShadow()
 void CharacterBase::onEnter()
 {
 	Sprite::onEnter();
+	// Jangan addChild ke GameLayer di sini: GameLayer sedang me-loop child-nya (CCNode::onEnter),
+	// menambah child saat loop bisa me-realloc array dan membuat crash. Tunda satu frame.
+	if (!_mirrorAttached)
+		scheduleOnce(schedule_selector(CharacterBase::deferAttachMirror), 0.0f);
+}
+
+void CharacterBase::deferAttachMirror(float)
+{
 	attachMirrorShadow();
 }
 
