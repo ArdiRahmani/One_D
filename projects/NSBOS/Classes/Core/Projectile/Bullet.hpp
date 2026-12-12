@@ -113,7 +113,8 @@ protected:
 		}
 		else
 		{
-			if (getName() == ProjectileEnum::HiraishinKunai)
+			const auto *kunaiDef = KunaiRegistry::defOf(getName());
+			if (getName() == ProjectileEnum::HiraishinKunai || (kunaiDef && kunaiDef->teleport))
 			{
 				if (_master->getState() == State::SATTACK)
 				{

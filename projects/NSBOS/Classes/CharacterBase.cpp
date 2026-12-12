@@ -595,7 +595,9 @@ void CharacterBase::acceptAttack(Ref *object)
 					return;
 				setDamage(attacker);
 
+				const auto *kunaiDef = KunaiRegistry::defOf(attacker->getName());
 				if (attacker->getName() == ProjectileEnum::HiraishinKunai ||
+					(kunaiDef && kunaiDef->hitDealloc) ||
 					SkillRegistry::is(attacker->getName(), ProjectileEnum::Shintenshin))
 				{
 					if (isPlayerOrCom() && isNotGuardian() && _state != State::DEAD)
@@ -3351,9 +3353,10 @@ void CharacterBase::setBullet(const string &bulletName)
 		bullet->attack(NAttack);
 	}
 	else if (branch == ProjectileEnum::HiraishinKunai ||
+			 KunaiRegistry::has(branch) || // kunai baru dari Lua (Kunais.define), mis. HiraishinKunai2
 			 branch == ProjectileEnum::Shintenshin)
 	{
-		if (branch == ProjectileEnum::HiraishinKunai)
+		if (branch == ProjectileEnum::HiraishinKunai || KunaiRegistry::has(branch))
 		{
 			bullet->setScale(0.8f);
 			bullet->setPosition(Vec2(getPositionX() + (_isFlipped ? -42 : 42),
@@ -4078,6 +4081,12 @@ void CharacterBase::setMon(const string &monName)
 	{
 		_monsterArray.push_back(monster);
 		_isCanSkill1 = true;
+	}
+	else if (const auto *markDef = MarkRegistry::defOf(monName)) // mark baru dari Lua (Marks.define)
+	{
+		_monsterArray.push_back(monster);
+		if (markDef->unlockSkill1)
+			_isCanSkill1 = true;
 	}
 	else if (aiName == "CircleMark")
 	{
@@ -5416,6 +5425,7 @@ void CharacterBase::dead()
 	else
 	{
 		setActionResume();
+		setActionResume2(); // no-op kecuali hero Lua punya hook setActionResume2 (mis. AdultSarada)
 	}
 
 	removeLostBlood(0.1f);

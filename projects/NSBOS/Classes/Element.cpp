@@ -334,7 +334,8 @@ void Monster::dealloc()
 		runAction(seq);
 		return;
 	}
-	if (MonXmlAI::isHiraishinMark(getName()))
+	const MarkRegistry::MarkDef *markDef = MarkRegistry::defOf(getName());
+	if (_master && (getName() == SkillEnum::HiraishinMark || (markDef && markDef->endResume)))
 	{
 		_master->_isCanSkill1 = false;
 		_master->setActionResume();
@@ -346,8 +347,11 @@ void Monster::dealloc()
 			// Minato: Minato_skill1.png. Master lain (mis. AdultSarada): <Master>_skill1.png kalau framenya ada.
 			string iconName = "Minato_skill1.png";
 			const string masterIcon = _master->getName() + "_skill1.png";
-			if (_master->getName() != HeroEnum::Minato &&
-				SpriteFrameCache::sharedSpriteFrameCache()->spriteFrameByName(masterIcon.c_str()))
+			auto hasFrame = [](const string &n)
+			{ return SpriteFrameCache::sharedSpriteFrameCache()->spriteFrameByName(n.c_str()) != nullptr; };
+			if (markDef && !markDef->endIcon.empty() && hasFrame(markDef->endIcon))
+				iconName = markDef->endIcon;
+			else if (_master->getName() != HeroEnum::Minato && hasFrame(masterIcon))
 				iconName = masterIcon;
 			hud->setSkillIconByFrame(hud->skill1Button, iconName);
 			getGameLayer()->getHudLayer()->skill1Button->_clickNum++;

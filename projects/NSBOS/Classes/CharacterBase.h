@@ -384,7 +384,7 @@ public:
 
 	void				showAISkillCooldown(ActionButton *button);
 	virtual void		changeAction();
-	void				changeAction2();
+	virtual void		changeAction2();
 	void				changeGroup();
 private:
 	template <typename T>
@@ -393,7 +393,7 @@ private:
 public:
 	virtual void		resumeAction(float dt);
 	virtual void		setActionResume();
-	void				setActionResume2();
+	virtual void		setActionResume2();
 	void				reCatched(float dt);
 
 	void				setShadow(SpriteFrame *frame);

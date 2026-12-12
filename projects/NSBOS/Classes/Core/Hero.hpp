@@ -500,7 +500,8 @@ public:
 		stopAllActions();
 		_state = State::DEAD;
 
-		if (!_monsterArray.empty() && getName() != HeroEnum::Minato)
+		if (!_monsterArray.empty() && getName() != HeroEnum::Minato &&
+			!UnitFlagRegistry::has(getName(), UnitFlagRegistry::KeepMonsters))
 		{
 			for (auto mo : _monsterArray)
 			{

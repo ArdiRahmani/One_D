@@ -365,6 +365,106 @@ namespace MonAIRegistry
 } // namespace MonAIRegistry
 
 /**
+ * Mark teleport BARU (bukan alias / clone HiraishinMark): didaftarkan dari Lua lewat Marks.define,
+ * seperti Buffs.define untuk buff baru.  Mark adalah Monster yang masuk _monsterArray pemiliknya,
+ * bisa jadi tujuan teleport (CommandSystem setTransport2), dan saat hilang mengakhiri skill1 "ganda"
+ * pemiliknya (setara Monster::dealloc untuk HiraishinMark Minato).
+ *
+ *   unlockSkill1  saat mark muncul (setMon): _isCanSkill1 = true -> klik ke-2 (teleport) bisa dipakai
+ *   endResume     saat mark hilang: master->setActionResume(), cooldown skill1 mulai, ikon tombol kembali,
+ *                 semua mark sejenis milik master dibersihkan
+ *   endIcon       nama frame ikon skill1 setelah mark hilang (kosong = "<Master>_skill1.png" kalau ada,
+ *                 selain itu "Minato_skill1.png")
+ *
+ * Diisi dari Lua lewat tabel global `Marks` (Systems/MarkSystem.hpp, lua/Hook/Marks.lua).
+ */
+namespace MarkRegistry
+{
+	struct MarkDef
+	{
+		bool unlockSkill1 = true;
+		bool endResume = true;
+		std::string endIcon;
+	};
+
+	inline std::unordered_map<std::string, MarkDef> &store()
+	{
+		static std::unordered_map<std::string, MarkDef> map;
+		return map;
+	}
+
+	inline size_t count() { return store().size(); }
+
+	inline bool define(const std::string &name, const MarkDef &def)
+	{
+		if (name.empty())
+			return false;
+		store()[name] = def;
+		return true;
+	}
+
+	inline bool undefine(const std::string &name) { return store().erase(name) > 0; }
+
+	inline void clear() { store().clear(); }
+
+	inline bool has(const std::string &name) { return store().find(name) != store().end(); }
+
+	inline const MarkDef *defOf(const std::string &name)
+	{
+		auto it = store().find(name);
+		return it != store().end() ? &it->second : nullptr;
+	}
+} // namespace MarkRegistry
+
+/**
+ * Kunai teleport BARU (bukan alias / clone HiraishinKunai): didaftarkan dari Lua lewat Kunais.define,
+ * seperti Marks.define untuk mark baru.  Kunai ini memakai cabang spawn setBullet yang sama dengan
+ * HiraishinKunai (skala 0.8, offset 42, setEaseIn 196/2.0, masuk _monsterArray pemilik).
+ *
+ *   hitDealloc  kena Player/Com (bukan Guardian) -> kunai langsung dealloc (CharacterBase::onHit)
+ *   teleport    kunai hilang saat pemilik masih SATTACK -> _markPoint = posisi kunai, master->changeAction2(),
+ *               _isCanSkill2 = true, master->sAttack(SKILL2)   (Bullet::dealloc; teleport skill2 Minato)
+ *
+ * Diisi dari Lua lewat tabel global `Kunais` (Systems/KunaiSystem.hpp, lua/Hook/Kunais.lua).
+ */
+namespace KunaiRegistry
+{
+	struct KunaiDef
+	{
+		bool hitDealloc = true;
+		bool teleport = true;
+	};
+
+	inline std::unordered_map<std::string, KunaiDef> &store()
+	{
+		static std::unordered_map<std::string, KunaiDef> map;
+		return map;
+	}
+
+	inline size_t count() { return store().size(); }
+
+	inline bool define(const std::string &name, const KunaiDef &def)
+	{
+		if (name.empty())
+			return false;
+		store()[name] = def;
+		return true;
+	}
+
+	inline bool undefine(const std::string &name) { return store().erase(name) > 0; }
+
+	inline void clear() { store().clear(); }
+
+	inline bool has(const std::string &name) { return store().find(name) != store().end(); }
+
+	inline const KunaiDef *defOf(const std::string &name)
+	{
+		auto it = store().find(name);
+		return it != store().end() ? &it->second : nullptr;
+	}
+} // namespace KunaiRegistry
+
+/**
  * AI monster dari XML (fallback kalau tidak ada alias Lua CloneMon / CloneMonAI).
  *
  * Monster boleh menulis nama AI-nya langsung di Resources/Unit/Mon/<Nama>.xml, di data
@@ -386,12 +486,11 @@ namespace MonXmlAI
 		return attackType.empty() || attackType == "nAttack" || attackType == "aAttack";
 	}
 
-	// true kalau monster `name` adalah HiraishinMark atau alias-nya di Lua CloneMon
-	// (mis. HiraishinMarkSarada = 'HiraishinMark' di lua/Hook/Monster.lua).
+	// true kalau monster `name` adalah mark teleport: HiraishinMark bawaan, atau mark baru yang didaftarkan
+	// dari Lua lewat Marks.define (lua/Hook/Marks.lua, mis. HiraishinMarkSarada).
 	inline bool isHiraishinMark(const std::string &name)
 	{
-		return name == "HiraishinMark" ||
-			   (MonRegistry::has(name) && MonRegistry::resolve(name) == "HiraishinMark");
+		return name == "HiraishinMark" || MarkRegistry::has(name);
 	}
 
 	// AI spawn (CharacterBase::setMon). Mengembalikan referensi ke salah satu argumen.
@@ -898,7 +997,10 @@ namespace UnitFlagRegistry
 		ShareItem = 1u << 7,
 		// Seperti Mimosa / Kankuro: clone/kugutsu hasil createClone() TIDAK dihapus otomatis oleh
 		// timer cloneTime (Hero::removeClone); hidup sampai mati / dealloc.
-		KeepClone = 1u << 8
+		KeepClone = 1u << 8,
+		// Seperti Minato: Hero::dealloc TIDAK membuang unit di _monsterArray (mis. mark teleport),
+		// supaya Monster::dealloc mark tidak memanggil setActionResume() hero yang sedang dibuang.
+		KeepMonsters = 1u << 9
 	};
 
 	inline std::unordered_map<std::string, unsigned> &store()

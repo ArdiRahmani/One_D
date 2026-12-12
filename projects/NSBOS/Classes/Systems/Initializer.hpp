@@ -15,6 +15,8 @@
 #include "Systems/UnitFlagSystem.hpp"
 #include "Systems/SkillLockSystem.hpp"
 #include "Systems/BuffSystem.hpp"
+#include "Systems/MarkSystem.hpp"
+#include "Systems/KunaiSystem.hpp"
 
 namespace Internal
 {
@@ -51,6 +53,10 @@ namespace Internal
 		SkillLockSystem::registerLua();
 		// Harus sebelum main.lua: lua/Hook/Buffs.lua mengisi alias tipe buff (h2Buff = hBuff) lewat tabel `Buffs`
 		BuffSystem::registerLua();
+		// Harus sebelum main.lua: lua/Hook/Marks.lua mendaftarkan mark teleport baru (HiraishinMarkSarada) lewat tabel `Marks`
+		MarkSystem::registerLua();
+		// Harus sebelum main.lua: lua/Hook/Kunais.lua mendaftarkan kunai teleport baru (HiraishinKunai2) lewat tabel `Kunais`
+		KunaiSystem::registerLua();
 		// Harus sebelum main.lua: lua/Hook/Assets.lua mengisi aset per karakter lewat tabel `Assets`
 		AssetSystem::registerLua();
 		// Harus sebelum main.lua: lua/Hook/Icons.lua mengisi binding _rp/_rpf/_CutIn/_avator/_small lewat tabel `Icons`

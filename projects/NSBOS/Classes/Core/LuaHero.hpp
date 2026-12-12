@@ -16,6 +16,7 @@
  *       changeAction = function(self) ... end,          -- opsional
  *       resumeAction = function(self, dt) ... end,      -- opsional
  *       setActionResume = function(self) ... end,       -- opsional (setara override setActionResume, mis. Hashirama)
+ *       changeAction2 / setActionResume2 = function(self) ... end,  -- opsional (cabang Minato di CharacterBase: skill2 spc2, teleport kunai)
  *       createClone  = function(self, cloneTime) ... end, -- opsional, return self:createSummon('Slug')
  *       onSetTrap    = function(self, trapType) ... end,  -- opsional (setara override onSetTrap, mis. Karin)
  *   }
@@ -168,6 +169,8 @@ public:
 	void changeAction() override;
 	void resumeAction(float dt) override;
 	void setActionResume() override;
+	void changeAction2() override;
+	void setActionResume2() override;
 	void onSetTrap(const string &trapType) override;
 	void dealloc() override;
 	Hero *createClone(int cloneTime) override;
@@ -1938,6 +1941,49 @@ inline void LuaHero::setActionResume()
 		return;
 	const int top = lua_gettop(L);
 	callHook(L, "setActionResume", 0, 0, [](lua_State *) {});
+	lua_settop(L, top);
+}
+
+// hook opsional: changeAction2(self)   (setara cabang Minato di CharacterBase::changeAction2: skill2 jadi spc2).
+// Dipanggil dari setBuff gBuff dan dari Bullet::dealloc kunai teleport (HiraishinKunai / Kunais.define).
+// Tanpa hook = perilaku CharacterBase (hanya berlaku untuk Minato / Nagato).
+inline void LuaHero::changeAction2()
+{
+	if (_scriptRef == LUA_NOREF || !LuaBridge::isReady())
+	{
+		CharacterBase::changeAction2();
+		return;
+	}
+
+	lua_getL;
+	if (!hasHook(L, "changeAction2"))
+	{
+		CharacterBase::changeAction2();
+		return;
+	}
+	const int top = lua_gettop(L);
+	callHook(L, "changeAction2", 0, 0, [](lua_State *) {});
+	lua_settop(L, top);
+}
+
+// hook opsional: setActionResume2(self)   (setara CharacterBase::setActionResume2 Minato: skill2 kembali normal).
+// Dipanggil dari event XML "setActionResume2" dan saat hero mati.
+inline void LuaHero::setActionResume2()
+{
+	if (_scriptRef == LUA_NOREF || !LuaBridge::isReady())
+	{
+		CharacterBase::setActionResume2();
+		return;
+	}
+
+	lua_getL;
+	if (!hasHook(L, "setActionResume2"))
+	{
+		CharacterBase::setActionResume2();
+		return;
+	}
+	const int top = lua_gettop(L);
+	callHook(L, "setActionResume2", 0, 0, [](lua_State *) {});
 	lua_settop(L, top);
 }
 
