@@ -261,6 +261,13 @@ public:
 			skillActionArrays[n] = (CCArray *)(tmpAction->objectAtIndex(1));
 			if (skillActionArrays[n])
 				skillActionArrays[n]->retain();
+			auto tmpD = (CCArray *)(tmpAction->objectAtIndex(0));
+			if (tmpD && tmpD->count() > 0)
+			{
+				auto &d = skillActionData[n];
+				readData(tmpD, d.attackType, d.attackValue, d.rangeX, d.rangeY, d.cd, d.combatPoint);
+				d.valid = !d.attackType.empty();
+			}
 		}
 
 		_isArmored = false;

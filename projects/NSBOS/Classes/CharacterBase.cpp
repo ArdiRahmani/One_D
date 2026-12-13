@@ -1479,6 +1479,26 @@ void CharacterBase::setContinue(const string &target)
 		return;
 	}
 
+	// Apply the target action's own <data> (attackType etc.) so setBuff & co. see it.
+	{
+		string s;
+		for (char c : target)
+			if (c != ' ' && c != '\t')
+				s += (char)tolower((unsigned char)c);
+		if (s.size() >= 6 && s.compare(0, 5, "skill") == 0)
+		{
+			int n = atoi(s.c_str() + 5);
+			if (n >= 1 && n <= 20 && skillActionData[n].valid)
+			{
+				auto &d = skillActionData[n];
+				_attackType = d.attackType;
+				_attackValue = d.attackValue;
+				_attackRangeX = d.rangeX;
+				_attackRangeY = d.rangeY; // setBuff uses this as buff duration
+			}
+		}
+	}
+
 	runAction(action);
 }
 

@@ -459,6 +459,16 @@ public:
 	// Frame arrays of XML actions skill01..skill20 (XML action #8..#27), index 1..20 (0 unused).
 	// Filled by Hero; used by <e type="setContinue">SkillNN</e>.
 	CCArray*			skillActionArrays[21];
+	// <data> of XML actions skill01..skill20, applied by setContinue so the target action
+	// gets its own attackType/attackValue/range (e.g. cBuff for setBuff).
+	struct ContinueData
+	{
+		bool valid = false;
+		string attackType;
+		uint32_t attackValue = 0, cd = 0;
+		int rangeX = 0, rangeY = 0, combatPoint = 0;
+	};
+	ContinueData		skillActionData[21];
 
 
 	virtual void		dealloc();
