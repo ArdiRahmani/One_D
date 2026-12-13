@@ -1000,10 +1000,7 @@ namespace UnitFlagRegistry
 		KeepClone = 1u << 8,
 		// Seperti Minato: Hero::dealloc TIDAK membuang unit di _monsterArray (mis. mark teleport),
 		// supaya Monster::dealloc mark tidak memanggil setActionResume() hero yang sedang dibuang.
-		KeepMonsters = 1u << 9,
-		// Seperti Minato di CharacterBase::setBuff (cBuff): resumeAction dijadwalkan HANYA untuk buff 18
-		// (buff 17 tidak). Dipakai AdultSarada (AI Minato).
-		ResumeOn18 = 1u << 10
+		KeepMonsters = 1u << 9
 	};
 
 	inline std::unordered_map<std::string, unsigned> &store()

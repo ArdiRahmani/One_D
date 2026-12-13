@@ -27,7 +27,6 @@ extern "C"
  *   'noCkrOnSkillUp'  serangan tidak memberi CKR saat buff skill-up aktif (seperti Hinata)
  *   'shareItem' setItem diteruskan ke semua unit di _monsterArray (seperti Kankuro/Chiyo/Kiba/Kakuzu; Zetsu lewat lua/Hook/UnitFlags.lua)
  *   'keepClone' clone/kugutsu tidak dihapus timer cloneTime (seperti Mimosa/Kankuro)
- *   'resumeOn18' setBuff cBuff: resumeAction dijadwalkan hanya untuk buff 18, persis cabang Minato (AdultSarada)
  *   'keepMonsters' Hero::dealloc tidak membuang unit di _monsterArray (seperti Minato, untuk hero ber-mark teleport)
  *
  * Dipanggil sekali dari Internal::initAllSystems(), sebelum main.lua dijalankan.
@@ -52,7 +51,6 @@ namespace UnitFlagSystem
 		if (eq(s, "shareItem")) { out = UnitFlagRegistry::ShareItem; return true; }
 		if (eq(s, "keepClone")) { out = UnitFlagRegistry::KeepClone; return true; }
 		if (eq(s, "keepMonsters")) { out = UnitFlagRegistry::KeepMonsters; return true; }
-		if (eq(s, "resumeOn18")) { out = UnitFlagRegistry::ResumeOn18; return true; }
 		return false;
 	}
 
@@ -104,7 +102,7 @@ namespace UnitFlagSystem
 			unsigned f = 0;
 			const char *bad = nullptr;
 			if (!readFlags(L, i, f, &bad))
-				return luaL_error(L, "UnitFlags: flag tidak dikenal '%s' (pakai 'holdBuff' / 'lockWalk' / 'healGroup' / 'healChakra' / 'healSelf' / 'healFlog' / 'noCkrOnSkillUp' / 'shareItem' / 'keepClone' / 'keepMonsters' / 'resumeOn18')", bad);
+				return luaL_error(L, "UnitFlags: flag tidak dikenal '%s' (pakai 'holdBuff' / 'lockWalk' / 'healGroup' / 'healChakra' / 'healSelf' / 'healFlog' / 'noCkrOnSkillUp' / 'shareItem' / 'keepClone' / 'keepMonsters')", bad);
 			flags |= f;
 		}
 		lua_pushboolean(L, UnitFlagRegistry::add(name, flags) ? 1 : 0);
@@ -185,7 +183,6 @@ namespace UnitFlagSystem
 		if (have & UnitFlagRegistry::ShareItem) { lua_pushstring(L, "shareItem"); lua_rawseti(L, -2, i++); }
 		if (have & UnitFlagRegistry::KeepClone) { lua_pushstring(L, "keepClone"); lua_rawseti(L, -2, i++); }
 		if (have & UnitFlagRegistry::KeepMonsters) { lua_pushstring(L, "keepMonsters"); lua_rawseti(L, -2, i++); }
-		if (have & UnitFlagRegistry::ResumeOn18) { lua_pushstring(L, "resumeOn18"); lua_rawseti(L, -2, i++); }
 		return 1;
 	}
 
