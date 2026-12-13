@@ -2706,7 +2706,8 @@ void CharacterBase::setBuff(int buffValue)
 
 			scheduleOnce(schedule_selector(CharacterBase::resumeAction), buffStayTime);
 		}
-		else if (getName() == HeroEnum::Minato)
+		else if (getName() == HeroEnum::Minato ||
+				 UnitFlagRegistry::has(getName(), UnitFlagRegistry::ResumeOn18))
 		{
 			if (_skillChangeBuffValue == 18)
 			{
