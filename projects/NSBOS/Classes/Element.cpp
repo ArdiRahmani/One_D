@@ -306,11 +306,10 @@ void Monster::setAI(float dt)
 	}
 	else
 	{
-		if (charName == "Rocket" ||
-			charName == "Spider" ||
-			charName == "MonET" ||
-			charName == "Kuroari" ||
-			charName == "ClayBird")
+		// Mon (lua/Hook/Monster.lua): stepOn = true. Dicari dengan nama sendiri dulu, lalu nama AI
+		// (charName, hasil CloneMonAI / XML, mis. Hayashi -> Rocket).
+		const auto *monDef = MonDefRegistry::find(getName(), charName);
+		if (monDef && monDef->stepOn)
 		{
 			stepOn();
 		}

@@ -910,26 +910,27 @@ void CharacterBase::acceptAttack(Ref *object)
 						{
 							// Nama AI attacker: Lua CloneMon > XML attackType > nama sendiri (sama dgn setMon).
 							const string atkName = catchAIName(attacker);
+							// Mon (lua/Hook/Monster.lua): ct_hit = { delay, hurtAction, isCatch, isStick, isStun, recatch = detik }
+							const auto *atkDef = MonDefRegistry::find(attacker->getName(), atkName);
+							const bool defCatch = atkDef && atkDef->hasCatch;
 							if (_state != State::OATTACK ||
 								(_state == State::OATTACK &&
 								 (attacker->_state == State::O2ATTACK ||
 								  attacker->_state == State::OATTACK)))
 							{
 								if (attacker->_isCatchOne == false ||
-									atkName == SkillEnum::Shenwei)
+									(defCatch && atkDef->catchHit.always))
 								{
 									if (attacker->_master)
 									{
-										if (atkName == SkillEnum::Kuroari ||
-											atkName == SkillEnum::Shenwei ||
-											atkName == SkillEnum::Sabaku ||
-											atkName == "MonET" ||
-											atkName == SkillEnum::Shenwei2)
+										if (defCatch)
 										{
-											if (hardHurt(3000, false, true, false, false))
+											const auto &c = atkDef->catchHit;
+											if (hardHurt(c.delay, c.hurtAction, c.isCatch, c.isStick, c.isStun))
 											{
 												attacker->_isCatchOne = true;
-												scheduleOnce(schedule_selector(CharacterBase::reCatched), 2.9f);
+												if (c.recatch > 0.0f)
+													scheduleOnce(schedule_selector(CharacterBase::reCatched), c.recatch);
 											}
 										}
 										else if (atkName == SkillEnum::Senbon)
@@ -3856,7 +3857,26 @@ void CharacterBase::setMon(const string &monName)
 	monster->setFlipX(_isFlipped);
 	monster->_isFlipped = _isFlipped;
 
-	if (aiName == "FakeDeidara" ||
+	// Mon (lua/Hook/Monster.lua): definisi monster dari Lua. Dicari dengan nama monster dulu, lalu nama AI
+	// hasil CloneMon / XML (supaya clone skill dari Skills.lua tetap ikut definisi acuannya).
+	// Hanya dipakai kalau definisinya punya bagian spawn; kalau tidak, jatuh ke cabang bawaan di bawah.
+	const auto *monDef = MonDefRegistry::find(monName, aiName);
+	if (monDef && monDef->hasSpawn)
+	{
+		const float baseY = (monDef->originY && _originY) ? _originY : getPositionY();
+		monster->setPosition(Vec2(getPositionX() + (_isFlipped ? -monDef->x : monDef->x), baseY + monDef->y));
+		if (monDef->hasAnchor)
+			monster->setAnchorPoint(Vec2(monDef->anchorX, monDef->anchorY));
+		if (!monDef->effect.empty())
+			monster->setSkillEffect(monDef->effect);
+		if (monDef->push)
+			_monsterArray.push_back(monster);
+		if (monDef->attack)
+			monster->attack(NAttack);
+		if (monDef->doAI)
+			monster->doAI();
+	}
+	else if (aiName == "FakeDeidara" ||
 		aiName == "FakeKisame" ||
 		aiName == "DeidaraBom" ||
 		aiName == "ChuiDi" ||
@@ -3930,18 +3950,6 @@ void CharacterBase::setMon(const string &monName)
 			return;
 		}
 	}
-	else if (aiName == "Kuroari")
-	{
-		monster->setSkillEffect("smk");
-		_monsterArray.push_back(monster);
-		monster->doAI();
-	}
-	else if (aiName == "MonET")
-	{
-		monster->setPosition(Vec2(_isFlipped ? getPositionX() - 80 : getPositionX() + 80, _originY ? _originY : getPositionY()));
-		_monsterArray.push_back(monster);
-		monster->doAI();
-	}
 	else if (aiName == "PaperRain" ||
 			 aiName == "Steam")
 	{
@@ -3971,8 +3979,7 @@ void CharacterBase::setMon(const string &monName)
 		monster->attack(NAttack);
 	}
 	else if (aiName == "Jibaku" ||
-			 aiName == "JibakuEX" ||
-			 aiName == "Shenwei")
+			 aiName == "JibakuEX")
 	{
 		monster->setPosition(Vec2(getPositionX() + (_isFlipped ? -96 : 96), getPositionY()));
 		_monsterArray.push_back(monster);
@@ -4025,7 +4032,6 @@ void CharacterBase::setMon(const string &monName)
 			 aiName == "KageFeng" ||
 			 aiName == "Sanbao" ||
 			 aiName == "SandBall" ||
-			 aiName == "Sabaku" ||
 			 aiName == "SandWave" ||
 			 aiName == "Tsukuyomi" ||
 			 aiName == "Senbon" ||
@@ -4199,8 +4205,7 @@ void CharacterBase::setMon(const string &monName)
 	}
 	else if (aiName == "InkBird" ||
 			 aiName == "FakeTobirama" ||
-			 aiName == "TamaBomb" ||
-			 aiName == "Shenwei2")
+			 aiName == "TamaBomb")
 	{
 		_monsterArray.push_back(monster);
 		monster->attack(NAttack);

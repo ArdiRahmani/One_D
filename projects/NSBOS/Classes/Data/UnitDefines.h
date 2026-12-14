@@ -252,6 +252,94 @@ namespace MonRegistry
 } // namespace MonRegistry
 
 /**
+ * Definisi monster/summon dari Lua (tabel global `Mon`, lihat lua/Hook/Monster.lua).
+ *
+ * Satu entri mengikat SEMUA perilaku satu monster di satu tempat (sebelumnya tersebar di
+ * CharacterBase::setMon, Monster::setAI, dan blok ct_hit di CharacterBase::acceptAttack):
+ *
+ *   Spawn (CharacterBase::setMon)   x, y, originY, anchor, effect, push, attack, doAI
+ *   Per-tick (Monster::setAI)       stepOn   -> saat tidak ada target: stepOn() bukan idle()
+ *   Tangkap (acceptAttack ct_hit)   ct_hit   -> hardHurt(delay, hurtAction, isCatch, isStick, isStun)
+ *
+ * Bagian spawn hanya dipakai kalau `hasSpawn` true (minimal satu key spawn ditulis di Lua).
+ * Jadi entri yang hanya berisi stepOn / ct_hit tidak mengubah cara monster itu di-spawn.
+ *
+ * Prioritas di setMon: Mon (nama monster) > Mon (nama AI hasil CloneMon/XML) > cabang bawaan C++.
+ */
+namespace MonDefRegistry
+{
+	struct CatchDef
+	{
+		int delay = 0;
+		bool hurtAction = false;
+		bool isCatch = false;
+		bool isStick = false;
+		bool isStun = false;
+		float recatch = 0.0f; // > 0: scheduleOnce(reCatched, recatch) setelah berhasil menangkap
+		bool always = false;  // true: boleh menangkap walau attacker->_isCatchOne sudah true
+	};
+
+	struct MonDef
+	{
+		// ---- spawn ----
+		bool hasSpawn = false;
+		float x = 0.0f;			// offset X dari master; dicerminkan kalau master menghadap kiri
+		float y = 0.0f;			// offset Y dari acuan Y
+		bool originY = false;	// acuan Y: master->_originY kalau ada (bukan 0), selain itu posisi Y master
+		bool hasAnchor = false;
+		float anchorX = 0.5f;
+		float anchorY = 0.0f;
+		std::string effect;		// setSkillEffect (mis. "smk"), kosong = tidak ada
+		bool push = false;		// masuk _monsterArray master
+		bool attack = false;	// monster->attack(NAttack)
+		bool doAI = false;		// monster->doAI()  (setelah attack kalau keduanya true)
+
+		// ---- per-tick ----
+		bool stepOn = false;
+
+		// ---- tangkap (ct_hit) ----
+		bool hasCatch = false;
+		CatchDef catchHit;
+	};
+
+	inline std::unordered_map<std::string, MonDef> &store()
+	{
+		static std::unordered_map<std::string, MonDef> map;
+		return map;
+	}
+
+	inline size_t count() { return store().size(); }
+
+	inline bool define(const std::string &name, const MonDef &def)
+	{
+		if (name.empty())
+			return false;
+		store()[name] = def;
+		return true;
+	}
+
+	inline bool undefine(const std::string &name) { return store().erase(name) > 0; }
+
+	inline void clear() { store().clear(); }
+
+	inline bool has(const std::string &name) { return store().find(name) != store().end(); }
+
+	inline const MonDef *defOf(const std::string &name)
+	{
+		auto it = store().find(name);
+		return it != store().end() ? &it->second : nullptr;
+	}
+
+	// Definisi untuk `name`; kalau tidak ada, coba `fallback` (nama AI hasil CloneMon / XML attackType).
+	inline const MonDef *find(const std::string &name, const std::string &fallback)
+	{
+		if (const MonDef *d = defOf(name))
+			return d;
+		return fallback == name ? nullptr : defOf(fallback);
+	}
+} // namespace MonDefRegistry
+
+/**
  * Aturan serangan monster/kugutsu milik master (MonAttack): isi CharacterBase::setMonAttack(skillNum).
  *
  * Setiap aturan: "kalau master `master` memakai skill nomor `slot`, unit `mon` di _monsterArray

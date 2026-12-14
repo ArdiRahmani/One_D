@@ -35,6 +35,12 @@ extern "C"
  *     atk = 'SKILL1' | 'SKILL2' | 'SKILL3' | 'OUGIS1' | 'OUGIS2' | 'NAttack' (atau angka ABType),
  *           atau tabel { 'SKILL1', notBuffed = true }  (hanya kalau _skillChangeBuffValue unit itu 0)
  *
+ * Dan tabel global `Mon` (MonDefRegistry): definisi lengkap satu monster di satu tempat
+ * (spawn di setMon, stepOn di Monster::setAI, tangkap ct_hit di acceptAttack):
+ *   Mon.define(name, { x=, y=, originY=, anchor={ax,ay}, effect=, push=, attack=, doAI=, stepOn=, ct_hit={...} })
+ *   Mon.defineAll({ [name] = {...}, ... }) -> integer
+ *   Mon.undefine(name)  Mon.has(name)  Mon.clear()  Mon.count()
+ *
  * Harus dipanggil sebelum pertandingan dimulai (sebelum CharacterBase::setMon dijalankan).
  * Dipanggil sekali dari Internal::initAllSystems(), sebelum main.lua dijalankan.
  */
@@ -292,6 +298,196 @@ namespace MonsterSystem
 		return 1;
 	}
 
+	// ---------- Mon (definisi monster, MonDefRegistry) ----------
+
+	// ct_hit = { delay, hurtAction, isCatch, isStick, isStun, recatch = detik, always = bool }
+	// Urutan 5 nilai pertama sama dengan CharacterBase::hardHurt(delay, hurtAction, isCatch, isStick, isStun).
+	static bool readCatch(lua_State *L, int idx, MonDefRegistry::CatchDef &c)
+	{
+		idx = absIdx(L, idx);
+		if (lua_type(L, idx) != LUA_TTABLE)
+			return false;
+
+		lua_rawgeti(L, idx, 1);
+		const bool hasDelay = lua_type(L, -1) == LUA_TNUMBER;
+		if (hasDelay)
+			c.delay = (int)lua_tointeger(L, -1);
+		lua_pop(L, 1);
+		if (!hasDelay)
+			return false;
+
+		bool *flags[4] = {&c.hurtAction, &c.isCatch, &c.isStick, &c.isStun};
+		for (int i = 0; i < 4; ++i)
+		{
+			lua_rawgeti(L, idx, i + 2);
+			*flags[i] = lua_toboolean(L, -1) != 0;
+			lua_pop(L, 1);
+		}
+
+		lua_getfield(L, idx, "recatch");
+		if (lua_type(L, -1) == LUA_TNUMBER)
+			c.recatch = (float)lua_tonumber(L, -1);
+		lua_pop(L, 1);
+
+		lua_getfield(L, idx, "always");
+		c.always = lua_toboolean(L, -1) != 0;
+		lua_pop(L, 1);
+		return true;
+	}
+
+	// Baca satu tabel definisi di `idx` ke `def`. Key tidak dikenal hanya di-log (typo gampang ketahuan).
+	static bool readMonDef(lua_State *L, const char *name, int idx, MonDefRegistry::MonDef &def)
+	{
+		idx = absIdx(L, idx);
+		if (lua_type(L, idx) != LUA_TTABLE)
+			return false;
+
+		lua_pushnil(L);
+		while (lua_next(L, idx) != 0)
+		{
+			if (lua_type(L, -2) != LUA_TSTRING)
+			{
+				lua_pop(L, 1);
+				continue;
+			}
+			const std::string key = lua_tostring(L, -2);
+			const int val = lua_gettop(L);
+
+			if (key == "x" || key == "y")
+			{
+				if (lua_type(L, val) == LUA_TNUMBER)
+				{
+					(key == "x" ? def.x : def.y) = (float)lua_tonumber(L, val);
+					def.hasSpawn = true;
+				}
+				else
+					CCLOG("[Mon] %s.%s harus angka", name, key.c_str());
+			}
+			else if (key == "originY")
+			{
+				def.originY = lua_toboolean(L, val) != 0;
+				def.hasSpawn = true;
+			}
+			else if (key == "anchor")
+			{
+				if (lua_type(L, val) == LUA_TTABLE)
+				{
+					lua_rawgeti(L, val, 1);
+					lua_rawgeti(L, val, 2);
+					if (lua_type(L, -2) == LUA_TNUMBER && lua_type(L, -1) == LUA_TNUMBER)
+					{
+						def.anchorX = (float)lua_tonumber(L, -2);
+						def.anchorY = (float)lua_tonumber(L, -1);
+						def.hasAnchor = true;
+						def.hasSpawn = true;
+					}
+					else
+						CCLOG("[Mon] %s.anchor harus {ax, ay}", name);
+					lua_pop(L, 2);
+				}
+				else
+					CCLOG("[Mon] %s.anchor harus {ax, ay}", name);
+			}
+			else if (key == "effect")
+			{
+				if (lua_type(L, val) == LUA_TSTRING)
+				{
+					def.effect = lua_tostring(L, val);
+					def.hasSpawn = true;
+				}
+				else
+					CCLOG("[Mon] %s.effect harus string", name);
+			}
+			else if (key == "push")
+			{
+				def.push = lua_toboolean(L, val) != 0;
+				def.hasSpawn = true;
+			}
+			else if (key == "attack")
+			{
+				def.attack = lua_toboolean(L, val) != 0;
+				def.hasSpawn = true;
+			}
+			else if (key == "doAI")
+			{
+				def.doAI = lua_toboolean(L, val) != 0;
+				def.hasSpawn = true;
+			}
+			else if (key == "stepOn")
+			{
+				def.stepOn = lua_toboolean(L, val) != 0;
+			}
+			else if (key == "ct_hit")
+			{
+				def.hasCatch = readCatch(L, val, def.catchHit);
+				if (!def.hasCatch)
+					CCLOG("[Mon] %s.ct_hit harus { delay, hurtAction, isCatch, isStick, isStun }", name);
+			}
+			else
+			{
+				CCLOG("[Mon] %s: key '%s' tidak dikenal (x y originY anchor effect push attack doAI stepOn ct_hit)", name, key.c_str());
+			}
+
+			lua_pop(L, 1);
+		}
+		return true;
+	}
+
+	static int monDefine(lua_State *L)
+	{
+		const char *name = luaL_checkstring(L, 1);
+		luaL_checktype(L, 2, LUA_TTABLE);
+		MonDefRegistry::MonDef def;
+		readMonDef(L, name, 2, def);
+		lua_pushboolean(L, MonDefRegistry::define(name, def) ? 1 : 0);
+		return 1;
+	}
+
+	static int monDefineAll(lua_State *L)
+	{
+		luaL_checktype(L, 1, LUA_TTABLE);
+		int added = 0;
+		lua_pushnil(L);
+		while (lua_next(L, 1) != 0)
+		{
+			if (lua_type(L, -2) == LUA_TSTRING && lua_type(L, -1) == LUA_TTABLE)
+			{
+				const std::string name = lua_tostring(L, -2);
+				MonDefRegistry::MonDef def;
+				readMonDef(L, name.c_str(), lua_gettop(L), def);
+				if (MonDefRegistry::define(name, def))
+					added++;
+			}
+			lua_pop(L, 1);
+		}
+		lua_pushinteger(L, (lua_Integer)added);
+		return 1;
+	}
+
+	static int monUndefine(lua_State *L)
+	{
+		lua_pushboolean(L, MonDefRegistry::undefine(luaL_checkstring(L, 1)) ? 1 : 0);
+		return 1;
+	}
+
+	static int monClear(lua_State *)
+	{
+		MonDefRegistry::clear();
+		return 0;
+	}
+
+	static int monHas(lua_State *L)
+	{
+		lua_pushboolean(L, MonDefRegistry::has(luaL_checkstring(L, 1)) ? 1 : 0);
+		return 1;
+	}
+
+	static int monCount(lua_State *L)
+	{
+		lua_pushinteger(L, (lua_Integer)MonDefRegistry::count());
+		return 1;
+	}
+
 	static void registerLua()
 	{
 		if (!LuaBridge::isReady())
@@ -343,5 +539,25 @@ namespace MonsterSystem
 			lua_setfield(L, -2, f.name);
 		}
 		lua_setglobal(L, "MonAttack");
+
+		static const struct
+		{
+			const char *name;
+			lua_CFunction func;
+		} kMon[] = {
+			{"define", monDefine},
+			{"defineAll", monDefineAll},
+			{"undefine", monUndefine},
+			{"clear", monClear},
+			{"has", monHas},
+			{"count", monCount},
+		};
+		lua_newtable(L);
+		for (const auto &f : kMon)
+		{
+			lua_pushcfunction(L, f.func);
+			lua_setfield(L, -2, f.name);
+		}
+		lua_setglobal(L, "Mon");
 	}
 } // namespace MonsterSystem
