@@ -257,7 +257,7 @@ namespace MonRegistry
  * Satu entri mengikat SEMUA perilaku satu monster di satu tempat (sebelumnya tersebar di
  * CharacterBase::setMon, Monster::setAI, dan blok ct_hit di CharacterBase::acceptAttack):
  *
- *   Spawn (CharacterBase::setMon)   x, y, originY, anchor, effect, push, attack, doAI
+ *   Spawn (CharacterBase::setMon)   x, y, originY, anchor, effect, push, attack, doAI, easeIn
  *   Per-tick (Monster::setAI)       stepOn   -> saat tidak ada target: stepOn() bukan idle()
  *   Tangkap (acceptAttack ct_hit)   ct_hit   -> hardHurt(delay, hurtAction, isCatch, isStick, isStun)
  *
@@ -293,6 +293,9 @@ namespace MonDefRegistry
 		bool push = false;		// masuk _monsterArray master
 		bool attack = false;	// monster->attack(NAttack)
 		bool doAI = false;		// monster->doAI()  (setelah attack kalau keduanya true)
+		bool hasEaseIn = false;	// monster->setEaseIn(easeInLength, easeInDelay)  (seperti Hasan / Wave)
+		int easeInLength = 0;	// jarak gerak (px), dibalik otomatis kalau master menghadap kiri
+		float easeInDelay = 1.0f; // parameter rate EaseIn::create (urutan sama dengan setEaseIn)
 
 		// ---- per-tick ----
 		bool stepOn = false;

@@ -3875,6 +3875,8 @@ void CharacterBase::setMon(const string &monName)
 			monster->attack(NAttack);
 		if (monDef->doAI)
 			monster->doAI();
+		if (monDef->hasEaseIn)
+			monster->setEaseIn(monDef->easeInLength, monDef->easeInDelay);
 	}
 	else if (aiName == "FakeDeidara" ||
 		aiName == "FakeKisame" ||

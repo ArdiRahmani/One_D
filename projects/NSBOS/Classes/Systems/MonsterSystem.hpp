@@ -37,7 +37,7 @@ extern "C"
  *
  * Dan tabel global `Mon` (MonDefRegistry): definisi lengkap satu monster di satu tempat
  * (spawn di setMon, stepOn di Monster::setAI, tangkap ct_hit di acceptAttack):
- *   Mon.define(name, { x=, y=, originY=, anchor={ax,ay}, effect=, push=, attack=, doAI=, stepOn=, ct_hit={...} })
+ *   Mon.define(name, { x=, y=, originY=, anchor={ax,ay}, effect=, push=, attack=, doAI=, easeIn={jarak,delay}, stepOn=, ct_hit={...} })
  *   Mon.defineAll({ [name] = {...}, ... }) -> integer
  *   Mon.undefine(name)  Mon.has(name)  Mon.clear()  Mon.count()
  *
@@ -413,6 +413,26 @@ namespace MonsterSystem
 				def.doAI = lua_toboolean(L, val) != 0;
 				def.hasSpawn = true;
 			}
+			else if (key == "easeIn")
+			{
+				if (lua_type(L, val) == LUA_TTABLE)
+				{
+					lua_rawgeti(L, val, 1);
+					lua_rawgeti(L, val, 2);
+					if (lua_type(L, -2) == LUA_TNUMBER && lua_type(L, -1) == LUA_TNUMBER)
+					{
+						def.easeInLength = (int)lua_tonumber(L, -2);
+						def.easeInDelay = (float)lua_tonumber(L, -1);
+						def.hasEaseIn = true;
+						def.hasSpawn = true;
+					}
+					else
+						CCLOG("[Mon] %s.easeIn harus {jarak, delay}", name);
+					lua_pop(L, 2);
+				}
+				else
+					CCLOG("[Mon] %s.easeIn harus {jarak, delay}", name);
+			}
 			else if (key == "stepOn")
 			{
 				def.stepOn = lua_toboolean(L, val) != 0;
@@ -425,7 +445,7 @@ namespace MonsterSystem
 			}
 			else
 			{
-				CCLOG("[Mon] %s: key '%s' tidak dikenal (x y originY anchor effect push attack doAI stepOn ct_hit)", name, key.c_str());
+				CCLOG("[Mon] %s: key '%s' tidak dikenal (x y originY anchor effect push attack doAI easeIn stepOn ct_hit)", name, key.c_str());
 			}
 
 			lua_pop(L, 1);
