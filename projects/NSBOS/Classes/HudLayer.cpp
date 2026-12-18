@@ -266,7 +266,7 @@ void HudLayer::initHeroInterface()
 	status_bar = Sprite::createWithSpriteFrameName("status_bar_bg.png");
 	status_bar->setAnchorPoint(Vec2(0, 0));
 	status_bar->setPosition(Vec2(0, winHeight - status_bar->getContentSize().height));
-	uiBatch->addChild(status_bar);
+	addChild(status_bar);
 
 	status_hpbar = Sprite::createWithSpriteFrameName("status_hpbar.png");
 	status_hpbar->setPosition(Vec2(53, winHeight - 54));
@@ -284,6 +284,7 @@ void HudLayer::initHeroInterface()
 	status_expbar->setReverseDirection(true);
 	status_expbar->setPosition(Vec2(54, winHeight - 54));
 	addChild(status_expbar, 50);
+	
 	MenuItem *menu_button = MenuItemSprite::create(Sprite::createWithSpriteFrameName("minimap_bg.png"), nullptr, nullptr, this, menu_selector(HudLayer::pauseButtonClick));
 	menu_button->setAnchorPoint(Vec2(1, 1));
 	pauseNenu = Menu::create(menu_button, nullptr);
