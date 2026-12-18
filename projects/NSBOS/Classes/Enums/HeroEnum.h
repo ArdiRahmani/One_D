@@ -13,14 +13,12 @@ namespace HeroEnum
 	mk_const(SageHashirama);
 	mk_const(Hidan);
 	mk_const(Hinata);
-	mk_const(Hiruzen);
 	mk_const(Ino);
 	mk_const(Itachi);
 	// Jiraiya
 	mk_const(Jiraiya);
 	mk_const(SageJiraiya);
 
-	mk_const(Jugo);
 	mk_const(Kakashi);
 	mk_const(Kakuzu);
 	mk_const(Kankuro);
@@ -28,7 +26,6 @@ namespace HeroEnum
 	mk_const(Karin);
 	mk_const(Kiba);
 	mk_const(Kimimaro);
-	mk_const(Kisame);
 	mk_const(Konan);
 	// Lee
 	mk_const(Lee);
@@ -61,7 +58,6 @@ namespace HeroEnum
 
 	mk_const(Shikamaru);
 	mk_const(Shino);
-	mk_const(Suigetsu);
 	mk_const(Tenten);
 	mk_const(Tobi);
 	mk_const(Tobirama);

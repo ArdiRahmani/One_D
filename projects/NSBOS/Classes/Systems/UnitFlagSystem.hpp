@@ -28,6 +28,8 @@ extern "C"
  *   'shareItem' setItem diteruskan ke semua unit di _monsterArray (seperti Kankuro/Chiyo/Kiba/Kakuzu; Zetsu lewat lua/Hook/UnitFlags.lua)
  *   'keepClone' clone/kugutsu tidak dihapus timer cloneTime (seperti Mimosa/Kankuro)
  *   'keepMonsters' Hero::dealloc tidak membuang unit di _monsterArray (seperti Minato, untuk hero ber-mark teleport)
+ *   'neverMissOugis2' serangan O2ATTACK pasti kena + damage penuh (seperti Hiruzen)
+ *   'ckrAbsorb' menyerap CKR 80%/65% dari damage saat _skillChangeBuffValue aktif (seperti Kisame / Samehada)
  *
  * Dipanggil sekali dari Internal::initAllSystems(), sebelum main.lua dijalankan.
  */
@@ -51,6 +53,8 @@ namespace UnitFlagSystem
 		if (eq(s, "shareItem")) { out = UnitFlagRegistry::ShareItem; return true; }
 		if (eq(s, "keepClone")) { out = UnitFlagRegistry::KeepClone; return true; }
 		if (eq(s, "keepMonsters")) { out = UnitFlagRegistry::KeepMonsters; return true; }
+		if (eq(s, "neverMissOugis2")) { out = UnitFlagRegistry::NeverMissOugis2; return true; }
+		if (eq(s, "ckrAbsorb")) { out = UnitFlagRegistry::CkrAbsorb; return true; }
 		return false;
 	}
 

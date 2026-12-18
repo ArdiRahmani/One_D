@@ -9,11 +9,9 @@
 #include "Shinobi/Hashirama.hpp"
 #include "Shinobi/Hidan.hpp"
 #include "Shinobi/Hinata.hpp"
-#include "Shinobi/Hiruzen.hpp"
 #include "Shinobi/Ino.hpp"
 #include "Shinobi/Itachi.hpp"
 #include "Shinobi/Jiraiya.hpp"
-#include "Shinobi/Jugo.hpp"
 #include "Shinobi/Kakashi.hpp"
 #include "Shinobi/Kakuzu.hpp"
 #include "Shinobi/Kankuro.hpp"
@@ -21,7 +19,6 @@
 #include "Shinobi/Karin.hpp"
 #include "Shinobi/Kiba.hpp"
 #include "Shinobi/Kimimaro.hpp"
-#include "Shinobi/Kisame.hpp"
 #include "Shinobi/Konan.hpp"
 #include "Shinobi/Lee.hpp"
 #include "Shinobi/Minato.hpp"
@@ -36,7 +33,6 @@
 #include "Shinobi/Sasuke.hpp"
 #include "Shinobi/Shikamaru.hpp"
 #include "Shinobi/Shino.hpp"
-#include "Shinobi/Suigetsu.hpp"
 #include "Shinobi/Tenten.hpp"
 #include "Shinobi/Tobi.hpp"
 #include "Shinobi/Tobirama.hpp"
@@ -138,11 +134,9 @@ public:
 		is_or("Hashirama", "SageHashirama") 	ptr = new Hashirama();
 		is("Hidan") 						ptr = new Hidan();
 		is("Hinata") 						ptr = new Hinata();
-		is("Hiruzen") 						ptr = new Hiruzen();
 		is("Ino") 							ptr = new Ino();
 		is("Itachi") 						ptr = new Itachi();
 		is_or("Jiraiya", "SageJiraiya") 	ptr = new Jiraiya();
-		is("Jugo") 							ptr = new Jugo();
 		is("Kakashi") 						ptr = new Kakashi();
 		is("Kakuzu") 						ptr = new Kakuzu();
 		is("Kankuro") 						ptr = new Kankuro();
@@ -151,7 +145,6 @@ public:
 		is("Karin") 						ptr = new Karin();
 		is("Kiba") 							ptr = new Kiba();
 		is("Kimimaro") 						ptr = new Kimimaro();
-        is("Kisame") 						ptr = new Kisame();
 		is("Konan") 						ptr = new Konan();
 		is("Kurama") 						ptr = new Kurama();
 		is_or("Lee", "RockLee") 			ptr = new Lee();
@@ -179,7 +172,6 @@ public:
 		is("Shikamaru") 					ptr = new Shikamaru();
 		is("Shino") 						ptr = new Shino();
 		is("Slug") 							ptr = new Slug();
-		is("Suigetsu") 						ptr = new Suigetsu();
 		is("Tenten") 						ptr = new Tenten();
 		is("Tobi") 							ptr = new Tobi();
 		is("Tobirama") 					ptr = new Tobirama();

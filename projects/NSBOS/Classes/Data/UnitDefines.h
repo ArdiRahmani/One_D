@@ -1059,12 +1059,16 @@ namespace BuffRegistry
  *
  *   HoldBuff : CharacterBase::setBuff TIDAK menjadwalkan resumeAction otomatis setelah buffStayTime
  *              (mode berakhir lewat event setActionResume di XML aksi). Setara dengan daftar
- *              `getName() != Hashirama/Hiruzen/Suigetsu/Jugo/Kisame/...` di CharacterBase::setBuff.
+ *              `getName() != Hashirama/...` di CharacterBase::setBuff (Hiruzen/Suigetsu/Jugo/Kisame kini lewat flag ini,
+ *              didaftarkan di lua/Hook/UnitFlags.lua).
  *   LockWalk : CharacterBase::walk TIDAK menggerakkan AI (bukan player) yang sedang NATTACK saat
- *              _isOnlySkillLocked. Setara dengan `getName() == Suigetsu/Jugo/Hashirama/Hiruzen/Kisame`
+ *              _isOnlySkillLocked. Setara dengan `getName() == Hashirama` (Suigetsu/Jugo/Hiruzen/Kisame kini lewat flag ini)
  *              di CharacterBase::walk.
  *   NoCkrOnSkillUp : selama buff skill-up (sBuff/hsBuff/...) aktif, serangannya tidak memberi CKR ke korban
  *              (perilaku Hinata di CharacterBase::increaseCkr...).
+ *
+ *   NeverMissOugis2 : (lihat enum) serangan O2ATTACK pasti kena + damage penuh (Hiruzen).
+ *   CkrAbsorb : (lihat enum) menyerap CKR saat _skillChangeBuffValue aktif (Kisame).
  *
  * Ini TAMBAHAN: nama yang sudah ditulis di C++ tetap berlaku, flag hanya menambah.
  * Diisi dari Lua lewat tabel global `UnitFlags` (Systems/UnitFlagSystem.hpp, lua/Hook/UnitFlags.lua).
@@ -1091,7 +1095,15 @@ namespace UnitFlagRegistry
 		KeepClone = 1u << 8,
 		// Seperti Minato: Hero::dealloc TIDAK membuang unit di _monsterArray (mis. mark teleport),
 		// supaya Monster::dealloc mark tidak memanggil setActionResume() hero yang sedang dibuang.
-		KeepMonsters = 1u << 9
+		KeepMonsters = 1u << 9,
+		// Seperti Hiruzen: serangan saat state O2ATTACK (ougis 2) TIDAK bisa miss (abaikan invincible)
+		// dan damage-nya tanpa pengurangan armor-break / decreaseRating (realValue = attack + critical).
+		// Setara `attacker->getName() == Hiruzen && attacker->_state == O2ATTACK` di CharacterBase.
+		NeverMissOugis2 = 1u << 10,
+		// Seperti Kisame (Samehada): selama _skillChangeBuffValue pemilik flag aktif, serangannya
+		// menyerap CKR ke penyerang: 80% dari damage (kalau isAttackGainCKR) atau 65% (kalau tidak),
+		// menggantikan 15% bawaan. Setara `attacker->getName() == Kisame && _skillChangeBuffValue`.
+		CkrAbsorb = 1u << 11
 	};
 
 	inline std::unordered_map<std::string, unsigned> &store()

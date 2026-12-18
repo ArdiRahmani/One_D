@@ -517,7 +517,8 @@ void CharacterBase::acceptAttack(Ref *object)
 	if (!onAcceptAttack(attacker))
 		return;
 
-	if (attacker->getName() == HeroEnum::Hiruzen && attacker->_state == State::O2ATTACK)
+	if (attacker->_state == State::O2ATTACK &&
+		UnitFlagRegistry::has(attacker->getName(), UnitFlagRegistry::NeverMissOugis2))
 	{
 		isCannotMiss = true; // TODO: Add this as a parameter of CharacterBase::acceptAttack
 	}
@@ -1635,7 +1636,8 @@ void CharacterBase::setDamage(CharacterBase *attacker, const string &effectType,
 	else
 	{
 		bool isCannotMiss = false; // is this attack has 100 percent accuracy
-		if (attacker->getName() == HeroEnum::Hiruzen && attacker->_state == State::O2ATTACK)
+		if (attacker->_state == State::O2ATTACK &&
+			UnitFlagRegistry::has(attacker->getName(), UnitFlagRegistry::NeverMissOugis2))
 		{
 			isCannotMiss = true;
 		}
@@ -1837,7 +1839,8 @@ void CharacterBase::setDamage(CharacterBase *attacker, const string &effectType,
 	{
 		uint32_t gainValue = 0;
 
-		if (attacker->getName() == HeroEnum::Kisame && attacker->_skillChangeBuffValue)
+		if (attacker->_skillChangeBuffValue &&
+			UnitFlagRegistry::has(attacker->getName(), UnitFlagRegistry::CkrAbsorb))
 		{
 			if (currentAttacker->isAttackGainCKR)
 				gainValue = realValue * 80 / 100;
@@ -2739,11 +2742,7 @@ void CharacterBase::setBuff(int buffValue)
 			if (isNotGuardian() &&
 				getName() != HeroEnum::Kankuro &&
 				getName() != HeroEnum::Chiyo &&
-				getName() != HeroEnum::Hiruzen &&
-				getName() != HeroEnum::Suigetsu &&
 				getName() != HeroEnum::Hashirama &&
-				getName() != HeroEnum::Jugo &&
-				getName() != HeroEnum::Kisame &&
 				getName() != KugutsuEnum::Parents &&
 				getName() != HeroEnum::Lee &&
 				getName() != HeroEnum::RockLee &&
@@ -4902,11 +4901,7 @@ void CharacterBase::walk(Vec2 direction)
 
 		if (_state == State::NATTACK &&
 			_isOnlySkillLocked &&
-			(getName() == HeroEnum::Suigetsu ||
-			 getName() == HeroEnum::Jugo ||
-			 getName() == HeroEnum::Hashirama ||
-			 getName() == HeroEnum::Hiruzen ||
-			 getName() == HeroEnum::Kisame ||
+			(getName() == HeroEnum::Hashirama ||
 			 UnitFlagRegistry::has(getName(), UnitFlagRegistry::LockWalk)))
 		{
 			if (isNotPlayer())
