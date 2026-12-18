@@ -110,7 +110,8 @@ static void readStatusSpec(lua_State *L, int cfg, const char *key, StatusSpec &s
 
 // Memuat ulang lua/Hook/HudLayer.lua (setiap HUD dibuat, jadi edit Lua langsung berlaku).
 // Spec sudah berisi nilai bawaan; yang ada di Lua menimpanya. Kalau gagal, bawaan dipakai.
-static void loadStatusConfig(float width, float height, StatusSpec &bar, StatusSpec &hp, StatusSpec &mark, StatusSpec &ckr)
+static void loadStatusConfig(float width, float height, StatusSpec &bar, StatusSpec &hp, StatusSpec &mark, StatusSpec &ckr,
+								StatusSpec &lblHp, StatusSpec &lblExp, StatusSpec &lblCoin)
 {
 	lua_State *L = get_luastack->getLuaState();
 	const int top = lua_gettop(L);
@@ -136,6 +137,9 @@ static void loadStatusConfig(float width, float height, StatusSpec &bar, StatusS
 		readStatusSpec(L, cfg, "status_hpbar", hp);
 		readStatusSpec(L, cfg, "status_hpMark", mark);
 		readStatusSpec(L, cfg, "status_ckrbar", ckr);
+		readStatusSpec(L, cfg, "status_hpLabel", lblHp);
+		readStatusSpec(L, cfg, "status_expLabel", lblExp);
+		readStatusSpec(L, cfg, "status_coinLabel", lblCoin);
 	}
 	else
 	{
@@ -174,6 +178,16 @@ static Vec2 statusPosition(const StatusSpec &s, float W, float H, Vec2 def)
 	float px = s.hasX ? s.x : (s.hasRight ? W - s.right : def.x);
 	float py = s.hasY ? s.y : (s.hasTop ? H - s.top : def.y);
 	return Vec2(px + s.offsetX, py + s.offsetY);
+}
+
+// Terapkan spec Lua ke label angka HUD (HP / EXP "Max" / Coin).
+// Label yang di-disable tetap dibuat tapi disembunyikan, karena kode lain memanggil setString() padanya.
+static void applyLabelSpec(CCLabelBMFont *lbl, const StatusSpec &s, float W, float H, Vec2 def)
+{
+	lbl->setScale(s.scale);
+	lbl->setAnchorPoint(Vec2(s.anchorX, s.anchorY));
+	lbl->setPosition(statusPosition(s, W, H, def));
+	lbl->setVisible(s.enabled && s.visible);
 }
 
 MiniIcon::MiniIcon()
@@ -443,7 +457,18 @@ void HudLayer::initHeroInterface()
 	specMark.z = 45;
 	specCkr.parent = "layer";
 	specCkr.z = 50;
-	loadStatusConfig(winWidth, winHeight, specBar, specHp, specMark, specCkr);
+	// label angka (bawaan = nilai lama yang dulu hard-coded)
+	StatusSpec lblHp, lblExp, lblCoin;
+	lblHp.scale = 0.35f;
+	lblHp.anchorX = 0, lblHp.anchorY = 0, lblHp.hasAnchor = true;
+	lblHp.z = 5000;
+	lblExp.scale = 0.35f;
+	lblExp.anchorX = 0.5f, lblExp.anchorY = 0, lblExp.hasAnchor = true;
+	lblExp.z = 5000;
+	lblCoin.scale = 1.0f;
+	lblCoin.anchorX = 0, lblCoin.anchorY = 0, lblCoin.hasAnchor = true;
+	lblCoin.z = 5000;
+	loadStatusConfig(winWidth, winHeight, specBar, specHp, specMark, specCkr, lblHp, lblExp, lblCoin);
 
 	_hpHorizontal = false;
 	_expHorizontal = false;
@@ -639,19 +664,15 @@ void HudLayer::initHeroInterface()
 	initGearButton(currCharName);
 
 	hpLabel = CCLabelBMFont::create(currentPlayer->getHP_Value().asString().c_str(), Fonts::Default);
-	hpLabel->setScale(0.35f);
-	hpLabel->setPosition(Vec2(0, winHeight - 54));
-	hpLabel->setAnchorPoint(Vec2(0, 0));
+	applyLabelSpec(hpLabel, lblHp, winWidth, winHeight, Vec2(0, winHeight - 54));
 
-	addChild(hpLabel, 5000);
+	addChild(hpLabel, lblHp.z);
 
 	int exp = currentPlayer->getEXP() - ((currentPlayer->getLV() - 1) * 500) / 500;
 	expLabel = CCLabelBMFont::create(format("{}%", exp).c_str(), Fonts::Default);
-	expLabel->setScale(0.35f);
-	expLabel->setPosition(Vec2(94, winHeight - 54));
-	expLabel->setAnchorPoint(Vec2(0.5f, 0));
+	applyLabelSpec(expLabel, lblExp, winWidth, winHeight, Vec2(94, winHeight - 54));
 
-	addChild(expLabel, 5000);
+	addChild(expLabel, lblExp.z);
 
 	gameClock = CCLabelBMFont::create("00:00", Fonts::Default);
 	gameClock->setAnchorPoint(Vec2(0.5f, 0));
@@ -660,10 +681,9 @@ void HudLayer::initHeroInterface()
 	addChild(gameClock, 5000);
 
 	coinLabel = CCLabelBMFont::create(currentPlayer->getCoin_Value().asString().c_str(), Fonts::Arial);
-	coinLabel->setAnchorPoint(Vec2(0, 0));
-	coinLabel->setPosition(Vec2(121, winHeight - 61));
+	applyLabelSpec(coinLabel, lblCoin, winWidth, winHeight, Vec2(121, winHeight - 61));
 
-	addChild(coinLabel, 5000);
+	addChild(coinLabel, lblCoin.z);
 
 	// init NATTACK Button
 	nAttackButton = ActionButton::create("n_attack.png");
@@ -1463,12 +1483,13 @@ Sprite *HudLayer::createSPCReport(uint32_t killNum, int num)
 //   bind / file / frame -> teks diambil dari nama frame hasilnya tanpa ".png" dan "_rpf"
 //                          (mis. TobiMasked = 'Tobi' -> "Tobi"; file Madara = 'MadaraEdo_rpf.png' -> "MadaraEdo")
 //   defaultScale / scale -> skala seluruh teks + glow
-static Sprite *createNameGlowLabel(const string &unit)
+// Teks bergaya rpf (font, ukuran, warna, glow dari Lua) dengan skala `scale`.
+// Dipakai untuk nama hero DAN kata penghubung laporan kill ("has slain" / "has destroyed").
+static Sprite *createGlowText(const string &text, float scale)
 {
 	const IconRegistry::TextStyle &style = IconRegistry::textStyle();
-	const string name = IconRegistry::displayName(unit);
 
-	auto label = CCLabelTTF::create(name.c_str(), style.font.c_str(), style.size);
+	auto label = CCLabelTTF::create(text.c_str(), style.font.c_str(), style.size);
 	label->setColor(ccc3(style.color.r, style.color.g, style.color.b));
 	const CCSize textSize = label->getContentSize();
 
@@ -1506,8 +1527,14 @@ static Sprite *createNameGlowLabel(const string &unit)
 
 	label->setPosition(center);
 	holder->addChild(label, 1);
-	holder->setScale(iconScale(IconRegistry::Rpf, unit));
+	holder->setScale(scale);
 	return holder;
+}
+
+// Nama hero di laporan kill: teks rpf dengan skala rpf milik unit tsb.
+static Sprite *createNameGlowLabel(const string &unit)
+{
+	return createGlowText(IconRegistry::displayName(unit), iconScale(IconRegistry::Rpf, unit));
 }
 
 Sprite *HudLayer::createReport(const string &slayer, const string &dead, float &length)
@@ -1527,23 +1554,17 @@ Sprite *HudLayer::createReport(const string &slayer, const string &dead, float &
 	slain_pf->setAnchorPoint(Vec2(0, 0.5f));
 	reportSprite->addChild(slain_pf);
 
-	Sprite *slain;
-	if (dead != kRoleTower)
-	{
-		slain = Sprite::createWithSpriteFrameName("slain.png");
-		reportSprite->addChild(slain);
-	}
-	else
-	{
-		slain = Sprite::createWithSpriteFrameName("destroy.png");
-		reportSprite->addChild(slain);
-	}
+	// Pengganti slain.png / destroy.png: teks dengan font + skala rpf (skala rpf milik si pembunuh).
+	// Diberi jarak kecil kiri-kanan supaya tidak menempel ke nama.
+	const float verbGap = IconRegistry::textStyle().size * 0.3f * iconScale(IconRegistry::Rpf, slayer);
+	Sprite *slain = createGlowText(dead != kRoleTower ? "has slain" : "has destroyed", iconScale(IconRegistry::Rpf, slayer));
 	slain->setAnchorPoint(Vec2(0, 0.5f));
-	slain->setPosition(Vec2(slain_pf->getPositionX() + iconWidth(slain_pf), 0));
+	slain->setPosition(Vec2(slain_pf->getPositionX() + iconWidth(slain_pf) + verbGap, 0));
+	reportSprite->addChild(slain);
 
 	Sprite *death_pf = createNameGlowLabel(dead);
 	death_pf->setAnchorPoint(Vec2(0, 0.5f));
-	death_pf->setPosition(Vec2(slain->getPositionX() + slain->getContentSize().width, 0));
+	death_pf->setPosition(Vec2(slain->getPositionX() + iconWidth(slain) + verbGap, 0));
 	reportSprite->addChild(death_pf);
 	Sprite *death_p;
 	if (dead != kRoleTower)
@@ -1556,11 +1577,11 @@ Sprite *HudLayer::createReport(const string &slayer, const string &dead, float &
 
 	if (dead != kRoleTower)
 	{
-		length = iconWidth(slain_p) + iconWidth(slain_pf) + slain->getContentSize().width + iconWidth(death_pf) + iconWidth(death_p);
+		length = iconWidth(slain_p) + iconWidth(slain_pf) + verbGap * 2 + iconWidth(slain) + iconWidth(death_pf) + iconWidth(death_p);
 	}
 	else
 	{
-		length = iconWidth(slain_p) + iconWidth(slain_pf) + slain->getContentSize().width + iconWidth(death_pf);
+		length = iconWidth(slain_p) + iconWidth(slain_pf) + verbGap * 2 + iconWidth(slain) + iconWidth(death_pf);
 	}
 
 	return reportSprite;
