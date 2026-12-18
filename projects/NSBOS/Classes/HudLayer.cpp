@@ -895,33 +895,36 @@ void HudLayer::updateGears()
 	if (!gear1Button && !gear2Button && !gear3Button)
 	{
 		gear1Button = ActionButton::create("gearbg.png");
-		gear1Button->setPosition(Vec2(0, winSize.height - 92));
+		gear1Button->setPosition(Vec2(0, winSize.height - 110));
 		gear1Button->setDelegate(this);
 		gear1Button->setCD(15000);
 		gear1Button->setABType(GearBtn);
 
 		gear1Button->setMarkSprite("gear_freeze.png");
 		gear1Button->_gearType = GearType::None;
+		gear1Button->setScale(0.80f);
 		addChild(gear1Button, 200);
 
 		gear2Button = ActionButton::create("gearbg.png");
-		gear2Button->setPosition(Vec2(35, winSize.height - 112));
+		gear2Button->setPosition(Vec2(35, winSize.height - 110));
 		gear2Button->setDelegate(this);
 		gear2Button->setCD(15000);
 		gear2Button->_gearType = GearType::None;
 		gear2Button->setABType(GearBtn);
 		gear2Button->setMarkSprite("gear_freeze.png");
+		gear2Button->setScale(0.80f);
 
 		addChild(gear2Button, 200);
 
 		gear3Button = ActionButton::create("gearbg.png");
-		gear3Button->setPosition(Vec2(70, winSize.height - 92));
+		gear3Button->setPosition(Vec2(70, winSize.height - 110));
 		gear3Button->setCD(15000);
 		gear3Button->setDelegate(this);
 		gear3Button->_gearType = GearType::None;
 
 		gear3Button->setABType(GearBtn);
 		gear3Button->setMarkSprite("gear_freeze.png");
+		gear3Button->setScale(0.80f);
 		addChild(gear3Button, 200);
 
 		return;
