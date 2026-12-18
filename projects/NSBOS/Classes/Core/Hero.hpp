@@ -493,7 +493,8 @@ public:
 				{
 					doAI();
 				}
-				getGameLayer()->getHudLayer()->status_hpbar->setOpacity(255);
+				if (auto hb = getGameLayer()->getHudLayer()->status_hpbar)
+					hb->setOpacity(255);
 				getGameLayer()->setHPLose(getHpPercent());
 			}
 			scheduleUpdate();

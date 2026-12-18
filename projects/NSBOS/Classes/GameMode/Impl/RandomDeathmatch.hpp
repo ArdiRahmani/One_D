@@ -206,8 +206,10 @@ public:
 				hudLayer->updateSkillButtons();
 				hudLayer->resetSkillButtons();
 
-				hudLayer->status_hpbar->setOpacity(255);
-				hudLayer->status_expbar->setOpacity(255);
+				if (hudLayer->status_hpbar)
+					hudLayer->status_hpbar->setOpacity(255);
+				if (hudLayer->status_expbar)
+					hudLayer->status_expbar->setOpacity(255);
 				hudLayer->setHPLose(newChar->getHpPercent());
 			}
 			else if (newChar->isCom())

@@ -40,6 +40,7 @@ class HudLayer : public Layer
 public:
 	HudLayer();
 
+	// Keempatnya diatur dari lua/Hook/HudLayer.lua dan BISA nullptr (dihapus lewat Lua): selalu cek dulu.
 	Sprite *status_bar;
 	Sprite *status_hpbar;
 	Sprite *status_hpMark;
@@ -89,6 +90,8 @@ public:
 	void setHPLose(float percent);
 	void setCKRLose(bool isCRK2);
 	void setEXPLose();
+	// Kembalikan bar HP ke penuh (rotasi 0 / skala penuh / potongan penuh). Aman kalau status_hpbar dihapus lewat Lua.
+	void resetStatusBar();
 
 	void initHeroInterface();
 	void attackButtonClick(ABType type);
@@ -202,6 +205,14 @@ private:
 	void onExit();
 
 	bool _isInitPlayerHud = false;
+	// Status bar mendatar (lihat lua/Hook/HudLayer.lua)
+	bool _hpHorizontal = false;
+	bool _hpClip = false;
+	bool _expHorizontal = false;
+	float _hpScale = 1.0f;
+	float _statusAnimTime = 0.2f;
+	float _expAnimTime = 0.2f;
+	Rect _hpFullRect;
 	Layer *_modeMenuLayer = nullptr;
 	Layer *_scoreBoardLayer = nullptr;
 	float _idleTime = 0;

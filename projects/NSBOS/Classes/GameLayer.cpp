@@ -629,7 +629,7 @@ void GameLayer::setReport(const string &slayer, const string &dead, uint32_t kil
 
 void GameLayer::resetStatusBar()
 {
-	_hudLayer->status_hpbar->setRotation(0);
+	_hudLayer->resetStatusBar();
 }
 
 void GameLayer::setCoin(const char *value)

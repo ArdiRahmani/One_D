@@ -1,9 +1,180 @@
+extern "C"
+{
+#include "lua.h"
+#include "lauxlib.h"
+}
 #include "Core/Hero.hpp"
 #include "GameLayer.h"
 #include "HudLayer.h"
 #include "MyUtils/CCShake.h"
 #include "UI/ModeMenuLayer.hpp"
 #include "UI/ScoreBoardLayer.hpp"
+
+// ---- Status bar (HP / CKR) bergambar file, diatur dari lua/Hook/HudLayer.lua ----
+struct StatusSpec
+{
+	bool enabled = true;
+	string file;
+	bool horizontal = false;
+	bool clip = false; // status_hpbar horizontal: true = dipotong, false = ScaleTo seperti HPBar hero
+	bool hasX = false, hasY = false, hasTop = false, hasRight = false;
+	float x = 0, y = 0, top = 0, right = 0;
+	float offsetX = 0, offsetY = 0;
+	bool hasAnchor = false;
+	float anchorX = 0, anchorY = 0;
+	float scale = 1.0f;
+	int z = 0;
+	string parent;
+	bool visible = true;
+	float duration = 0.2f;
+};
+
+static bool statusNum(lua_State *L, int t, const char *key, float &out)
+{
+	lua_getfield(L, t, key);
+	bool ok = lua_type(L, -1) == LUA_TNUMBER;
+	if (ok)
+		out = (float)lua_tonumber(L, -1);
+	lua_pop(L, 1);
+	return ok;
+}
+
+static void readStatusSpec(lua_State *L, int cfg, const char *key, StatusSpec &s)
+{
+	lua_getfield(L, cfg, key);
+	if (lua_type(L, -1) == LUA_TBOOLEAN)
+	{
+		if (!lua_toboolean(L, -1))
+			s.enabled = false;
+	}
+	else if (lua_istable(L, -1))
+	{
+		const int t = lua_gettop(L);
+		lua_getfield(L, t, "enabled");
+		if (lua_type(L, -1) == LUA_TBOOLEAN && !lua_toboolean(L, -1))
+			s.enabled = false;
+		lua_pop(L, 1);
+
+		lua_getfield(L, t, "file");
+		if (lua_type(L, -1) == LUA_TSTRING)
+			s.file = lua_tostring(L, -1);
+		lua_pop(L, 1);
+
+		lua_getfield(L, t, "horizontal");
+		if (lua_type(L, -1) == LUA_TBOOLEAN)
+			s.horizontal = lua_toboolean(L, -1) != 0;
+		lua_pop(L, 1);
+
+		lua_getfield(L, t, "mode");
+		if (lua_type(L, -1) == LUA_TSTRING)
+			s.clip = strcmp(lua_tostring(L, -1), "clip") == 0;
+		lua_pop(L, 1);
+
+		lua_getfield(L, t, "parent");
+		if (lua_type(L, -1) == LUA_TSTRING)
+			s.parent = lua_tostring(L, -1);
+		lua_pop(L, 1);
+
+		lua_getfield(L, t, "visible");
+		if (lua_type(L, -1) == LUA_TBOOLEAN)
+			s.visible = lua_toboolean(L, -1) != 0;
+		lua_pop(L, 1);
+
+		s.hasX = statusNum(L, t, "x", s.x);
+		s.hasY = statusNum(L, t, "y", s.y);
+		s.hasTop = statusNum(L, t, "top", s.top);
+		s.hasRight = statusNum(L, t, "right", s.right);
+		statusNum(L, t, "offsetX", s.offsetX);
+		statusNum(L, t, "offsetY", s.offsetY);
+		statusNum(L, t, "scale", s.scale);
+		statusNum(L, t, "duration", s.duration);
+
+		float zf = 0;
+		if (statusNum(L, t, "z", zf))
+			s.z = (int)zf;
+
+		bool ax = statusNum(L, t, "anchorX", s.anchorX);
+		bool ay = statusNum(L, t, "anchorY", s.anchorY);
+		if (ax || ay)
+		{
+			// salah satu saja yang diisi: sumbu lain memakai 0.5
+			if (!ax)
+				s.anchorX = 0.5f;
+			if (!ay)
+				s.anchorY = 0.5f;
+			s.hasAnchor = true;
+		}
+	}
+	lua_pop(L, 1);
+}
+
+// Memuat ulang lua/Hook/HudLayer.lua (setiap HUD dibuat, jadi edit Lua langsung berlaku).
+// Spec sudah berisi nilai bawaan; yang ada di Lua menimpanya. Kalau gagal, bawaan dipakai.
+static void loadStatusConfig(float width, float height, StatusSpec &bar, StatusSpec &hp, StatusSpec &mark, StatusSpec &ckr)
+{
+	lua_State *L = get_luastack->getLuaState();
+	const int top = lua_gettop(L);
+
+	lua_newtable(L);
+	lua_pushnumber(L, width);
+	lua_setfield(L, -2, "width");
+	lua_pushnumber(L, height);
+	lua_setfield(L, -2, "height");
+	lua_setglobal(L, "HudContext");
+
+	const char *src = "package.loaded['Hook.HudLayer'] = nil; return require('Hook.HudLayer')";
+	if (luaL_loadstring(L, src) != 0 || lua_pcall(L, 0, 1, 0) != 0)
+	{
+		CCLOG("[HudLayer] gagal memuat lua/Hook/HudLayer.lua, memakai nilai bawaan: %s", lua_tostring(L, -1));
+		lua_settop(L, top);
+		return;
+	}
+	if (lua_istable(L, -1))
+	{
+		const int cfg = lua_gettop(L);
+		readStatusSpec(L, cfg, "status_bar", bar);
+		readStatusSpec(L, cfg, "status_hpbar", hp);
+		readStatusSpec(L, cfg, "status_hpMark", mark);
+		readStatusSpec(L, cfg, "status_ckrbar", ckr);
+	}
+	else
+	{
+		CCLOG("[HudLayer] lua/Hook/HudLayer.lua harus me-return tabel, memakai nilai bawaan");
+	}
+	lua_settop(L, top);
+}
+
+static bool statusFileExists(const string &path)
+{
+	auto fu = CCFileUtils::sharedFileUtils();
+	return !path.empty() && fu->isFileExist(fu->fullPathForFilename(path.c_str()));
+}
+
+// File dari Lua kalau ada, kalau tidak frame plist bawaan. fromFile = true kalau dari file.
+static Sprite *createStatusSprite(const StatusSpec &s, const char *frame, bool &fromFile)
+{
+	fromFile = false;
+	Sprite *sp = nullptr;
+	if (!s.file.empty())
+	{
+		if (statusFileExists(s.file))
+			sp = Sprite::create(s.file.c_str());
+		if (sp)
+			fromFile = true;
+		else
+			CCLOG("[HudLayer] png tidak ditemukan (%s), memakai frame %s", s.file.c_str(), frame);
+	}
+	if (!sp)
+		sp = Sprite::createWithSpriteFrameName(frame);
+	return sp;
+}
+
+static Vec2 statusPosition(const StatusSpec &s, float W, float H, Vec2 def)
+{
+	float px = s.hasX ? s.x : (s.hasRight ? W - s.right : def.x);
+	float py = s.hasY ? s.y : (s.hasTop ? H - s.top : def.y);
+	return Vec2(px + s.offsetX, py + s.offsetY);
+}
 
 MiniIcon::MiniIcon()
 {
@@ -262,29 +433,108 @@ void HudLayer::initHeroInterface()
 	uiBatch->addChild(_joyStick);
 #endif
 
-	// produce status bar
-	status_bar = Sprite::createWithSpriteFrameName("status_bar_bg.png");
-	status_bar->setAnchorPoint(Vec2(0, 0));
-	status_bar->setPosition(Vec2(0, winHeight - status_bar->getContentSize().height));
-	addChild(status_bar);
+	// produce status bar (diatur dari lua/Hook/HudLayer.lua; yang tidak diatur memakai bawaan lama)
+	StatusSpec specBar, specHp, specMark, specCkr;
+	specBar.parent = "batch";
+	specBar.z = 0;
+	specHp.parent = "layer";
+	specHp.z = 40;
+	specMark.parent = "layer";
+	specMark.z = 45;
+	specCkr.parent = "layer";
+	specCkr.z = 50;
+	loadStatusConfig(winWidth, winHeight, specBar, specHp, specMark, specCkr);
 
-	status_hpbar = Sprite::createWithSpriteFrameName("status_hpbar.png");
-	status_hpbar->setPosition(Vec2(53, winHeight - 54));
-	addChild(status_hpbar, 40);
+	_hpHorizontal = false;
+	_expHorizontal = false;
+	_hpScale = 1.0f;
+	_statusAnimTime = 0.2f;
 
-	status_hpMark = Sprite::createWithSpriteFrameName("status_hpMark.png");
-	status_hpMark->setAnchorPoint(Vec2(0, 0));
-	status_hpMark->setPosition(Vec2(54, winHeight - 105));
-	addChild(status_hpMark, 45);
+	// -- status_bar (latar)
+	if (specBar.enabled)
+	{
+		bool fromFile = false;
+		status_bar = createStatusSprite(specBar, "status_bar_bg.png", fromFile);
+		const Size bs = status_bar->getContentSize();
+		status_bar->setAnchorPoint(specBar.hasAnchor ? Vec2(specBar.anchorX, specBar.anchorY) : Vec2(0, 0));
+		status_bar->setPosition(statusPosition(specBar, winWidth, winHeight, Vec2(0, winHeight - bs.height * specBar.scale)));
+		status_bar->setScale(specBar.scale);
+		status_bar->setVisible(specBar.visible);
+		if (!fromFile && specBar.parent != "layer")
+			uiBatch->addChild(status_bar, specBar.z);
+		else
+			addChild(status_bar, specBar.z);
+	}
 
-	Sprite *tmpSprite = Sprite::createWithSpriteFrameName("status_ckrbar.png");
-	status_expbar = ProgressTimer::create(tmpSprite);
-	status_expbar->setType(kCCProgressTimerTypeRadial);
-	status_expbar->setPercentage(0);
-	status_expbar->setReverseDirection(true);
-	status_expbar->setPosition(Vec2(54, winHeight - 54));
-	addChild(status_expbar, 50);
-	
+	// -- status_hpbar
+	if (specHp.enabled)
+	{
+		bool fromFile = false;
+		status_hpbar = createStatusSprite(specHp, "status_hpbar.png", fromFile);
+		_hpHorizontal = specHp.horizontal && fromFile;
+		_hpScale = specHp.scale;
+		_statusAnimTime = specHp.duration;
+		const Vec2 defAnchor = _hpHorizontal ? Vec2(0, 0.5f) : Vec2(0.5f, 0.5f);
+		status_hpbar->setAnchorPoint(specHp.hasAnchor ? Vec2(specHp.anchorX, specHp.anchorY) : defAnchor);
+		status_hpbar->setPosition(statusPosition(specHp, winWidth, winHeight, Vec2(53, winHeight - 54)));
+		status_hpbar->setScale(specHp.scale);
+		status_hpbar->setVisible(specHp.visible);
+		if (_hpHorizontal && specHp.clip)
+			_hpClip = true;
+		else
+			_hpClip = false;
+		if (_hpClip)
+			_hpFullRect = status_hpbar->getTextureRect();
+		if (!fromFile && specHp.parent == "batch")
+			uiBatch->addChild(status_hpbar, specHp.z);
+		else
+			addChild(status_hpbar, specHp.z);
+	}
+
+	// -- status_hpMark
+	if (specMark.enabled)
+	{
+		bool fromFile = false;
+		status_hpMark = createStatusSprite(specMark, "status_hpMark.png", fromFile);
+		status_hpMark->setAnchorPoint(specMark.hasAnchor ? Vec2(specMark.anchorX, specMark.anchorY) : Vec2(0, 0));
+		status_hpMark->setPosition(statusPosition(specMark, winWidth, winHeight, Vec2(54, winHeight - 105)));
+		status_hpMark->setScale(specMark.scale);
+		status_hpMark->setVisible(specMark.visible);
+		if (!fromFile && specMark.parent == "batch")
+			uiBatch->addChild(status_hpMark, specMark.z);
+		else
+			addChild(status_hpMark, specMark.z);
+	}
+
+	// -- status_ckrbar
+	if (specCkr.enabled)
+	{
+		bool fromFile = false;
+		Sprite *tmpSprite = createStatusSprite(specCkr, "status_ckrbar.png", fromFile);
+		_expHorizontal = specCkr.horizontal && fromFile;
+		_expAnimTime = specCkr.duration;
+		status_expbar = ProgressTimer::create(tmpSprite);
+		if (_expHorizontal)
+		{
+			// bar mendatar: pangkal di KIRI, naik ke kanan, turun ke kiri
+			status_expbar->setType(kCCProgressTimerTypeBar);
+			status_expbar->setMidpoint(Vec2(0, 0.5f));
+			status_expbar->setBarChangeRate(Vec2(1, 0));
+			status_expbar->setReverseDirection(false);
+		}
+		else
+		{
+			status_expbar->setType(kCCProgressTimerTypeRadial);
+			status_expbar->setReverseDirection(true);
+		}
+		status_expbar->setPercentage(0);
+		const Vec2 defAnchor = _expHorizontal ? Vec2(0, 0.5f) : Vec2(0.5f, 0.5f);
+		status_expbar->setAnchorPoint(specCkr.hasAnchor ? Vec2(specCkr.anchorX, specCkr.anchorY) : defAnchor);
+		status_expbar->setPosition(statusPosition(specCkr, winWidth, winHeight, Vec2(54, winHeight - 54)));
+		status_expbar->setScale(specCkr.scale);
+		status_expbar->setVisible(specCkr.visible);
+		addChild(status_expbar, specCkr.z);
+	}
 	MenuItem *menu_button = MenuItemSprite::create(Sprite::createWithSpriteFrameName("minimap_bg.png"), nullptr, nullptr, this, menu_selector(HudLayer::pauseButtonClick));
 	menu_button->setAnchorPoint(Vec2(1, 1));
 	pauseNenu = Menu::create(menu_button, nullptr);
@@ -718,11 +968,53 @@ void HudLayer::updateGears()
 
 void HudLayer::setHPLose(float percent)
 {
-	RotateTo *ra = RotateTo::create(0.2f, -((1 - percent) * 180), -((1 - percent) * 180));
-	status_hpbar->runAction(ra);
+	if (status_hpbar)
+	{
+		if (_hpHorizontal)
+		{
+			// horizontal: naik ke kanan, turun ke kiri (pangkal di kiri)
+			percent = std::max(0.0f, std::min(1.0f, percent));
+			status_hpbar->stopAllActions();
+			if (_hpClip)
+			{
+				// gambar dipotong dari kanan, tidak menyempit
+				Rect r = _hpFullRect;
+				r.size.width = _hpFullRect.size.width * percent;
+				status_hpbar->setTextureRect(r);
+			}
+			else
+			{
+				// sama seperti HPBar hero: ScaleTo di sumbu X
+				status_hpbar->runAction(ScaleTo::create(_statusAnimTime, _hpScale * percent, _hpScale));
+			}
+		}
+		else
+		{
+			RotateTo *ra = RotateTo::create(0.2f, -((1 - percent) * 180), -((1 - percent) * 180));
+			status_hpbar->runAction(ra);
+		}
+	}
 
 	uint32_t hp = getGameLayer()->currentPlayer->getHP();
 	hpLabel->setString(to_cstr(hp));
+}
+
+void HudLayer::resetStatusBar()
+{
+	if (!status_hpbar)
+		return;
+	if (_hpHorizontal)
+	{
+		status_hpbar->stopAllActions();
+		if (_hpClip)
+			status_hpbar->setTextureRect(_hpFullRect);
+		else
+			status_hpbar->setScale(_hpScale);
+	}
+	else
+	{
+		status_hpbar->setRotation(0);
+	}
 }
 
 void HudLayer::setCKRLose(bool isCRK2)
@@ -775,18 +1067,31 @@ void HudLayer::setEXPLose()
 	if (Percent > 100)
 		Percent = 100;
 
-	// RotateTo* ra=RotateTo::create(0.2f,((1-Percent/100)*90),((1-Percent/100)*90));
-	// status_expbar->runAction(ra);
-	status_expbar->setPercentage((1 + Percent / 100) * 50);
+	if (status_expbar)
+	{
+		float target;
+		if (_expHorizontal)
+			target = (exp >= 2500) ? 100.0f : Percent; // mendatar: 0..100, kiri -> kanan
+		else
+			target = (exp >= 2500) ? 100.0f : (1 + Percent / 100) * 50;
 
-	if (exp >= 2500)
-	{
-		status_expbar->setPercentage(100);
-		expLabel->setString("Max");
+		if (_expHorizontal)
+		{
+			status_expbar->stopAllActions();
+			status_expbar->runAction(ProgressTo::create(_expAnimTime, target));
+		}
+		else
+		{
+			status_expbar->setPercentage(target);
+		}
 	}
-	else
+
+	if (expLabel)
 	{
-		expLabel->setString(format("{}%", (int)Percent).c_str());
+		if (exp >= 2500)
+			expLabel->setString("Max");
+		else
+			expLabel->setString(format("{}%", (int)Percent).c_str());
 	}
 }
 

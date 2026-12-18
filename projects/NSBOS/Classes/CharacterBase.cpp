@@ -5459,7 +5459,8 @@ void CharacterBase::dead()
 	{
 		getGameLayer()->setSkillFinish(false);
 		getGameLayer()->getHudLayer()->hpLabel->setString("0");
-		getGameLayer()->getHudLayer()->status_hpbar->setOpacity(0);
+		if (auto hb = getGameLayer()->getHudLayer()->status_hpbar)
+			hb->setOpacity(0);
 	}
 
 	// kill all buffEffect
