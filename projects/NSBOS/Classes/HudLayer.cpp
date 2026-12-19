@@ -3,6 +3,7 @@ extern "C"
 #include "lua.h"
 #include "lauxlib.h"
 }
+#include <functional>
 #include "Core/Hero.hpp"
 #include "GameLayer.h"
 #include "HudLayer.h"
@@ -27,6 +28,7 @@ struct StatusSpec
 	string parent;
 	bool visible = true;
 	float duration = 0.2f;
+	float cd = 15000; // khusus tombol gear (ms)
 };
 
 static bool statusNum(lua_State *L, int t, const char *key, float &out)
@@ -88,6 +90,7 @@ static void readStatusSpec(lua_State *L, int cfg, const char *key, StatusSpec &s
 		statusNum(L, t, "offsetY", s.offsetY);
 		statusNum(L, t, "scale", s.scale);
 		statusNum(L, t, "duration", s.duration);
+		statusNum(L, t, "cd", s.cd);
 
 		float zf = 0;
 		if (statusNum(L, t, "z", zf))
@@ -108,10 +111,10 @@ static void readStatusSpec(lua_State *L, int cfg, const char *key, StatusSpec &s
 	lua_pop(L, 1);
 }
 
-// Memuat ulang lua/Hook/HudLayer.lua (setiap HUD dibuat, jadi edit Lua langsung berlaku).
-// Spec sudah berisi nilai bawaan; yang ada di Lua menimpanya. Kalau gagal, bawaan dipakai.
-static void loadStatusConfig(float width, float height, StatusSpec &bar, StatusSpec &hp, StatusSpec &mark, StatusSpec &ckr,
-								StatusSpec &lblHp, StatusSpec &lblExp, StatusSpec &lblCoin)
+// Memuat ulang lua/Hook/HudLayer.lua (setiap HUD dibuat, jadi edit Lua langsung berlaku) lalu
+// memanggil `reader(L, cfg)` dengan tabel hasil return-nya. Kalau gagal, reader tidak dipanggil
+// dan spec tetap memakai nilai bawaan.
+static void withHudLua(float width, float height, const std::function<void(lua_State *, int)> &reader)
 {
 	lua_State *L = get_luastack->getLuaState();
 	const int top = lua_gettop(L);
@@ -131,21 +134,35 @@ static void loadStatusConfig(float width, float height, StatusSpec &bar, StatusS
 		return;
 	}
 	if (lua_istable(L, -1))
-	{
-		const int cfg = lua_gettop(L);
+		reader(L, lua_gettop(L));
+	else
+		CCLOG("[HudLayer] lua/Hook/HudLayer.lua harus me-return tabel, memakai nilai bawaan");
+	lua_settop(L, top);
+}
+
+// Spec sudah berisi nilai bawaan; yang ada di Lua menimpanya.
+static void loadStatusConfig(float width, float height, StatusSpec &bar, StatusSpec &hp, StatusSpec &mark, StatusSpec &ckr,
+							 StatusSpec &lblHp, StatusSpec &lblExp, StatusSpec &lblCoin)
+{
+	withHudLua(width, height, [&](lua_State *L, int cfg)
+			   {
 		readStatusSpec(L, cfg, "status_bar", bar);
 		readStatusSpec(L, cfg, "status_hpbar", hp);
 		readStatusSpec(L, cfg, "status_hpMark", mark);
 		readStatusSpec(L, cfg, "status_ckrbar", ckr);
 		readStatusSpec(L, cfg, "status_hpLabel", lblHp);
 		readStatusSpec(L, cfg, "status_expLabel", lblExp);
-		readStatusSpec(L, cfg, "status_coinLabel", lblCoin);
-	}
-	else
-	{
-		CCLOG("[HudLayer] lua/Hook/HudLayer.lua harus me-return tabel, memakai nilai bawaan");
-	}
-	lua_settop(L, top);
+		readStatusSpec(L, cfg, "status_coinLabel", lblCoin); });
+}
+
+// Tombol gear 1-3 (kiri atas, bawah portrait): lua/Hook/HudLayer.lua -> status_gear1 / 2 / 3
+static void loadGearConfig(float width, float height, StatusSpec &g1, StatusSpec &g2, StatusSpec &g3)
+{
+	withHudLua(width, height, [&](lua_State *L, int cfg)
+			   {
+		readStatusSpec(L, cfg, "status_gear1", g1);
+		readStatusSpec(L, cfg, "status_gear2", g2);
+		readStatusSpec(L, cfg, "status_gear3", g3); });
 }
 
 static bool statusFileExists(const string &path)
@@ -914,38 +931,35 @@ void HudLayer::updateGears()
 {
 	if (!gear1Button && !gear2Button && !gear3Button)
 	{
-		gear1Button = ActionButton::create("gearbg.png");
-		gear1Button->setPosition(Vec2(0, winSize.height - 110));
-		gear1Button->setDelegate(this);
-		gear1Button->setCD(15000);
-		gear1Button->setABType(GearBtn);
+		// posisi / skala / urutan / CD diatur dari lua/Hook/HudLayer.lua (status_gear1..3);
+		// bawaan = nilai lama yang dulu hard-coded.
+		StatusSpec g1, g2, g3;
+		for (StatusSpec *g : {&g1, &g2, &g3})
+		{
+			g->scale = 0.80f;
+			g->z = 200;
+			g->cd = 15000;
+		}
+		loadGearConfig(winSize.width, winSize.height, g1, g2, g3);
 
-		gear1Button->setMarkSprite("gear_freeze.png");
-		gear1Button->_gearType = GearType::None;
-		gear1Button->setScale(0.80f);
-		addChild(gear1Button, 200);
-
-		gear2Button = ActionButton::create("gearbg.png");
-		gear2Button->setPosition(Vec2(35, winSize.height - 110));
-		gear2Button->setDelegate(this);
-		gear2Button->setCD(15000);
-		gear2Button->_gearType = GearType::None;
-		gear2Button->setABType(GearBtn);
-		gear2Button->setMarkSprite("gear_freeze.png");
-		gear2Button->setScale(0.80f);
-
-		addChild(gear2Button, 200);
-
-		gear3Button = ActionButton::create("gearbg.png");
-		gear3Button->setPosition(Vec2(70, winSize.height - 110));
-		gear3Button->setCD(15000);
-		gear3Button->setDelegate(this);
-		gear3Button->_gearType = GearType::None;
-
-		gear3Button->setABType(GearBtn);
-		gear3Button->setMarkSprite("gear_freeze.png");
-		gear3Button->setScale(0.80f);
-		addChild(gear3Button, 200);
+		// posisi bawaan dipakai untuk x / y yang tidak diisi di Lua
+		auto makeGear = [this](ActionButton *&btn, const StatusSpec &sp, float defX)
+		{
+			btn = ActionButton::create("gearbg.png");
+			btn->setPosition(statusPosition(sp, winSize.width, winSize.height, Vec2(defX, winSize.height - 110)));
+			btn->setDelegate(this);
+			btn->setCD((int)sp.cd);
+			btn->setABType(GearBtn);
+			btn->setMarkSprite("gear_freeze.png");
+			btn->_gearType = GearType::None;
+			btn->setScale(sp.scale);
+			// dibuat tetap ada (kode lain memakainya), hanya disembunyikan kalau enabled/visible = false
+			btn->setVisible(sp.enabled && sp.visible);
+			addChild(btn, sp.z);
+		};
+		makeGear(gear1Button, g1, 0);
+		makeGear(gear2Button, g2, 35);
+		makeGear(gear3Button, g3, 70);
 
 		return;
 	}
@@ -1557,7 +1571,7 @@ Sprite *HudLayer::createReport(const string &slayer, const string &dead, float &
 	// Pengganti slain.png / destroy.png: teks dengan font + skala rpf (skala rpf milik si pembunuh).
 	// Diberi jarak kecil kiri-kanan supaya tidak menempel ke nama.
 	const float verbGap = IconRegistry::textStyle().size * 0.3f * iconScale(IconRegistry::Rpf, slayer);
-	Sprite *slain = createGlowText(dead != kRoleTower ? "has slain" : "has destroyed", iconScale(IconRegistry::Rpf, slayer));
+	Sprite *slain = createGlowText(dead != kRoleTower ? IconRegistry::textStyle().slainText : IconRegistry::textStyle().destroyText, iconScale(IconRegistry::Rpf, slayer));
 	slain->setAnchorPoint(Vec2(0, 0.5f));
 	slain->setPosition(Vec2(slain_pf->getPositionX() + iconWidth(slain_pf) + verbGap, 0));
 	reportSprite->addChild(slain);
