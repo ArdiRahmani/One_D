@@ -539,6 +539,7 @@ public:
 	// displaySize2: ubah ukuran tampilan hanya selama satu action (relatif terhadap skala saat ini).
 	// 1 unit = 10%: 0 = normal, -3 = 0.7x, 2 = 1.2x. Batas minimal 0.05x.
 	void				setDisplaySize2(int units);
+	void				layoutHpBarX(); // netralkan skala induk pada HP bar + tengahkan
 	float				_displaySize2Factor = 1.0f;
 	void				setAttackBox(const string &effectType);
 	inline void			setDamage(CharacterBase* attacker);

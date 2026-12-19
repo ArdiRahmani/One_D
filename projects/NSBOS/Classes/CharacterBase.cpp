@@ -483,17 +483,28 @@ void CharacterBase::update(float dt)
 		}
 	}
 
-	if (_hpBar)
-	{
-		_hpBar->setPositionX(getContentSize().width / 2 - _hpBar->getHPBottom()->getContentSize().width / 2);
-	}
+	layoutHpBarX();
+}
+
+// HP bar adalah child karakter, jadi ikut terskala saat setScale (displaySize / displaySize2).
+// Skala bar dinetralkan (1 / skala induk) dan X-nya dihitung ulang supaya tetap di tengah
+// dengan ukuran normal. Y tetap di getHeight() (di ruang lokal, mengikuti tinggi sprite yang diskala).
+void CharacterBase::layoutHpBarX()
+{
+	if (!_hpBar)
+		return;
+	const float s = getScale();
+	if (s <= 0.0f || _hpBar->getScale() == 0.0f) // skala 0 = sengaja disembunyikan (assist)
+		return;
+	_hpBar->setScale(1.0f / s);
+	_hpBar->setPositionX(getContentSize().width / 2 - _hpBar->getHPBottom()->getContentSize().width / (2.0f * s));
 }
 
 void CharacterBase::updateHpBarPosition(float dt)
 {
 	if (_hpBar)
 	{
-		_hpBar->setPositionX(getContentSize().width / 2 - _hpBar->getHPBottom()->getContentSize().width / 2);
+		layoutHpBarX();
 		_hpBar->setPositionY(getHeight());
 	}
 }
@@ -1334,8 +1345,10 @@ FiniteTimeAction *CharacterBase::createAnimation(CCArray *ationArray, uint8_t fp
 					auto call = CallFunc::create(std::bind(&CharacterBase::setCharFlip, this));
 					list.pushBack(call);
 				}
-				else if (key == "setDisplaySize2")
+				else if (key == "setDisplaySize2" || key == "displaySize3")
 				{
+					// setDisplaySize2 = dari <p type="displaySize2"> di data action (diselipkan parser di awal frame).
+					// displaySize3    = <p type="displaySize3"> langsung di antara <f>: berlaku mulai frame itu.
 					int units = dic->valueForKey(key)->intValue();
 					auto call = CallFunc::create(std::bind(&CharacterBase::setDisplaySize2, this, units));
 					list.pushBack(call);
@@ -1401,6 +1414,7 @@ void CharacterBase::setDisplaySize2(int units)
 	// (displaySize di Idle untuk Mon, atau setScale dari luar seperti bullet 0.8f).
 	setScale(getScale() / _displaySize2Factor * factor);
 	_displaySize2Factor = factor;
+	layoutHpBarX(); // jaga HP bar tetap ukuran normal
 }
 
 void CharacterBase::setCharFlip()
