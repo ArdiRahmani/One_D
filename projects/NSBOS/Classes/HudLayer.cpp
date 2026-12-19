@@ -1571,7 +1571,7 @@ Sprite *HudLayer::createReport(const string &slayer, const string &dead, float &
 	// Pengganti slain.png / destroy.png: teks dengan font + skala rpf (skala rpf milik si pembunuh).
 	// Diberi jarak kecil kiri-kanan supaya tidak menempel ke nama.
 	const float verbGap = IconRegistry::textStyle().size * 0.3f * iconScale(IconRegistry::Rpf, slayer);
-	Sprite *slain = createGlowText(dead != kRoleTower ? IconRegistry::textStyle().slainText : IconRegistry::textStyle().destroyText, iconScale(IconRegistry::Rpf, slayer));
+	Sprite *slain = createGlowText(dead != kRoleTower ? "has slain" : "has destroyed", iconScale(IconRegistry::Rpf, slayer));
 	slain->setAnchorPoint(Vec2(0, 0.5f));
 	slain->setPosition(Vec2(slain_pf->getPositionX() + iconWidth(slain_pf) + verbGap, 0));
 	reportSprite->addChild(slain);
