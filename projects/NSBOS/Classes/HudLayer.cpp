@@ -142,7 +142,7 @@ static void withHudLua(float width, float height, const std::function<void(lua_S
 
 // Spec sudah berisi nilai bawaan; yang ada di Lua menimpanya.
 static void loadStatusConfig(float width, float height, StatusSpec &bar, StatusSpec &hp, StatusSpec &mark, StatusSpec &ckr,
-							 StatusSpec &lblHp, StatusSpec &lblExp, StatusSpec &lblCoin)
+							 StatusSpec &lblHp, StatusSpec &lblExp, StatusSpec &lblCoin, StatusSpec &coinIcon)
 {
 	withHudLua(width, height, [&](lua_State *L, int cfg)
 			   {
@@ -152,7 +152,8 @@ static void loadStatusConfig(float width, float height, StatusSpec &bar, StatusS
 		readStatusSpec(L, cfg, "status_ckrbar", ckr);
 		readStatusSpec(L, cfg, "status_hpLabel", lblHp);
 		readStatusSpec(L, cfg, "status_expLabel", lblExp);
-		readStatusSpec(L, cfg, "status_coinLabel", lblCoin); });
+		readStatusSpec(L, cfg, "status_coinLabel", lblCoin);
+		readStatusSpec(L, cfg, "status_coinIcon", coinIcon); });
 }
 
 // Tombol gear 1-3 (kiri atas, bawah portrait): lua/Hook/HudLayer.lua -> status_gear1 / 2 / 3
@@ -476,7 +477,9 @@ void HudLayer::initHeroInterface()
 	specCkr.parent = "layer";
 	specCkr.z = 50;
 	// label angka (bawaan = nilai lama yang dulu hard-coded)
-	StatusSpec lblHp, lblExp, lblCoin;
+	StatusSpec lblHp, lblExp, lblCoin, lblCoinIcon;
+	lblCoinIcon.file = "Img/coin.png";
+	lblCoinIcon.z = 5000;
 	lblHp.scale = 0.35f;
 	lblHp.anchorX = 0, lblHp.anchorY = 0, lblHp.hasAnchor = true;
 	lblHp.z = 5000;
@@ -486,7 +489,7 @@ void HudLayer::initHeroInterface()
 	lblCoin.scale = 1.0f;
 	lblCoin.anchorX = 0, lblCoin.anchorY = 0, lblCoin.hasAnchor = true;
 	lblCoin.z = 5000;
-	loadStatusConfig(winWidth, winHeight, specBar, specHp, specMark, specCkr, lblHp, lblExp, lblCoin);
+	loadStatusConfig(winWidth, winHeight, specBar, specHp, specMark, specCkr, lblHp, lblExp, lblCoin, lblCoinIcon);
 
 	_hpHorizontal = false;
 	_expHorizontal = false;
@@ -702,6 +705,22 @@ void HudLayer::initHeroInterface()
 	applyLabelSpec(coinLabel, lblCoin, winWidth, winHeight, Vec2(121, winHeight - 61));
 
 	addChild(coinLabel, lblCoin.z);
+
+	// -- status_coinIcon: ikon koin di sebelah KIRI coinLabel (default: menempel di tepi kiri label, sejajar tengah)
+	if (lblCoinIcon.enabled && statusFileExists(lblCoinIcon.file))
+	{
+		if (auto coinIcon = Sprite::create(lblCoinIcon.file.c_str()))
+		{
+			const Rect bb = coinLabel->getBoundingBox();
+			coinIcon->setAnchorPoint(lblCoinIcon.hasAnchor ? Vec2(lblCoinIcon.anchorX, lblCoinIcon.anchorY) : Vec2(1, 0.5f));
+			coinIcon->setPosition(statusPosition(lblCoinIcon, winWidth, winHeight, Vec2(bb.getMinX() - 4, bb.getMidY())));
+			coinIcon->setScale(lblCoinIcon.scale);
+			coinIcon->setVisible(lblCoin.enabled && lblCoin.visible && lblCoinIcon.visible);
+			addChild(coinIcon, lblCoinIcon.z);
+		}
+	}
+	else if (lblCoinIcon.enabled)
+		CCLOG("[HudLayer] status_coinIcon: png tidak ditemukan (%s)", lblCoinIcon.file.c_str());
 
 	// init NATTACK Button
 	nAttackButton = ActionButton::create("n_attack.png");
