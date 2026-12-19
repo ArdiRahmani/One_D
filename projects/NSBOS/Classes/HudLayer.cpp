@@ -711,7 +711,7 @@ void HudLayer::initHeroInterface()
 	{
 		if (auto coinIcon = Sprite::create(lblCoinIcon.file.c_str()))
 		{
-			const Rect bb = coinLabel->getBoundingBox();
+			const CCRect bb = coinLabel->boundingBox();
 			coinIcon->setAnchorPoint(lblCoinIcon.hasAnchor ? Vec2(lblCoinIcon.anchorX, lblCoinIcon.anchorY) : Vec2(1, 0.5f));
 			coinIcon->setPosition(statusPosition(lblCoinIcon, winWidth, winHeight, Vec2(bb.getMinX() - 4, bb.getMidY())));
 			coinIcon->setScale(lblCoinIcon.scale);
