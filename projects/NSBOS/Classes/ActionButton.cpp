@@ -352,11 +352,22 @@ void ActionButton::setMarkSprite(const char *mark)
 	{
 		if (getGameLayer()->_enableGear)
 		{
+			// Jadi anak tombol (bukan anak HudLayer): otomatis ikut posisi, skala, dan visible gearbg,
+			// dan tepat di tengahnya (dulu posisi +17 dihitung tanpa skala tombol, jadi meleset).
 			gearSign = Sprite::createWithSpriteFrameName("gearsign.png");
-			gearSign->setPosition(Vec2(getPositionX() + 17, getPositionY() + 17));
-			_delegate->addChild(gearSign, 500);
+			gearSign->setPosition(Vec2(getContentSize().width / 2, getContentSize().height / 2));
+			addChild(gearSign, 1);
 		}
 	}
+}
+
+void ActionButton::adjustGearSign(float dx, float dy, float scale, bool visible)
+{
+	if (!gearSign)
+		return;
+	gearSign->setPosition(Vec2(getContentSize().width / 2 + dx, getContentSize().height / 2 + dy));
+	gearSign->setScale(scale);
+	gearSign->setVisible(visible);
 }
 
 void ActionButton::setOugisMark()

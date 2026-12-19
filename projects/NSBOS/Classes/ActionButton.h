@@ -33,6 +33,9 @@ public:
 
 	void click();
 	void setMarkSprite(const char *mark);
+	// Geser / skalakan ikon + (gearsign.png) dari titik tengah tombol gear. dx, dy dalam satuan lokal tombol
+	// (sebelum skala tombol); +dx = kanan, +dy = atas. Tidak berefek kalau tidak ada gearSign.
+	void adjustGearSign(float dx, float dy, float scale, bool visible);
 	void setOugisMark();
 	void setProgressMark();
 	void updateProgressMark();

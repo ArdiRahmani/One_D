@@ -156,13 +156,14 @@ static void loadStatusConfig(float width, float height, StatusSpec &bar, StatusS
 }
 
 // Tombol gear 1-3 (kiri atas, bawah portrait): lua/Hook/HudLayer.lua -> status_gear1 / 2 / 3
-static void loadGearConfig(float width, float height, StatusSpec &g1, StatusSpec &g2, StatusSpec &g3)
+static void loadGearConfig(float width, float height, StatusSpec &g1, StatusSpec &g2, StatusSpec &g3, StatusSpec &sign)
 {
 	withHudLua(width, height, [&](lua_State *L, int cfg)
 			   {
 		readStatusSpec(L, cfg, "status_gear1", g1);
 		readStatusSpec(L, cfg, "status_gear2", g2);
-		readStatusSpec(L, cfg, "status_gear3", g3); });
+		readStatusSpec(L, cfg, "status_gear3", g3);
+		readStatusSpec(L, cfg, "status_gearSign", sign); });
 }
 
 static bool statusFileExists(const string &path)
@@ -940,10 +941,11 @@ void HudLayer::updateGears()
 			g->z = 200;
 			g->cd = 15000;
 		}
-		loadGearConfig(winSize.width, winSize.height, g1, g2, g3);
+		StatusSpec gs; // ikon + (gearsign.png) di tengah tombol: offsetX/offsetY/scale/visible
+		loadGearConfig(winSize.width, winSize.height, g1, g2, g3, gs);
 
 		// posisi bawaan dipakai untuk x / y yang tidak diisi di Lua
-		auto makeGear = [this](ActionButton *&btn, const StatusSpec &sp, float defX)
+		auto makeGear = [this, &gs](ActionButton *&btn, const StatusSpec &sp, float defX)
 		{
 			btn = ActionButton::create("gearbg.png");
 			btn->setPosition(statusPosition(sp, winSize.width, winSize.height, Vec2(defX, winSize.height - 110)));
@@ -956,6 +958,7 @@ void HudLayer::updateGears()
 			// dibuat tetap ada (kode lain memakainya), hanya disembunyikan kalau enabled/visible = false
 			btn->setVisible(sp.enabled && sp.visible);
 			addChild(btn, sp.z);
+			btn->adjustGearSign(gs.offsetX, gs.offsetY, gs.scale, gs.enabled && gs.visible);
 		};
 		makeGear(gear1Button, g1, 0);
 		makeGear(gear2Button, g2, 35);
