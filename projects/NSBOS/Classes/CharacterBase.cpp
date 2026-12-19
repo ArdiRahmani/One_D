@@ -1132,6 +1132,16 @@ FiniteTimeAction *CharacterBase::createAnimation(CCArray *ationArray, uint8_t fp
 	Ref *tObject;
 	bool isContinued = false; // set by <e type="setContinue">, everything after it is ignored
 
+	// displaySize2 berlaku per action: kalau action ini tidak punya <p type="displaySize2">
+	// (event "setDisplaySize2" di elemen pertama), kembalikan ukuran ke normal di awal action.
+	// Tanpa ini, ukuran dari action sebelumnya (mis. skill) akan terbawa ke idle/walk.
+	{
+		auto first = dynamic_cast<CCDictionary *>(ationArray->objectAtIndex(0));
+		if (!first || !first->objectForKey("setDisplaySize2"))
+			list.pushBack(CallFunc::create(std::bind(&CharacterBase::setDisplaySize2, this, 0)));
+	}
+	const ssize_t preludeCount = list.size();
+
 	CCARRAY_FOREACH(ationArray, tObject)
 	{
 		if (isContinued)
@@ -1324,6 +1334,12 @@ FiniteTimeAction *CharacterBase::createAnimation(CCArray *ationArray, uint8_t fp
 					auto call = CallFunc::create(std::bind(&CharacterBase::setCharFlip, this));
 					list.pushBack(call);
 				}
+				else if (key == "setDisplaySize2")
+				{
+					int units = dic->valueForKey(key)->intValue();
+					auto call = CallFunc::create(std::bind(&CharacterBase::setDisplaySize2, this, units));
+					list.pushBack(call);
+				}
 				else if (key == "setContinue")
 				{
 					// Jump to another action (Spc1..Spc5). The sequence ends right here:
@@ -1346,7 +1362,7 @@ FiniteTimeAction *CharacterBase::createAnimation(CCArray *ationArray, uint8_t fp
 		list.pushBack(tempAction);
 	}
 
-	if (list.empty())
+	if (list.size() == preludeCount)
 		return nullptr; // tidak ada frame yang valid (mis. plist belum dimuat): jangan buat Sequence kosong
 
 	if (isContinued)
@@ -1371,6 +1387,20 @@ FiniteTimeAction *CharacterBase::createAnimation(CCArray *ationArray, uint8_t fp
 	}
 
 	return seq;
+}
+
+void CharacterBase::setDisplaySize2(int units)
+{
+	float factor = 1.0f + units / 10.0f;
+	if (factor < 0.05f)
+		factor = 0.05f;
+	if (factor == _displaySize2Factor)
+		return;
+
+	// Relatif terhadap skala sekarang, jadi tidak menimpa skala dasar
+	// (displaySize di Idle untuk Mon, atau setScale dari luar seperti bullet 0.8f).
+	setScale(getScale() / _displaySize2Factor * factor);
+	_displaySize2Factor = factor;
 }
 
 void CharacterBase::setCharFlip()

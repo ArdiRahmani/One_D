@@ -536,6 +536,10 @@ public:
 	void				stopMove(float dt);
 	void				stopJump(int stopTime);
 	void				setCharFlip();
+	// displaySize2: ubah ukuran tampilan hanya selama satu action (relatif terhadap skala saat ini).
+	// 1 unit = 10%: 0 = normal, -3 = 0.7x, 2 = 1.2x. Batas minimal 0.05x.
+	void				setDisplaySize2(int units);
+	float				_displaySize2Factor = 1.0f;
 	void				setAttackBox(const string &effectType);
 	inline void			setDamage(CharacterBase* attacker);
 	void				setDamage(CharacterBase *attacker, const string &effectType, int attackValue, bool isFlipped);

@@ -35,6 +35,9 @@ bool KTools::readXMLToArray(const string &filePath, CCArray *&array)
 		auto actionArray = CCArray::create();
 		auto actionData = CCArray::create();
 		auto actionFrame = CCArray::create();
+		// <p type="displaySize2"> per action: diteruskan ke createAnimation sebagai event
+		// "setDisplaySize2" di awal array frame (lihat CharacterBase::setDisplaySize2).
+		CCString *displaySize2Value = nullptr;
 		while (actionNodeEle)
 		{
 			// CCLog("+[%s]",actionNodeEle->Name());
@@ -46,6 +49,9 @@ bool KTools::readXMLToArray(const string &filePath, CCArray *&array)
 				{
 					const char *nodeKey = dataEle->FirstAttribute()->Value();
 					CCString *nodeValue = CCString::create(dataEle->GetText());
+
+					if (is_same(nodeKey, "displaySize2"))
+						displaySize2Value = nodeValue;
 
 					// CCLog("%s:%s",nodeKey,nodeValue->getCString());
 					auto dataDic = CCDictionary::create();
@@ -78,6 +84,13 @@ bool KTools::readXMLToArray(const string &filePath, CCArray *&array)
 				}
 			}
 			actionNodeEle = actionNodeEle->NextSiblingElement();
+		}
+		// Action tanpa frame (<frame></frame>) dibiarkan kosong supaya tetap dianggap "tidak ada".
+		if (displaySize2Value && actionFrame->count() > 0)
+		{
+			auto sizeDic = CCDictionary::create();
+			sizeDic->setObject(displaySize2Value, "setDisplaySize2");
+			actionFrame->insertObject(sizeDic, 0);
 		}
 		actionArray->addObject(actionData);
 		actionArray->addObject(actionFrame);
