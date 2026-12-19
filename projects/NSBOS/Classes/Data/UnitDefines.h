@@ -1307,7 +1307,7 @@ namespace AssetRegistry
  *   defaultScale : skala sprite untuk SEMUA unit yang tidak punya entri di `scale`. Default 1.0.
  *   scale        : unit -> skala sprite (setScale); mengalahkan defaultScale.
  *
- * Skala hanya dipakai untuk rp, rpf, dan CutIn. Avator dan small cuma mendukung bind/file/frame.
+ * Skala dipakai untuk rp, rpf, CutIn, dan Avator. Small dan skill cuma mendukung bind/file/frame.
  *
  * Khusus hero: nama banner kill-streak (DoubleKill, KillingSpree, ..., MonsterKill) dan Tower
  * ditolak dari binding, jadi KillingSpree_rpf.png dkk tidak pernah ikut terganti.
@@ -1349,7 +1349,7 @@ namespace IconRegistry
 			{"rp", "rp", true},
 			{"rpf", "rpf", true},
 			{"cutin", "CutIn", true},
-			{"avator", "avator", false},
+			{"avator", "avator", true},
 			{"small", "small", false},
 			{"skill", "skill", false},
 		};
@@ -1736,7 +1736,7 @@ namespace IconRegistry
 		return fillTemplate(c.frameTemplate, std::string(c.bind.resolve(unit)));
 	}
 
-	// Skala sprite untuk `unit`. Jenis tanpa dukungan skala (avator, small) dan unit non-hero = 1.0.
+	// Skala sprite untuk `unit`. Jenis tanpa dukungan skala (small, skill) dan unit non-hero = 1.0.
 	inline float scaleOf(Kind k, const std::string &unit)
 	{
 		if (!info(k).scalable || !isHeroUnit(unit))

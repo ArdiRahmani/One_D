@@ -237,13 +237,14 @@ static inline void applyIconAnchor(Node *node, IconRegistry::Kind kind, const st
 	const auto a = IconRegistry::anchorOf(kind, unit);
 	const Size size = node->getContentSize();
 	node->setAnchorPoint(Vec2(a.first, a.second));
+	node->setScale(iconScale(kind, unit)); // skala Avator dari Icons.lua (defaultScale / scale per hero)
 	const auto o = IconRegistry::offsetOf(kind, unit);
 	node->setPosition(Vec2(size.width * 0.5f + o.first, size.height * 0.5f + o.second));
 }
 
 /**
  * Skala sprite gambar hero dari Lua (scale per unit, kalau tidak ada: defaultScale jenisnya,
- * bawaan 1.0). Hanya rp, rpf, dan CutIn; jenis lain selalu 1.0.
+ * bawaan 1.0). Hanya rp, rpf, CutIn, dan Avator; jenis lain selalu 1.0.
  */
 static inline float iconScale(IconRegistry::Kind kind, const string &unit)
 {
