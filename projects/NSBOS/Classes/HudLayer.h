@@ -67,6 +67,10 @@ public:
 
 	int _buffCount = 0;
 
+	// Nama hero di atas status_hpbar (lua/Hook/HudLayer.lua -> status_heroName). Bisa nullptr.
+	Node *heroNameNode;
+	void updateHeroName(float dt);
+
 	CCLabelBMFont *hpLabel;
 	CCLabelBMFont *expLabel;
 
@@ -205,6 +209,10 @@ private:
 	void onExit();
 
 	bool _isInitPlayerHud = false;
+	string _heroNameShown;
+	string _heroNameFont = "Fonts/njNaruto.ttf";
+	float _heroNameSize = 28;
+	float _heroNameOutline = 1;
 	// Status bar mendatar (lihat lua/Hook/HudLayer.lua)
 	bool _hpHorizontal = false;
 	bool _hpClip = false;

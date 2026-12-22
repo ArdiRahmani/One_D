@@ -29,6 +29,10 @@ struct StatusSpec
 	bool visible = true;
 	float duration = 0.2f;
 	float cd = 15000; // khusus tombol gear (ms)
+	// khusus teks TTF (status_heroName)
+	string font;
+	float size = 0;
+	float outline = 1;
 };
 
 static bool statusNum(lua_State *L, int t, const char *key, float &out)
@@ -91,6 +95,13 @@ static void readStatusSpec(lua_State *L, int cfg, const char *key, StatusSpec &s
 		statusNum(L, t, "scale", s.scale);
 		statusNum(L, t, "duration", s.duration);
 		statusNum(L, t, "cd", s.cd);
+		statusNum(L, t, "size", s.size);
+		statusNum(L, t, "outline", s.outline);
+
+		lua_getfield(L, t, "font");
+		if (lua_type(L, -1) == LUA_TSTRING)
+			s.font = lua_tostring(L, -1);
+		lua_pop(L, 1);
 
 		float zf = 0;
 		if (statusNum(L, t, "z", zf))
@@ -165,6 +176,26 @@ static void loadGearConfig(float width, float height, StatusSpec &g1, StatusSpec
 		readStatusSpec(L, cfg, "status_gear2", g2);
 		readStatusSpec(L, cfg, "status_gear3", g3);
 		readStatusSpec(L, cfg, "status_gearSign", sign); });
+}
+
+// Binding ke HeroData.displayName (lua/ui/HeroData.lua). Kalau gagal, dipakai nama unit apa adanya.
+static string heroDisplayName(const string &charName)
+{
+	lua_State *L = get_luastack->getLuaState();
+	const int top = lua_gettop(L);
+	string result = charName;
+
+	const char *src = "local name = ...; return require('ui.HeroData').displayName(name)";
+	if (luaL_loadstring(L, src) == 0)
+	{
+		lua_pushstring(L, charName.c_str());
+		if (lua_pcall(L, 1, 1, 0) == 0 && lua_type(L, -1) == LUA_TSTRING)
+			result = lua_tostring(L, -1);
+		else
+			CCLOG("[HudLayer] HeroData.displayName gagal untuk %s", charName.c_str());
+	}
+	lua_settop(L, top);
+	return result;
 }
 
 static bool statusFileExists(const string &path)
@@ -297,6 +328,7 @@ HudLayer::HudLayer()
 	skill3Button = nullptr;
 	gearMenuSprite = nullptr;
 	reportSprite = nullptr;
+	heroNameNode = nullptr;
 	hpLabel = nullptr;
 	expLabel = nullptr;
 	coinLabel = nullptr;
@@ -684,6 +716,33 @@ void HudLayer::initHeroInterface()
 	auto currCharName = currentPlayer->getName();
 	initGearButton(currCharName);
 
+	// -- status_heroName: Klan + nama hero di atas status_hpbar
+	StatusSpec specName;
+	specName.font = _heroNameFont;
+	specName.size = _heroNameSize;
+	specName.scale = 0.5f;
+	specName.z = 5000;
+	specName.anchorX = 0, specName.anchorY = 0, specName.hasAnchor = true;
+	withHudLua(winWidth, winHeight, [&](lua_State *L, int cfg)
+			   { readStatusSpec(L, cfg, "status_heroName", specName); });
+	if (specName.enabled)
+	{
+		_heroNameFont = specName.font;
+		_heroNameSize = specName.size;
+		_heroNameOutline = specName.outline;
+		_heroNameShown.clear();
+		heroNameNode = Node::create();
+		heroNameNode->setAnchorPoint(Vec2(specName.anchorX, specName.anchorY));
+		heroNameNode->ignoreAnchorPointForPosition(false);
+		heroNameNode->setPosition(statusPosition(specName, winWidth, winHeight, Vec2(100, winHeight - 35)));
+		heroNameNode->setScale(specName.scale);
+		heroNameNode->setVisible(specName.visible);
+		addChild(heroNameNode, specName.z);
+		updateHeroName(0);
+		// dicek berkala supaya ikut berubah saat transformasi / pindah kendali
+		schedule(schedule_selector(HudLayer::updateHeroName), 0.1f);
+	}
+
 	hpLabel = CCLabelBMFont::create(currentPlayer->getHP_Value().asString().c_str(), Fonts::Default);
 	applyLabelSpec(hpLabel, lblHp, winWidth, winHeight, Vec2(0, winHeight - 54));
 
@@ -928,6 +987,40 @@ void HudLayer::initHeroInterface()
 	updateSpecialSkillButtons();
 
 	_isInitPlayerHud = true;
+}
+
+// Isi heroNameNode = teks putih + garis hitam (8 arah); dibuat ulang hanya kalau hero berganti.
+void HudLayer::updateHeroName(float dt)
+{
+	auto player = getGameLayer()->currentPlayer;
+	if (!heroNameNode || !player || player->getName() == _heroNameShown)
+		return;
+
+	_heroNameShown = player->getName();
+	heroNameNode->removeAllChildren();
+
+	const string text = heroDisplayName(_heroNameShown);
+	auto label = CCLabelTTF::create(text.c_str(), _heroNameFont.c_str(), _heroNameSize);
+	const CCSize size = label->getContentSize();
+	heroNameNode->setContentSize(size);
+	const Vec2 center(size.width / 2, size.height / 2);
+
+	// tebal garis dalam satuan layar, jadi dibagi skala node
+	const float d = heroNameNode->getScale() > 0 ? _heroNameOutline / heroNameNode->getScale() : 0;
+	if (d > 0)
+	{
+		static const int kDir[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
+		for (const auto &o : kDir)
+		{
+			auto stroke = CCLabelTTF::create(text.c_str(), _heroNameFont.c_str(), _heroNameSize);
+			stroke->setColor(ccc3(0, 0, 0));
+			stroke->setPosition(center + Vec2(o[0] * d, o[1] * d));
+			heroNameNode->addChild(stroke);
+		}
+	}
+
+	label->setPosition(center);
+	heroNameNode->addChild(label);
 }
 
 void HudLayer::addMapIcon()
