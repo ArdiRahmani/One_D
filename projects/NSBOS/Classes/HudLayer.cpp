@@ -2302,10 +2302,16 @@ void HudLayer::applyGodMode(bool on)
 
 	if (!on)
 	{
+		const uint32_t oldPreset = s_hpPreset;
 		s_hpPreset = 0;
 		if (gameLayer)
 			for (auto hero : gameLayer->_CharacterArray)
+			{
+				const bool wasLocked = hero == gameLayer->currentPlayer ? oldPreset != 0 : hero->_godHp != 0;
 				hero->_godHp = 0;
+				if (wasLocked)
+					hero->_isInvincible = false; // reInvincible
+			}
 		return;
 	}
 
@@ -2322,6 +2328,11 @@ void HudLayer::applyGodMode(bool on)
 			if (hero != player && hero->isPlayerTeam() && hero->_godHp == 0)
 				hero->_godHp = hero->getHP() > 0 ? hero->getHP() : 1;
 	}
+
+	// SetInvincible untuk semua hero yang sedang dikunci
+	for (auto hero : gameLayer->_CharacterArray)
+		if (hero == player || hero->_godHp != 0)
+			hero->_isInvincible = true;
 }
 
 // Tap judul GodMode <-> GodMode2: kunci HP lama dilepas semua, pilihan kembali ke "Tidak".

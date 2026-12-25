@@ -318,7 +318,7 @@ class Mimosa : public Hero
 	// schedule_selector.
 	void mimosaForceClearInvincible(float dt)
 	{
-		_isInvincible = false;
+		_isInvincible = isGodLocked();
 	}
 
 	bool isDeadSoulPuppetActive()

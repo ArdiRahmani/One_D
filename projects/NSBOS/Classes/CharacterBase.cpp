@@ -636,7 +636,7 @@ void CharacterBase::acceptAttack(Ref *object)
 									attacker->_master->stopAllActions();
 									attacker->_master->runAction(createAnimation(attacker->_master->skillSPC1Array, 10, false, false));
 									attacker->_master->_isArmored = true;
-									attacker->_master->_isInvincible = false;
+									attacker->_master->_isInvincible = attacker->_master->isGodLocked();
 								}
 								// FIX: timer pelepasan possession SELALU dipasang (sebelumnya hanya kalau master sedang O2ATTACK,
 								// sehingga korban tidak pernah dilepas kalau Ino sudah keluar dari state itu).
@@ -3895,7 +3895,7 @@ void CharacterBase::assistTick(float dt)
 		stopAllActions();
 		setPosition(_assistLandPos);
 		getGameLayer()->reorderChild(this, -getPositionY());
-		_isInvincible = false;
+		_isInvincible = isGodLocked();
 		setOpacity(255);
 		_state = State::WALK; // supaya idle() di bawah benar-benar menjalankan animasi idle
 		idle();
@@ -5562,7 +5562,7 @@ void CharacterBase::dead()
 	_isHitOne = false;
 	_isCatchOne = false;
 	_isSticking = false;
-	_isInvincible = false;
+	_isInvincible = isGodLocked();
 	_startPoint = Vec2(0, 0);
 	_markPoint = Vec2(0, 0);
 
@@ -6525,6 +6525,11 @@ void CharacterBase::increaseAllCkrs(uint32_t value, bool enableLv2, bool enableL
 void CharacterBase::increaseHpAndUpdateUI(uint32_t value)
 {
 	setHPValue(MIN(getHP() + value, getMaxHP()));
+}
+
+bool CharacterBase::isGodLocked()
+{
+	return (isPlayer() ? HudLayer::s_hpPreset : _godHp) != 0;
 }
 
 uint32_t CharacterBase::applyHpLock(uint32_t var)

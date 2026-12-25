@@ -171,6 +171,8 @@ public:
 	// GodMode2 (Mode Menu): HP minimum untuk anggota Team (bukan pemain). 0 = tidak dikunci.
 	// Pemain tetap memakai HudLayer::s_hpPreset.
 	uint32_t			_godHp = 0;
+	// true selama GodMode / GodMode2 mengunci hero ini.
+	bool				isGodLocked();
 	// true kalau hero ini Team pemain (Com, satu grup dengan pemain). Dipakai GodMode2 / Coins2 / Cooldown2.
 	bool				isPlayerTeam();
 	// Cooldown2: true kalau hero ini Team pemain dan tombol idx (HudLayer::s_noCD) sedang tanpa cooldown.

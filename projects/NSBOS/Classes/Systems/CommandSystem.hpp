@@ -194,7 +194,7 @@ private:
 		on(Command::reInvincible, [](CharacterBase *thiz)
 		   {
 			   // unset character invincible
-			   thiz->_isInvincible = false;
+			   thiz->_isInvincible = thiz->isGodLocked();
 		   });
 		on(Command::setInvisible, [](CharacterBase *thiz)
 		   {
