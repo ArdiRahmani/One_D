@@ -2275,6 +2275,172 @@ void HudLayer::closeScoreBoard()
 	layer->runAction(CallFunc::create([layer]() { layer->removeFromParent(); }));
 }
 
+bool HudLayer::swapPlayer(Hero *target)
+{
+	auto gameLayer = getGameLayer();
+	// tidak boleh saat ougis / sedang mengendalikan tubuh lain (Shintenshin)
+	if (!gameLayer || !_isInitPlayerHud || ougisLayer || gameLayer->ougisChar || gameLayer->controlChar)
+		return false;
+
+	Hero *old = nullptr;
+	bool found = false;
+	for (auto hero : gameLayer->_CharacterArray)
+	{
+		if (hero == gameLayer->currentPlayer)
+			old = hero;
+		if (hero == target)
+			found = true;
+	}
+	if (!old || !found || target == old || !target->isCom() || target->isGuardian() ||
+		target->getGroup() != old->getGroup() || old->_isControlled || target->_isControlled)
+		return false;
+
+	// Slot AI Mode (Team1-4 / Enemy1-5): hero lama mewarisi slot milik hero yang diambil
+	for (auto hero : gameLayer->_CharacterArray)
+		hero->isAIPaused(); // hitung semua slot sebelum pemain berganti
+	const int slot = target->_aiSlot;
+
+	const bool god = s_hpPreset != 0;
+	if (god)
+		applyGodMode(false);
+
+	attackButtonRelease();
+	_autoAIOn = false;
+	_idleTime = 0;
+	_joyHeld = false;
+	_atkHeld = false;
+
+	old->unschedule(schedule_selector(CharacterBase::setAI));
+	target->unschedule(schedule_selector(CharacterBase::setAI));
+	old->setRole(Role::Com);
+	target->setRole(Role::Player);
+	old->_aiSlot = slot;
+	target->_aiSlot = 0;
+	gameLayer->currentPlayer = target;
+
+	target->_isAI = false;
+	if (target->getState() == State::WALK)
+		target->idle();
+
+	// hero lama jadi AI (kalau sedang mati, Hero::reborn yang memanggil doAI)
+	old->_isAI = false;
+	old->_isCanOugis1 = old->getLV() >= 2 && old->getCKR() >= 15000;
+	old->_isCanOugis2 = old->getLV() >= 4 && old->getCKR2() >= 25000;
+	if (old->getState() != State::DEAD)
+	{
+		if (old->getState() == State::WALK)
+			old->idle();
+		old->doAI();
+	}
+
+	// warna HP bar (player = hp_bar, COM = hp_bar_b)
+	for (auto hero : {old, target})
+	{
+		if (!hero->_hpBar)
+			continue;
+		const bool visible = hero->_hpBar->isVisible();
+		hero->_hpBar->removeFromParent();
+		hero->_hpBar = nullptr;
+		hero->setHPbar();
+		hero->_hpBar->loseHP(hero->getHpPercent());
+		hero->_hpBar->setVisible(visible);
+		hero->updateHpBarPosition(0);
+	}
+
+	// ikon di minimap
+	CCObject *child = nullptr;
+	CCARRAY_FOREACH(miniLayer->getChildren(), child)
+	{
+		auto mi = dynamic_cast<MiniIcon *>(child);
+		if (!mi || std::find(_towerIconArray.begin(), _towerIconArray.end(), mi) != _towerIconArray.end())
+			continue;
+		if (mi->getCharId() == target->getCharId())
+			mi->setDisplayFrame(getSpriteFrame("player_icon.png"));
+		else if (mi->getCharId() == old->getCharId())
+			mi->setDisplayFrame(getSpriteFrame("com_icon.png"));
+	}
+
+	// ----- tombol -----
+	_isAllButtonLocked = false;
+	gameLayer->setSkillFinish(true);
+
+	const float scale = skill1Button->getScale();
+	skill4Button->resetOugisMark(scale);
+	skill5Button->resetOugisMark(scale);
+	updateSkillButtons();
+	resetSkillButtons();
+
+	item1Button->reset();
+	bool fastHeal = false;
+	for (auto gear : target->getGearArray())
+		if (gear == GearType::Gear07)
+			fastHeal = true;
+	item1Button->setCD(!fastHeal && gameLayer->_isHardCoreGame ? 5000 : 3000);
+	item1Button->_isColdChanged = true;
+
+	for (auto item : {getItem2Button(), getItem3Button(), getItem4Button()})
+	{
+		item->_isLock = false;
+		item->reset();
+		item->_gearType = GearType::None;
+		item->_isLock = true;
+		item->setVisible(false);
+	}
+	for (auto gearButton : {gear1Button, gear2Button, gear3Button})
+	{
+		gearButton->reset();
+		gearButton->clearGearType();
+	}
+	updateGears();
+
+	// cooldown hero yang diambil tetap berlaku (ganti hero bukan cara mengisi ulang skill)
+	if (!target->_isCanSkill1)
+		skill1Button->beganAnimation();
+	if (!target->_isCanSkill2)
+		skill2Button->beganAnimation();
+	if (!target->_isCanSkill3)
+		skill3Button->beganAnimation();
+	if (!target->_isCanItem1)
+		item1Button->beganAnimation();
+	if (!target->_isCanGear06 && getItem2Button()->_gearType == GearType::Gear06)
+		getItem2Button()->beganAnimation();
+	if (!target->_isCanGear00 && getItem3Button()->_gearType == GearType::Gear00)
+		getItem3Button()->beganAnimation();
+	if (!target->_isCanGear03 && getItem4Button()->_gearType == GearType::Gear03)
+		getItem4Button()->beganAnimation();
+
+	if (target->getLV() >= 2)
+	{
+		setCKRLose(false);
+		gameLayer->removeOugisMark(1);
+	}
+	if (target->getLV() >= 4)
+	{
+		setCKRLose(true);
+		gameLayer->removeOugisMark(2);
+	}
+	for (int i = 0; i < 9; ++i)
+		if (s_noCD[i])
+			applyNoCD(i, true);
+
+	// ----- status -----
+	const bool dead = target->getState() == State::DEAD;
+	setHPLose(dead ? 0.0f : target->getHpPercent());
+	if (dead)
+		hpLabel->setString("0");
+	if (status_hpbar)
+		status_hpbar->setOpacity(dead ? 0 : 255);
+	setEXPLose();
+	coinLabel->setString(to_cstr((int)target->getCoin()));
+	killLabel->setString(to_cstr((int)target->getKillNum()));
+	deadLabel->setString(to_cstr((int)target->_deadNum));
+	updateHeroName(0);
+
+	if (god)
+		applyGodMode(true);
+	return true;
+}
+
 void HudLayer::addCoins(uint32_t amount)
 {
 	auto gameLayer = getGameLayer();

@@ -57,6 +57,8 @@ public:
 	PROP_UInt(_timeCount, TimeCount);
 
 	void setSealed(bool sealed);
+	// Bangun ulang tombol ougis ke keadaan awal (terkunci LV2/LV4), dipakai saat pindah hero.
+	void resetOugisMark(float buttonScale);
 	void setLock();
 	void unLock();
 	void clearOugisMark();

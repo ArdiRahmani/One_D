@@ -59,7 +59,7 @@ private:
 // Papan skor di tengah layar saat game berjalan: list_bg Konoha (kiri) dan list_bg Akatsuki (kanan),
 // masing-masing berisi avatar kecil, Kills, Dead, Frogs, dan gear -- sama seperti layar Result,
 // tetapi datanya diperbarui langsung selama pertandingan.
-// Tap di mana saja -> menutup.
+// Tap avatar rekan tim -> pindah kendali ke hero itu (hero lama jadi AI). Tap di mana saja -> menutup.
 class ScoreBoardLayer : public Layer
 {
 public:
@@ -165,6 +165,15 @@ public:
 		if (_closing)
 			return;
 		_closing = true;
+		const Vec2 point = convertTouchToNodeSpace(touch);
+		for (auto &avatar : _avatars)
+		{
+			if (avatar.first.containsPoint(point))
+			{
+				_hud->swapPlayer(avatar.second);
+				break;
+			}
+		}
 		SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/select.ogg");
 		_hud->closeScoreBoard();
 	}
@@ -172,6 +181,7 @@ public:
 private:
 	HudLayer *_hud = nullptr;
 	Node *_content = nullptr;
+	vector<std::pair<CCRect, Hero *>> _avatars; // area sentuh avatar rekan tim
 	bool _closing = false;
 	static constexpr int kRowsPerList = 5;
 	float _listW = 0, _listH = 0;
@@ -184,6 +194,7 @@ private:
 	void refresh(float)
 	{
 		_content->removeAllChildren();
+		_avatars.clear();
 		auto gameLayer = getGameLayer();
 		if (!gameLayer)
 			return;
@@ -215,6 +226,17 @@ private:
 			avatar->setScale(iconScale(IconRegistry::Small, hero->getName()));
 			avatar->setPosition(Vec2(posX, posY));
 			listNode->addChild(avatar, 1);
+
+			auto player = gameLayer->currentPlayer;
+			if (player && hero->isCom() && hero->getGroup() == player->getGroup())
+			{
+				// tinggi = satu baris supaya tidak menimpa baris tetangga
+				const CCRect area(listNode->getPositionX() + posX * _scale,
+								  listNode->getPositionY() + posY * _scale,
+								  avatar->getContentSize().width * avatar->getScale() * _scale,
+								  25 * _scale);
+				_avatars.push_back({area, hero});
+			}
 
 			const float midY = posY + avatar->getContentSize().height * avatar->getScale() / 2;
 			addNum(listNode, to_cstr(hero->getKillNum()), posX + 44, midY);
