@@ -186,6 +186,7 @@ public:
 	bool init();
 
 	void updateGears();
+	void removeGear(GearType type);
 	void initGearButton(const string &charName);
 
 	void initSkillButtons();

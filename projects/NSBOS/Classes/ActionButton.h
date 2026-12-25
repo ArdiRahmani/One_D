@@ -61,6 +61,9 @@ public:
 	void unLock();
 	void clearOugisMark();
 	void setGearType(GearType type);
+	void clearGearType();
+	Sprite *_gearIcon = nullptr;
+	bool _gearSignVisible = true;
 
 	PROP_PTR(Action, _freezeAction, FreezeAction);
 	PROP(HudLayer *, _delegate, Delegate);

@@ -33,6 +33,10 @@ public:
 	void updatePlayerGear();
 	void updateGearList();
 	void confirmPurchase();
+	void updateActionButton();
+	bool isOwned(GearType type);
+	MenuItem *_buyBtn = nullptr;
+	MenuItem *_sellBtn = nullptr;
 
 	static GearLayer *create(RenderTexture *snapshoot);
 

@@ -70,8 +70,8 @@ bool PauseLayer::init(RenderTexture *snapshoot)
 	// BlueBtn di samping kanan toggle Shadows: tiap tap ganti kategori unit yang dipantulkan.
 	// Hanya tampil saat Shadow Mirror aktif.
 	{
-		Sprite *blue = Sprite::create("Asset/UI/BlueBtn.png");
-		Sprite *bluePressed = Sprite::create("Asset/UI/BlueBtn.png");
+		Sprite *blue = Sprite::create("Img/UI/BlueBtn.png");
+		Sprite *bluePressed = Sprite::create("Img/UI/BlueBtn.png");
 		if (!blue)
 			blue = Sprite::create();
 		if (!bluePressed)

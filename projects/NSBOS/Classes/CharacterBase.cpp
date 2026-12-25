@@ -2191,6 +2191,97 @@ bool CharacterBase::setGear(GearType type)
 	}
 }
 
+// Jual gear: koin kembali 90% dari harga beli, efek gear dicabut
+bool CharacterBase::sellGear(GearType type)
+{
+	auto &gears = getGearArray();
+	auto it = std::find(gears.begin(), gears.end(), type);
+	if (it == gears.end())
+		return false;
+	gears.erase(it);
+
+	uint32_t gearCost = static_cast<uint32_t>(type) % 3 == 0 ? 500 : 1000;
+	uint32_t sellPrice = gearCost * 90 / 100;
+	addCoin(sellPrice);
+	if (isPlayer())
+		getGameLayer()->getHudLayer()->setCoin(to_cstr(sellPrice));
+
+	switch (type)
+	{
+	case GearType::Gear00:
+		_isCanGear00 = false;
+		unschedule(schedule_selector(CharacterBase::enableGear00));
+		unschedule(schedule_selector(CharacterBase::disableGear1));
+		if (getWalkSpeed() == 320)
+		{
+			setWalkSpeed(224);
+			if (!_isVisable)
+				disableGear2(0);
+		}
+		break;
+	case GearType::Gear01:
+		gearCKRValue = 0;
+		break;
+	case GearType::Gear02:
+		isAttackGainCKR = false;
+		break;
+	case GearType::Gear03:
+		_isCanGear03 = false;
+		unschedule(schedule_selector(CharacterBase::enableGear03));
+		break;
+	case GearType::Gear04:
+		if (hasTempAttackValue1())
+		{
+			setTempAttackValue1(getTempAttackValue1() - 160);
+		}
+		setNAttackValue(getNAttackValue() - 160);
+		hasArmorBroken = false;
+		break;
+	case GearType::Gear05:
+		isGearCD = false;
+		_sAttackCD1 += 5;
+		_sAttackCD2 += 5;
+		_sAttackCD3 += 5;
+
+		if (isPlayer())
+		{
+			auto hud = getGameLayer()->getHudLayer();
+			hud->skill1Button->setCD(_sAttackCD1 * 1000);
+			hud->skill2Button->setCD(_sAttackCD2 * 1000);
+			hud->skill3Button->setCD(_sAttackCD3 * 1000);
+			hud->skill1Button->_isColdChanged = true;
+			hud->skill2Button->_isColdChanged = true;
+			hud->skill3Button->_isColdChanged = true;
+		}
+		break;
+	case GearType::Gear06:
+		_isCanGear06 = false;
+		unschedule(schedule_selector(CharacterBase::enableGear06));
+		break;
+	case GearType::Gear07:
+		gearRecoverValue = 0;
+		if (isPlayer())
+		{
+			auto item1 = getGameLayer()->getHudLayer()->item1Button;
+			item1->setCD(getGameLayer()->_isHardCoreGame ? 5000 : 3000);
+			item1->_isColdChanged = true;
+		}
+		break;
+	case GearType::Gear08:
+		setMaxHPValue(getMaxHP() - 6000, false);
+		if (getHP() > getMaxHP())
+			setHPValue(getMaxHP());
+		else
+			setMaxHPValue(getMaxHP()); // segarkan HP bar
+		hasArmor = false;
+		break;
+	default:
+		break;
+	}
+
+	return true;
+}
+
 void CharacterBase::useGear(GearType type)
 {
 	if (_isControlled)

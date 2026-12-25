@@ -1040,6 +1040,35 @@ void HudLayer::addMapIcon()
 	}
 }
 
+// dipanggil setelah gear dijual: kosongkan tombol HUD lalu isi ulang
+void HudLayer::removeGear(GearType type)
+{
+	if (!gear1Button || !gear2Button || !gear3Button)
+		return;
+
+	gear1Button->clearGearType();
+	gear2Button->clearGearType();
+	gear3Button->clearGearType();
+
+	ActionButton *item = nullptr;
+	if (type == GearType::Gear06)
+		item = getItem2Button();
+	else if (type == GearType::Gear00)
+		item = getItem3Button();
+	else if (type == GearType::Gear03)
+		item = getItem4Button();
+
+	if (item)
+	{
+		item->reset();
+		item->_gearType = GearType::None;
+		item->_isLock = true;
+		item->setVisible(false);
+	}
+
+	updateGears();
+}
+
 void HudLayer::updateGears()
 {
 	if (!gear1Button && !gear2Button && !gear3Button)

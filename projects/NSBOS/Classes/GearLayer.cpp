@@ -11,6 +11,9 @@ bool GearButton::init(const char *szImage)
 {
 	RETURN_FALSE_IF(!Sprite::init());
 
+	soIcon = nullptr;
+	_isBuyed = false;
+
 	if (!is_same(szImage, ""))
 		initWithSpriteFrameName(szImage);
 
@@ -39,7 +42,11 @@ CCRect GearButton::getRect()
 
 bool GearButton::containsTouchLocation(Touch *touch)
 {
-	return getRect().containsPoint(convertTouchToNodeSpace(touch));
+	Vec2 point = convertTouchToNodeSpace(touch);
+	// ikon gear yang dimiliki (baris bawah) tidak punya contentSize, dan berpusat di (0, 0)
+	if (_btnType == GearButtonType::Sell)
+		return CCRect(-17, -17, 34, 34).containsPoint(point);
+	return getRect().containsPoint(point);
 }
 
 void GearButton::setBtnType(GearType type, GearButtonType btnType, bool isBuyed)
@@ -81,10 +88,8 @@ void GearButton::click()
 		SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/select.ogg");
 	}
 
-	if (!_isBuyed)
-	{
-		_delegate->currentGear = _gearType;
-	}
+	_delegate->currentGear = _gearType;
+	_delegate->updateActionButton();
 
 	auto frame = getSpriteFrame("gearDetail_{:02d}.png", (int)_gearType);
 	_delegate->gearDetail->setDisplayFrame(frame);
@@ -98,7 +103,7 @@ void GearButton::click()
 bool GearButton::ccTouchBegan(Touch *touch, Event *event)
 {
 	// touch area
-	if (!containsTouchLocation(touch) || soIcon)
+	if (!containsTouchLocation(touch))
 	{
 		return false;
 	}
@@ -292,6 +297,21 @@ bool GearLayer::init(RenderTexture *snapshoot)
 											   Sprite::createWithSpriteFrameName("gearBuy_btn2.png"), this, menu_selector(GearLayer::onGearBuy));
 	Menu *gearMenu = Menu::create(buy_btn, nullptr);
 	gearMenu->setPosition(Vec2(gears_bg->getPositionX() + 78, 65));
+
+	// tombol Sell: pakai gearSell_btn.png kalau ada di Gears.plist, kalau tidak pakai teks SELL
+	auto cache = SpriteFrameCache::sharedSpriteFrameCache();
+	if (cache->spriteFrameByName("gearSell_btn.png") && cache->spriteFrameByName("gearSell_btn2.png"))
+	{
+		_sellBtn = MenuItemSprite::create(Sprite::createWithSpriteFrameName("gearSell_btn.png"),
+										  Sprite::createWithSpriteFrameName("gearSell_btn2.png"), this, menu_selector(GearLayer::onGearBuy));
+	}
+	else
+	{
+		_sellBtn = MenuItemLabel::create(CCLabelBMFont::create("SELL", Fonts::Arial), this, menu_selector(GearLayer::onGearBuy));
+	}
+	_buyBtn = buy_btn;
+	_sellBtn->setVisible(false);
+	gearMenu->addChild(_sellBtn);
 	addChild(gearMenu, 600);
 	clipper->setPosition(Vec2(gears_bg->getPositionX() - gears_bg->getContentSize().width / 2 + 4, 85));
 	clipper->addChild(_screwLayer);
@@ -329,18 +349,50 @@ void GearLayer::onGearBuy(Ref *sender)
 		SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/confirm.ogg");
 	}
 
-	if (getGameLayer()->currentPlayer->setGear(currentGear))
+	auto player = getGameLayer()->currentPlayer;
+	if (isOwned(currentGear))
+	{
+		GearType sold = currentGear;
+		if (player->sellGear(sold))
+		{
+			getGameLayer()->getHudLayer()->removeGear(sold);
+			updatePlayerGear();
+		}
+	}
+	else if (currentGear != GearType::None && player->setGear(currentGear))
 	{
 		updatePlayerGear();
 	}
 }
 
+bool GearLayer::isOwned(GearType type)
+{
+	for (auto gear : getGameLayer()->currentPlayer->getGearArray())
+	{
+		if (gear == type)
+			return true;
+	}
+	return false;
+}
+
+void GearLayer::updateActionButton()
+{
+	bool owned = isOwned(currentGear);
+	_buyBtn->setVisible(!owned);
+	_sellBtn->setVisible(owned);
+}
+
 void GearLayer::updatePlayerGear()
 {
+	// selalu hapus dulu, supaya gear terakhir yang dijual ikut hilang
+	if (currentGear_layer != nullptr)
+	{
+		currentGear_layer->removeFromParent();
+		currentGear_layer = nullptr;
+	}
+
 	if (getGameLayer()->currentPlayer->getGearArray().size() > 0)
 	{
-		if (currentGear_layer != nullptr)
-			currentGear_layer->removeFromParent();
 		currentGear_layer = Layer::create();
 		currentGear_layer->setAnchorPoint(Vec2(0, 0));
 		int i = 0;
@@ -410,6 +462,8 @@ void GearLayer::updateGearList()
 		gearBtns.push_back(btn);
 		_screwLayer->addChild(btn);
 	}
+
+	updateActionButton();
 }
 
 GearLayer *GearLayer::create(RenderTexture *snapshoot)

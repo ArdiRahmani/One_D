@@ -297,14 +297,28 @@ void ActionButton::setGearType(GearType type)
 	auto gearIcon = Sprite::createWithSpriteFrameName(format("gear_{:02d}.png", (int)type).c_str());
 	gearIcon->setScale(0.85f);
 	gearIcon->setPosition(Vec2(18, 18));
+	if (_gearIcon)
+		_gearIcon->removeFromParent();
+	_gearIcon = gearIcon;
 	addChild(gearIcon);
 	_gearType = type;
 
 	if (gearSign)
 	{
-		gearSign->removeFromParent();
-		gearSign = nullptr;
+		gearSign->setVisible(false);
 	}
+}
+
+void ActionButton::clearGearType()
+{
+	if (_gearIcon)
+	{
+		_gearIcon->removeFromParent();
+		_gearIcon = nullptr;
+	}
+	_gearType = GearType::None;
+	if (gearSign)
+		gearSign->setVisible(_gearSignVisible);
 }
 
 void ActionButton::updateCDLabel(float dt)
@@ -368,6 +382,7 @@ void ActionButton::adjustGearSign(float dx, float dy, float scale, bool visible)
 	gearSign->setPosition(Vec2(getContentSize().width / 2 + dx, getContentSize().height / 2 + dy));
 	gearSign->setScale(scale);
 	gearSign->setVisible(visible);
+	_gearSignVisible = visible;
 }
 
 void ActionButton::setOugisMark()
