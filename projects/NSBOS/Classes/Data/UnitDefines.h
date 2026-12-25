@@ -1350,7 +1350,7 @@ namespace IconRegistry
 			{"rpf", "rpf", true},
 			{"cutin", "CutIn", true},
 			{"avator", "avator", true},
-			{"small", "small", false},
+			{"small", "small", true},
 			{"skill", "skill", false},
 		};
 		return table[k];

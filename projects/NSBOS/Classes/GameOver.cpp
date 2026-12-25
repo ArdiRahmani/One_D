@@ -277,6 +277,7 @@ void GameOver::listResult()
 		// Img/Result/<Hero>_small.png (file, seperti half.png); fallback ke frame plist
 		auto avator_small = createIconFileSprite(IconRegistry::Small, hero->getName());
 		avator_small->setAnchorPoint(Vec2(0, 0));
+		avator_small->setScale(iconScale(IconRegistry::Small, hero->getName()));
 
 		uint32_t realKillNum = hero->getKillNum();
 
@@ -317,17 +318,17 @@ void GameOver::listResult()
 
 		killNum->setPosition(Vec2(
 			posX + 44,
-			posY + avator_small->getContentSize().height / 2
+			posY + avator_small->getContentSize().height * avator_small->getScale() / 2
 		));
 
 		deadNum->setPosition(Vec2(
 			posX + 68,
-			posY + avator_small->getContentSize().height / 2
+			posY + avator_small->getContentSize().height * avator_small->getScale() / 2
 		));
 
 		flogNum->setPosition(Vec2(
 			posX + 94,
-			posY + avator_small->getContentSize().height / 2
+			posY + avator_small->getContentSize().height * avator_small->getScale() / 2
 		));
 
 		if (hero->getGearArray().size() > 0)

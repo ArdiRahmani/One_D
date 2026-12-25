@@ -212,10 +212,11 @@ private:
 
 			auto avatar = createIconFileSprite(IconRegistry::Small, hero->getName());
 			avatar->setAnchorPoint(Vec2(0, 0));
+			avatar->setScale(iconScale(IconRegistry::Small, hero->getName()));
 			avatar->setPosition(Vec2(posX, posY));
 			listNode->addChild(avatar, 1);
 
-			const float midY = posY + avatar->getContentSize().height / 2;
+			const float midY = posY + avatar->getContentSize().height * avatar->getScale() / 2;
 			addNum(listNode, to_cstr(hero->getKillNum()), posX + 44, midY);
 			addNum(listNode, to_cstr(hero->_deadNum), posX + 68, midY);
 			addNum(listNode, to_cstr(hero->_flogNum), posX + 94, midY);
