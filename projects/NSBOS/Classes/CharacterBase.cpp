@@ -2282,6 +2282,52 @@ bool CharacterBase::sellGear(GearType type)
 	return true;
 }
 
+// AI beli gear sesuai daftarnya. Kalau yang dikendalikan AI adalah Player,
+// gear di luar daftar dijual dulu lalu diganti.
+void CharacterBase::tryBuyGear(GearType gear1, GearType gear2, GearType gear3)
+{
+	if (_isControlled || !getGameLayer()->_enableGear)
+		return;
+
+	const GearType wanted[] = {gear1, gear2, gear3};
+	auto &gears = getGearArray();
+
+	GearType missing = GearType::None;
+	for (auto w : wanted)
+	{
+		if (std::find(gears.begin(), gears.end(), w) == gears.end())
+		{
+			missing = w;
+			break;
+		}
+	}
+	if (missing == GearType::None)
+		return;
+
+	auto costOf = [](GearType g) -> uint32_t { return static_cast<uint32_t>(g) % 3 == 0 ? 500 : 1000; };
+
+	if (isPlayer() && _isAI)
+	{
+		for (auto owned : gears)
+		{
+			if (std::find(std::begin(wanted), std::end(wanted), owned) != std::end(wanted))
+				continue;
+
+			// jual hanya kalau koin + hasil jual cukup untuk penggantinya
+			if (getCoin() + costOf(owned) * 90 / 100 < costOf(missing))
+				return;
+
+			GearType sold = owned; // salin dulu, sellGear menghapus isi array
+			sellGear(sold);
+			getGameLayer()->getHudLayer()->removeGear(sold);
+			break;
+		}
+	}
+
+	if (setGear(missing) && isPlayer())
+		getGameLayer()->getHudLayer()->updateGears();
+}
+
 void CharacterBase::useGear(GearType type)
 {
 	if (_isControlled)
