@@ -307,7 +307,7 @@ bool GearLayer::init(RenderTexture *snapshoot)
 	}
 	else
 	{
-		_sellBtn = MenuItemLabel::create(CCLabelBMFont::create("SELL", Fonts::Arial), this, menu_selector(GearLayer::onGearBuy));
+		_sellBtn = CCMenuItemLabel::create(CCLabelBMFont::create("SELL", Fonts::Arial), this, menu_selector(GearLayer::onGearBuy));
 	}
 	_buyBtn = buy_btn;
 	_sellBtn->setVisible(false);
