@@ -664,19 +664,6 @@ void ActionButton::setSealed(bool sealed)
 		markSprite->setVisible(false);
 }
 
-void ActionButton::resetOugisMark(float buttonScale)
-{
-	stopAllActions(); // animasi buka kunci yang masih berjalan tidak boleh menimpa hasil reset
-	setScale(buttonScale);
-	setSealed(true); // membongkar semua mark
-	setSealed(false);
-	if (markSprite)
-		markSprite->setVisible(true);
-	_isMarkVisable = true;
-	_isLock = false;
-	setOugisMark();
-}
-
 void ActionButton::setLock()
 {
 	if (_isSealed)

@@ -72,6 +72,25 @@ void GameLayer::removeZoomSource(CharacterBase *c)
 	_zoomSources.erase(std::remove(_zoomSources.begin(), _zoomSources.end(), c), _zoomSources.end());
 }
 
+void GameLayer::setViewChar(CharacterBase *c)
+{
+	viewChar = (c == currentPlayer) ? nullptr : c;
+}
+
+CharacterBase *GameLayer::cameraChar()
+{
+	if (viewChar)
+	{
+		// hero bisa sudah diganti/dihapus: pastikan masih ada sebelum dipakai
+		if (std::find(_CharacterArray.begin(), _CharacterArray.end(), viewChar) != _CharacterArray.end())
+			return viewChar;
+		viewChar = nullptr;
+	}
+	if (controlChar)
+		return controlChar;
+	return currentPlayer;
+}
+
 // Zoom yang diminta saat ini. Hanya karakter yang jadi "subjek kamera" (yang dikontrol pemain)
 // dan miliknya (klon / summon / Mon) yang boleh menggeser kamera; AI lain tidak.
 // Permintaan zoom dari subjek dan miliknya DIJUMLAHKAN (mis. hero ZoomOut 12 + Mon ZoomOut 12 -> 0.76).
@@ -80,7 +99,7 @@ static float calcCameraZoomTarget(GameLayer *layer)
 	if (layer->ougisChar)
 		return layer->_camZoom; // cutscene ougis: zoom ditahan
 
-	CharacterBase *subject = layer->controlChar ? layer->controlChar : layer->currentPlayer;
+	CharacterBase *subject = layer->cameraChar();
 	if (!subject)
 		return 1.0f;
 
@@ -113,10 +132,8 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 	Vec2 playerPoint;
 	if (layer->ougisChar)
 		playerPoint = layer->ougisChar->getPosition();
-	else if (layer->controlChar)
-		playerPoint = layer->controlChar->getPosition();
 	else
-		playerPoint = layer->currentPlayer->getPosition();
+		playerPoint = layer->cameraChar()->getPosition();
 
 	const float mapW = layer->currentMap->getMapSize().width * layer->currentMap->getTileSize().width;
 

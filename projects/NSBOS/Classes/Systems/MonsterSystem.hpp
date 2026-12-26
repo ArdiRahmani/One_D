@@ -332,6 +332,23 @@ namespace MonsterSystem
 		lua_getfield(L, idx, "always");
 		c.always = lua_toboolean(L, -1) != 0;
 		lua_pop(L, 1);
+
+		// pos = { x, y }: posisi korban relatif ke penangkap
+		lua_getfield(L, idx, "pos");
+		if (lua_type(L, -1) == LUA_TTABLE)
+		{
+			lua_rawgeti(L, -1, 1);
+			lua_rawgeti(L, -2, 2);
+			c.posX = (float)lua_tonumber(L, -2);
+			c.posY = (float)lua_tonumber(L, -1);
+			c.hasPos = true;
+			lua_pop(L, 2);
+		}
+		lua_pop(L, 1);
+
+		lua_getfield(L, idx, "face");
+		c.face = lua_toboolean(L, -1) != 0;
+		lua_pop(L, 1);
 		return true;
 	}
 

@@ -941,6 +941,14 @@ void CharacterBase::acceptAttack(Ref *object)
 											if (hardHurt(c.delay, c.hurtAction, c.isCatch, c.isStick, c.isStun))
 											{
 												attacker->_isCatchOne = true;
+												if (c.hasPos)
+												{
+													setPosition(Vec2(attacker->getPositionX() + (attacker->_isFlipped ? -c.posX : c.posX),
+																	 attacker->getPositionY() + c.posY));
+													getGameLayer()->reorderChild(this, -getPositionY());
+												}
+												if (c.face)
+													setFlipX(!attacker->_isFlipped);
 												if (c.recatch > 0.0f)
 													scheduleOnce(schedule_selector(CharacterBase::reCatched), c.recatch);
 											}
@@ -1901,7 +1909,7 @@ void CharacterBase::setDamage(CharacterBase *attacker, const string &effectType,
 	}
 
 	if (isPlayer() || (isNotTower() &&
-					   abs((getPosition() - getGameLayer()->currentPlayer->getPosition()).x) < winSize.width / 2))
+					   abs((getPosition() - getGameLayer()->cameraChar()->getPosition()).x) < winSize.width / 2))
 	{
 		// create damage value display
 		bool _isDisplay = false;
@@ -2016,7 +2024,7 @@ void CharacterBase::removeDamageDisplay(CCNode *damageDisplay)
 
 void CharacterBase::setDamgeEffect(const string &type)
 {
-	if (isPlayer() || abs((getPosition() - getGameLayer()->currentPlayer->getPosition()).x) < winSize.width / 2)
+	if (isPlayer() || abs((getPosition() - getGameLayer()->cameraChar()->getPosition()).x) < winSize.width / 2)
 	{
 		if (damageEffectCount < 2)
 		{
@@ -2041,7 +2049,7 @@ void CharacterBase::setDamgeEffect(const string &type)
 void CharacterBase::setSkillEffect(const string &type)
 {
 	if (isPlayer() ||
-		abs((getPosition() - getGameLayer()->currentPlayer->getPosition()).x) < winSize.width / 2)
+		abs((getPosition() - getGameLayer()->cameraChar()->getPosition()).x) < winSize.width / 2)
 	{
 		Effect *ef = Effect::create(type, this);
 		if (type == "Bagua" ||
@@ -2541,7 +2549,7 @@ void CharacterBase::setSound(const string &file)
 	{
 		bool _isPlayable = false;
 		if (isPlayer() ||
-			abs((getPosition() - getGameLayer()->currentPlayer->getPosition()).x) < winSize.width / 2)
+			abs((getPosition() - getGameLayer()->cameraChar()->getPosition()).x) < winSize.width / 2)
 		{
 			_isPlayable = true;
 		}
@@ -2567,7 +2575,7 @@ void CharacterBase::setDSound(const string &file)
 	{
 		bool _isPlayable = false;
 		if (isPlayer() ||
-			abs((getPosition() - getGameLayer()->currentPlayer->getPosition()).x) < winSize.width / 2)
+			abs((getPosition() - getGameLayer()->cameraChar()->getPosition()).x) < winSize.width / 2)
 		{
 			_isPlayable = true;
 		}

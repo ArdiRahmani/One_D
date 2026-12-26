@@ -116,6 +116,11 @@ public:
 	void initEffects();
 
 	void updateViewPoint(float dt);
+	// POV kamera saja (tap icon di papan skor). Kontrol tetap milik currentPlayer.
+	// nullptr = kamera mengikuti pemain seperti biasa.
+	CharacterBase *viewChar = nullptr;
+	void setViewChar(CharacterBase *c);
+	CharacterBase *cameraChar(); // karakter yang sedang dilihat kamera
 	void updateGameTime(float dt);
 
 	Hero *addHero(const HeroData &data, int charId);

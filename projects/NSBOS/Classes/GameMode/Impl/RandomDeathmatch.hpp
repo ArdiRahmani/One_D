@@ -133,6 +133,8 @@ public:
 			}
 			auto hudLayer = gameLayer->getHudLayer();
 			auto newChar = gameLayer->addHero(newCharName, c->getRole(), c->getGroup(), c->getSpawnPoint(), c->getCharId());
+			if (gameLayer->viewChar == c)
+				gameLayer->setViewChar(newChar); // POV tetap ikut pemain yang berganti karakter
 			bool isPlayer = newChar->isPlayer();
 			newChar->setCoin(c->getCoin());
 			newChar->setCKR(c->getCKR());

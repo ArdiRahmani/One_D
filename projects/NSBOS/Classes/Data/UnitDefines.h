@@ -277,6 +277,10 @@ namespace MonDefRegistry
 		bool isStun = false;
 		float recatch = 0.0f; // > 0: scheduleOnce(reCatched, recatch) setelah berhasil menangkap
 		bool always = false;  // true: boleh menangkap walau attacker->_isCatchOne sudah true
+		bool hasPos = false;  // true: korban dipindah ke posisi penangkap + (posX, posY)
+		float posX = 0.0f;    // dicerminkan kalau penangkap menghadap kiri
+		float posY = 0.0f;
+		bool face = false;    // true: korban dibalik menghadap penangkap (seperti Kakuzu)
 	};
 
 	struct MonDef

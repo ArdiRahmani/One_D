@@ -5,8 +5,6 @@
 #define DESKTOP_UI_SCALE 0.8f
 #define DESKTOP_UI_MASK_SCALE 0.8f + 0.04f
 
-class Hero;
-
 class MiniIcon : public Sprite
 {
 public:
@@ -181,8 +179,6 @@ public:
 	// Papan skor: tap angka total kill Konoha : Akatsuki -> list Konoha & Akatsuki beserta isinya.
 	void onScoreBoardClick();
 	void closeScoreBoard();
-	// Pindah kendali pemain ke rekan tim (COM); hero lama diambil alih AI. false = tidak bisa sekarang.
-	bool swapPlayer(Hero *target);
 	void updateAutoAI(float dt);
 	void onPlayerInput();
 	bool offCoin(const char *value);

@@ -59,7 +59,8 @@ private:
 // Papan skor di tengah layar saat game berjalan: list_bg Konoha (kiri) dan list_bg Akatsuki (kanan),
 // masing-masing berisi avatar kecil, Kills, Dead, Frogs, dan gear -- sama seperti layar Result,
 // tetapi datanya diperbarui langsung selama pertandingan.
-// Tap avatar rekan tim -> pindah kendali ke hero itu (hero lama jadi AI). Tap di mana saja -> menutup.
+// Tap icon karakter -> kamera melihat karakter itu (kontrol tidak pindah), lalu papan skor menutup.
+// Tap di tempat lain -> menutup.
 class ScoreBoardLayer : public Layer
 {
 public:
@@ -157,7 +158,7 @@ public:
 		Layer::onExit();
 	}
 
-	// Popup menelan semua sentuhan; tap di mana saja menutup.
+	// Popup menelan semua sentuhan; tap di mana saja menutup (tap icon juga memindah POV).
 	bool ccTouchBegan(Touch *touch, Event *event) { return !_closing; }
 
 	void ccTouchEnded(Touch *touch, Event *event)
@@ -165,15 +166,7 @@ public:
 		if (_closing)
 			return;
 		_closing = true;
-		const Vec2 point = convertTouchToNodeSpace(touch);
-		for (auto &avatar : _avatars)
-		{
-			if (avatar.first.containsPoint(point))
-			{
-				_hud->swapPlayer(avatar.second);
-				break;
-			}
-		}
+		selectView(convertTouchToNodeSpace(touch));
 		SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/select.ogg");
 		_hud->closeScoreBoard();
 	}
@@ -181,7 +174,6 @@ public:
 private:
 	HudLayer *_hud = nullptr;
 	Node *_content = nullptr;
-	vector<std::pair<CCRect, Hero *>> _avatars; // area sentuh avatar rekan tim
 	bool _closing = false;
 	static constexpr int kRowsPerList = 5;
 	float _listW = 0, _listH = 0;
@@ -189,12 +181,34 @@ private:
 	int _listsPerTeam = 1;
 	float _listX[2][2] = {{0, 0}, {0, 0}}; // [tim 0 Konoha / 1 Akatsuki][list atas / list bawah]
 	float _listY[2][2] = {{0, 0}, {0, 0}};
+	std::vector<std::pair<CCRect, CharacterBase *>> _iconAreas; // area sentuh icon, koordinat layer
+
+	void selectView(const Vec2 &p)
+	{
+		auto gameLayer = getGameLayer();
+		if (!gameLayer)
+			return;
+		for (auto &area : _iconAreas)
+		{
+			if (!area.first.containsPoint(p))
+				continue;
+			for (auto hero : gameLayer->_CharacterArray)
+			{
+				if (hero == area.second)
+				{
+					gameLayer->setViewChar(hero);
+					return;
+				}
+			}
+			return;
+		}
+	}
 
 	// Gambar ulang isi kedua list (urutan sama seperti layar Result).
 	void refresh(float)
 	{
 		_content->removeAllChildren();
-		_avatars.clear();
+		_iconAreas.clear();
 		auto gameLayer = getGameLayer();
 		if (!gameLayer)
 			return;
@@ -227,16 +241,11 @@ private:
 			avatar->setPosition(Vec2(posX, posY));
 			listNode->addChild(avatar, 1);
 
-			auto player = gameLayer->currentPlayer;
-			if (player && hero->isCom() && hero->getGroup() == player->getGroup())
-			{
-				// tinggi = satu baris supaya tidak menimpa baris tetangga
-				const CCRect area(listNode->getPositionX() + posX * _scale,
-								  listNode->getPositionY() + posY * _scale,
-								  avatar->getContentSize().width * avatar->getScale() * _scale,
-								  25 * _scale);
-				_avatars.push_back({area, hero});
-			}
+			const float iconW = avatar->getContentSize().width * avatar->getScale() * _scale;
+			const float iconH = avatar->getContentSize().height * avatar->getScale() * _scale;
+			_iconAreas.push_back({CCRect(listNode->getPositionX() + posX * _scale,
+										 listNode->getPositionY() + posY * _scale, iconW, iconH),
+								  hero});
 
 			const float midY = posY + avatar->getContentSize().height * avatar->getScale() / 2;
 			addNum(listNode, to_cstr(hero->getKillNum()), posX + 44, midY);
